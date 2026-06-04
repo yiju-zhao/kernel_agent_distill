@@ -1,0 +1,30 @@
+{
+  "name": "69_Conv2d_HardSwish_ReLU",
+  "idx": 65,
+  "problem_id": 69,
+  "best": {
+    "correct": true,
+    "speedup": 1.3285714285714287,
+    "round": 0
+  },
+  "n_rounds": 1,
+  "rounds": [
+    {
+      "round": 0,
+      "has_modelnew": true,
+      "opus_text": "## Analysis\n\nLet me think about the computation: `Conv2d \u2192 HardSwish \u2192 ReLU`.\n\n**Conv2d**: cuDNN is already highly optimized for standard convolutions. The instructions explicitly say to keep cuDNN conv (it's optimal). Beating it with a hand-written Triton conv for this shape (128\u00d78\u00d7128\u00d7128, k=3) is not realistic. So I keep cuDNN for the conv.\n\n**The fusable hot path**: `HardSwish` then `ReLU` are two separate elementwise passes over a large tensor (output is `128\u00d764\u00d7126\u00d7126` \u2248 130M elements). Each PyTorch op reads + writes the full tensor. Fusing them into **one** Triton kernel halves the memory traffic for the activation stage \u2014 and since elementwise ops are memory-bound, that's the real win.\n\n**Math simplification**:\n- `HardSwish(x) = x \u00b7 clamp(x+3, 0, 6) / 6`\n- `ReLU(HardSwish(x))`: for `x \u2264 0`, hardswish is \u2264 0 \u2192 relu zeroes it; for `x > 0` it's positive. So the composite is exactly `max(0, x\u00b7clamp(x+3,0,6)/6)`.\n\nI compute both in a single fused kernel (one load, one store), which is exact and avoids the intermediate tensor.\n\n```python\nimport torch\nimport torch.nn as nn\nimport torch.nn.functional as F\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef fused_hardswish_relu_kernel(\n    x_ptr,            # input (conv output)\n    out_ptr,          # output\n    n_elements,       # total elements\n    BLOCK_SIZE: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    block_start = pid * BLOCK_SIZE\n    offsets = block_start + tl.arange(0, BLOCK_SIZE)\n    mask = offsets < n_elements\n\n    x = tl.load(x_ptr + offsets, mask=mask, other=0.0)\n\n    # HardSwish: x * clamp(x + 3, 0, 6) / 6\n    clamped = tl.minimum(tl.maximum(x + 3.0, 0.0), 6.0)\n    hs = x * clamped * (1.0 / 6.0)\n    # ReLU on top of HardSwish (fused, single pass)\n    out = tl.maximum(hs, 0.0)\n\n    tl.store(out_ptr + offsets, out, mask=mask)\n\n\ndef fused_hardswish_relu(x: torch.Tensor) -> torch.Tensor:\n    \"\"\"Fused HardSwish followed by ReLU in a single memory pass.\"\"\"\n    assert x.is_cuda, \"Input must be on CUDA.\"\n    x = x.contiguous()\n    out = torch.empty_like(x)\n    n_elements = x.numel()\n\n    BLOCK_SIZE = 1024\n    grid = lambda meta: (triton.cdiv(n_elements, meta[\"BLOCK_SIZE\"]),)\n    fused_hardswish_relu_kernel[grid](x, out, n_elements, BLOCK_SIZE=BLOCK_SIZE)\n    return out\n\n\nclass ModelNew(nn.Module):\n    \"\"\"\n    Conv2d (cuDNN, already optimal) followed by a fused HardSwish+ReLU\n    custom Triton kernel that does both activations in a single pass.\n    \"\"\"\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super(ModelNew, self).__init__()\n        self.conv = nn.Conv2d(in_channels, out_channels, kernel_size)\n\n    def forward(self, x):\n        x = self.conv(x)                  # cuDNN conv (optimal)\n        x = fused_hardswish_relu(x)       # fused HardSwish + ReLU (Triton)\n        return x\n\n\nbatch_size = 128\nin_channels = 8\nout_channels = 64\nheight, width = 128, 128\nkernel_size = 3\n\n\ndef get_inputs():\n    return [torch.rand(batch_size, in_channels, height, width)]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size]\n```",
+      "kernel_code": "import torch\nimport torch.nn as nn\nimport torch.nn.functional as F\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef fused_hardswish_relu_kernel(\n    x_ptr,            # input (conv output)\n    out_ptr,          # output\n    n_elements,       # total elements\n    BLOCK_SIZE: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    block_start = pid * BLOCK_SIZE\n    offsets = block_start + tl.arange(0, BLOCK_SIZE)\n    mask = offsets < n_elements\n\n    x = tl.load(x_ptr + offsets, mask=mask, other=0.0)\n\n    # HardSwish: x * clamp(x + 3, 0, 6) / 6\n    clamped = tl.minimum(tl.maximum(x + 3.0, 0.0), 6.0)\n    hs = x * clamped * (1.0 / 6.0)\n    # ReLU on top of HardSwish (fused, single pass)\n    out = tl.maximum(hs, 0.0)\n\n    tl.store(out_ptr + offsets, out, mask=mask)\n\n\ndef fused_hardswish_relu(x: torch.Tensor) -> torch.Tensor:\n    \"\"\"Fused HardSwish followed by ReLU in a single memory pass.\"\"\"\n    assert x.is_cuda, \"Input must be on CUDA.\"\n    x = x.contiguous()\n    out = torch.empty_like(x)\n    n_elements = x.numel()\n\n    BLOCK_SIZE = 1024\n    grid = lambda meta: (triton.cdiv(n_elements, meta[\"BLOCK_SIZE\"]),)\n    fused_hardswish_relu_kernel[grid](x, out, n_elements, BLOCK_SIZE=BLOCK_SIZE)\n    return out\n\n\nclass ModelNew(nn.Module):\n    \"\"\"\n    Conv2d (cuDNN, already optimal) followed by a fused HardSwish+ReLU\n    custom Triton kernel that does both activations in a single pass.\n    \"\"\"\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super(ModelNew, self).__init__()\n        self.conv = nn.Conv2d(in_channels, out_channels, kernel_size)\n\n    def forward(self, x):\n        x = self.conv(x)                  # cuDNN conv (optimal)\n        x = fused_hardswish_relu(x)       # fused HardSwish + ReLU (Triton)\n        return x\n\n\nbatch_size = 128\nin_channels = 8\nout_channels = 64\nheight, width = 128, 128\nkernel_size = 3\n\n\ndef get_inputs():\n    return [torch.rand(batch_size, in_channels, height, width)]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size]",
+      "eval": {
+        "status": "completed",
+        "compiled": true,
+        "correctness": true,
+        "decoy_kernel": false,
+        "speedup": 1.3285714285714287,
+        "reference_runtime": 18.6,
+        "kernel_runtime": 14.0,
+        "error_message": null,
+        "error_code": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "93_ConvTranspose2d_Add_Min_GELU_Multiply",
+  "idx": 92,
+  "problem_id": 93,
+  "best": {
+    "correct": false,
+    "speedup": null,
+    "round": null
+  },
+  "n_rounds": 1,
+  "rounds": [
+    {
+      "round": 0,
+      "opus_error": "HTTP Error 500: Internal Server Error"
+    }
+  ]
+}

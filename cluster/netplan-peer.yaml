@@ -1,0 +1,24 @@
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    enp1s0f0np0:          # rail-1 / bond member (carries mgmt IP via bond0)
+      dhcp4: no
+      mtu: 9000
+    enP2p1s0f0np0:        # rail-2 / standalone on its own subnet (RoCE rail 2)
+      dhcp4: no
+      mtu: 9000
+      addresses:
+        - "192.168.2.100/24"
+  bonds:
+    bond0:
+      interfaces:
+        - enp1s0f0np0     # single member now (port 2 split out for dual-rail RoCE)
+      addresses:
+        - "192.168.1.100/24"
+      macaddress: "02:00:00:00:00:01"
+      mtu: 9000
+      parameters:
+        mode: balance-xor
+        mii-monitor-interval: 100
+        transmit-hash-policy: layer3+4

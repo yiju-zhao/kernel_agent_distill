@@ -1,0 +1,281 @@
+{
+  "name": "100_ConvTranspose3d_Clamp_Min_Divide",
+  "idx": 0,
+  "best": {
+    "correct": true,
+    "ast_compliant": true,
+    "speedup": 0.27191679049034173,
+    "round": 1,
+    "rounds_to_correct": 1,
+    "rounds_to_best": 1,
+    "kernel_code": "import math\nimport torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _tf32(v):\n    # cuDNN f32->tf32: round-half-up (add 0x1000) then clear low 13 mantissa bits.\n    # 0xFFFFE000 overflows int32 in @jit -> use signed two's-complement literal -8192.\n    vi = v.to(tl.int32, bitcast=True)\n    vi = (vi + 0x1000) & -8192\n    return vi.to(tl.float32, bitcast=True)\n\n\n@triton.jit\ndef convt3d_clamp_div_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    N, IC: tl.constexpr, OC, D, H, W,\n    D_out, H_out, W_out,\n    KD: tl.constexpr, KH: tl.constexpr, KW: tl.constexpr,\n    stride: tl.constexpr, padding: tl.constexpr,\n    min_value, divisor,\n    BLOCK_OC: tl.constexpr, BLOCK_OW: tl.constexpr,\n):\n    pid0 = tl.program_id(0)   # over N * D_out * H_out\n    pid_oc = tl.program_id(1)\n    pid_ow = tl.program_id(2)\n\n    oh = pid0 % H_out\n    tmp = pid0 // H_out\n    od = tmp % D_out\n    n = tmp // D_out\n\n    oc = pid_oc * BLOCK_OC + tl.arange(0, BLOCK_OC)   # [BLOCK_OC]\n    ow = pid_ow * BLOCK_OW + tl.arange(0, BLOCK_OW)    # [BLOCK_OW]\n    oc_mask = oc < OC\n    ow_mask = ow < W_out\n\n    acc = tl.zeros((BLOCK_OC, BLOCK_OW), dtype=tl.float32)\n\n    KDHW = KD * KH * KW\n    OCKDHW = OC * KDHW\n    x_n = n * (IC * D * H * W)\n\n    for kd in tl.static_range(KD):\n        id_num = od + padding - kd\n        if (id_num >= 0) and ((id_num % stride) == 0):\n            id_ = id_num // stride\n            if (id_ >= 0) and (id_ < D):\n                for kh in tl.static_range(KH):\n                    ih_num = oh + padding - kh\n                    if (ih_num >= 0) and ((ih_num % stride) == 0):\n                        ih = ih_num // stride\n                        if (ih >= 0) and (ih < H):\n                            for kw in tl.static_range(KW):\n                                iw_num = ow + padding - kw          # [BLOCK_OW]\n                                iw = iw_num // stride\n                                w_valid = (iw_num >= 0) & ((iw_num % stride) == 0) & (iw >= 0) & (iw < W) & ow_mask\n                                # clamp address into bounds (masked lanes must not fault on strict GPUs)\n                                iw_c = tl.minimum(tl.maximum(iw, 0), W - 1)\n                                x_base = x_n + (id_ * H + ih) * W + iw_c   # [BLOCK_OW]\n                                w_kk = (kd * KH + kh) * KW + kw\n                                w_base = oc * KDHW + w_kk                  # [BLOCK_OC]\n                                for ic in tl.range(0, IC):\n                                    xv = tl.load(\n                                        x_ptr + ic * (D * H * W) + x_base,\n                                        mask=w_valid, other=0.0,\n                                    )  # [BLOCK_OW]\n                                    wv = tl.load(\n                                        w_ptr + ic * OCKDHW + w_base,\n                                        mask=oc_mask, other=0.0,\n                                    )  # [BLOCK_OC]\n                                    # emulate cuDNN tf32 reference: round both operands, accumulate fp32\n                                    acc += _tf32(wv)[:, None] * _tf32(xv)[None, :]\n\n    bias = tl.load(b_ptr + oc, mask=oc_mask, other=0.0)\n    acc += bias[:, None]\n    acc = tl.maximum(acc, min_value)\n    acc = acc / divisor\n\n    out_base = (((n * OC + oc[:, None]) * D_out + od) * H_out + oh) * W_out + ow[None, :]\n    out_mask = oc_mask[:, None] & ow_mask[None, :]\n    tl.store(out_ptr + out_base, acc, mask=out_mask)\n\n\nclass _ConvT(nn.Module):\n    \"\"\"Holds transposed-conv weight/bias so state_dict keys are conv_transpose.weight/bias.\"\"\"\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        k = (kernel_size, kernel_size, kernel_size)\n        self.weight = nn.Parameter(torch.empty(in_channels, out_channels, *k))\n        self.bias = nn.Parameter(torch.empty(out_channels))\n        # replicate nn.ConvTranspose3d.reset_parameters draw order exactly\n        nn.init.kaiming_uniform_(self.weight, a=math.sqrt(5))\n        fan_in, _ = nn.init._calculate_fan_in_and_fan_out(self.weight)\n        bound = 1 / math.sqrt(fan_in) if fan_in > 0 else 0\n        nn.init.uniform_(self.bias, -bound, bound)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding, min_value, divisor):\n        super().__init__()\n        self.conv_transpose = _ConvT(in_channels, out_channels, kernel_size)\n        self.in_channels = in_channels\n        self.out_channels = out_channels\n        self.kernel_size = kernel_size\n        self.stride = stride\n        self.padding = padding\n        self.min_value = float(min_value)\n        self.divisor = float(divisor)\n\n    def forward(self, x):\n        x = x.contiguous()\n        weight = self.conv_transpose.weight   # (IC, OC, KD, KH, KW), contiguous\n        bias = self.conv_transpose.bias\n\n        N, IC, D, H, W = x.shape\n        OC = self.out_channels\n        KD = KH = KW = self.kernel_size\n        s = self.stride\n        p = self.padding\n\n        D_out = (D - 1) * s - 2 * p + KD\n        H_out = (H - 1) * s - 2 * p + KH\n        W_out = (W - 1) * s - 2 * p + KW\n\n        out = torch.empty((N, OC, D_out, H_out, W_out), device=x.device, dtype=x.dtype)\n\n        BLOCK_OC = 64\n        BLOCK_OW = 64\n        grid = (\n            N * D_out * H_out,\n            triton.cdiv(OC, BLOCK_OC),\n            triton.cdiv(W_out, BLOCK_OW),\n        )\n        convt3d_clamp_div_kernel[grid](\n            x, weight, bias, out,\n            N, IC, OC, D, H, W,\n            D_out, H_out, W_out,\n            KD, KH, KW,\n            s, p,\n            self.min_value, self.divisor,\n            BLOCK_OC=BLOCK_OC, BLOCK_OW=BLOCK_OW,\n            num_warps=2,\n        )\n        return out\n\n\nbatch_size = 16\nin_channels = 64\nout_channels = 128\ndepth, height, width = 24, 48, 48\nkernel_size = 3\nstride = 2\npadding = 1\nmin_value = -1.0\ndivisor = 2.0\n\n\ndef get_inputs():\n    return [torch.rand(batch_size, in_channels, depth, height, width)]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size, stride, padding, min_value, divisor]"
+  },
+  "rounds": [
+    {
+      "phase": "correctness",
+      "round": 0,
+      "eval": {
+        "correct": false,
+        "ast_compliant": true,
+        "speedup": 0.0,
+        "compiled": true,
+        "decoy_kernel": false,
+        "error_message": "Kernel produced incorrect results",
+        "diff": {
+          "max_abs_err": 0.0001022089272737503,
+          "n_mismatch": 186315441,
+          "frac_mismatch": 0.21447359025478363,
+          "first_bad_index": 7
+        },
+        "ast_violations": null,
+        "raw": {
+          "task_id": "100_ConvTranspose3d_Clamp_Min_Divide_c0_b70e5d20",
+          "status": "completed",
+          "compiled": true,
+          "correctness": false,
+          "decoy_kernel": false,
+          "reference_runtime": -1.0,
+          "kernel_runtime": -1.0,
+          "speedup": 0.0,
+          "metadata": {
+            "hardware": "NVIDIA GB10",
+            "device": "cuda:0",
+            "max_difference": [
+              "0.000102"
+            ],
+            "avg_difference": [
+              "0.000009"
+            ],
+            "correctness_issue": "Output mismatch",
+            "diff": {
+              "max_abs_err": 0.0001022089272737503,
+              "n_mismatch": 186315441,
+              "frac_mismatch": 0.21447359025478363,
+              "first_bad_index": 7
+            },
+            "gpu_name": "NVIDIA GB10",
+            "backend": "triton",
+            "num_correct_trials": 5,
+            "num_perf_trials": 100,
+            "kernel_task_id": "100_ConvTranspose3d_Clamp_Min_Divide_c0_b70e5d20_kernel"
+          },
+          "error_message": "Kernel produced incorrect results",
+          "error_code": "CORRECTNESS_ERROR",
+          "submitted_at": null,
+          "completed_at": null,
+          "processing_time": null
+        }
+      },
+      "kernel_code": "import math\nimport torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef convt3d_clamp_div_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    N, IC: tl.constexpr, OC, D, H, W,\n    D_out, H_out, W_out,\n    KD: tl.constexpr, KH: tl.constexpr, KW: tl.constexpr,\n    stride: tl.constexpr, padding: tl.constexpr,\n    min_value, divisor,\n    BLOCK_OC: tl.constexpr, BLOCK_OW: tl.constexpr,\n):\n    pid0 = tl.program_id(0)   # over N * D_out * H_out\n    pid_oc = tl.program_id(1)\n    pid_ow = tl.program_id(2)\n\n    oh = pid0 % H_out\n    tmp = pid0 // H_out\n    od = tmp % D_out\n    n = tmp // D_out\n\n    oc = pid_oc * BLOCK_OC + tl.arange(0, BLOCK_OC)   # [BLOCK_OC]\n    ow = pid_ow * BLOCK_OW + tl.arange(0, BLOCK_OW)    # [BLOCK_OW]\n    oc_mask = oc < OC\n    ow_mask = ow < W_out\n\n    acc = tl.zeros((BLOCK_OC, BLOCK_OW), dtype=tl.float32)\n\n    KDHW = KD * KH * KW\n    OCKDHW = OC * KDHW\n    x_n = n * (IC * D * H * W)\n\n    for kd in tl.static_range(KD):\n        id_num = od + padding - kd\n        if (id_num >= 0) and ((id_num % stride) == 0):\n            id_ = id_num // stride\n            if (id_ >= 0) and (id_ < D):\n                for kh in tl.static_range(KH):\n                    ih_num = oh + padding - kh\n                    if (ih_num >= 0) and ((ih_num % stride) == 0):\n                        ih = ih_num // stride\n                        if (ih >= 0) and (ih < H):\n                            for kw in tl.static_range(KW):\n                                iw_num = ow + padding - kw          # [BLOCK_OW]\n                                iw = iw_num // stride\n                                w_valid = (iw_num >= 0) & ((iw_num % stride) == 0) & (iw >= 0) & (iw < W) & ow_mask\n                                # clamp address into bounds (masked lanes must not fault on strict GPUs)\n                                iw_c = tl.minimum(tl.maximum(iw, 0), W - 1)\n                                x_base = x_n + (id_ * H + ih) * W + iw_c   # [BLOCK_OW]\n                                w_kk = (kd * KH + kh) * KW + kw\n                                w_base = oc * KDHW + w_kk                  # [BLOCK_OC]\n                                for ic in tl.range(0, IC):\n                                    xv = tl.load(\n                                        x_ptr + ic * (D * H * W) + x_base,\n                                        mask=w_valid, other=0.0,\n                                    )  # [BLOCK_OW]\n                                    wv = tl.load(\n                                        w_ptr + ic * OCKDHW + w_base,\n                                        mask=oc_mask, other=0.0,\n                                    )  # [BLOCK_OC]\n                                    acc += wv[:, None] * xv[None, :]\n\n    bias = tl.load(b_ptr + oc, mask=oc_mask, other=0.0)\n    acc += bias[:, None]\n    acc = tl.maximum(acc, min_value)\n    acc = acc / divisor\n\n    out_base = (((n * OC + oc[:, None]) * D_out + od) * H_out + oh) * W_out + ow[None, :]\n    out_mask = oc_mask[:, None] & ow_mask[None, :]\n    tl.store(out_ptr + out_base, acc, mask=out_mask)\n\n\nclass _ConvT(nn.Module):\n    \"\"\"Holds transposed-conv weight/bias so state_dict keys are conv_transpose.weight/bias.\"\"\"\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        k = (kernel_size, kernel_size, kernel_size)\n        self.weight = nn.Parameter(torch.empty(in_channels, out_channels, *k))\n        self.bias = nn.Parameter(torch.empty(out_channels))\n        # replicate nn.ConvTranspose3d.reset_parameters draw order exactly\n        nn.init.kaiming_uniform_(self.weight, a=math.sqrt(5))\n        fan_in, _ = nn.init._calculate_fan_in_and_fan_out(self.weight)\n        bound = 1 / math.sqrt(fan_in) if fan_in > 0 else 0\n        nn.init.uniform_(self.bias, -bound, bound)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding, min_value, divisor):\n        super().__init__()\n        self.conv_transpose = _ConvT(in_channels, out_channels, kernel_size)\n        self.in_channels = in_channels\n        self.out_channels = out_channels\n        self.kernel_size = kernel_size\n        self.stride = stride\n        self.padding = padding\n        self.min_value = float(min_value)\n        self.divisor = float(divisor)\n\n    def forward(self, x):\n        x = x.contiguous()\n        weight = self.conv_transpose.weight   # (IC, OC, KD, KH, KW), contiguous\n        bias = self.conv_transpose.bias\n\n        N, IC, D, H, W = x.shape\n        OC = self.out_channels\n        KD = KH = KW = self.kernel_size\n        s = self.stride\n        p = self.padding\n\n        D_out = (D - 1) * s - 2 * p + KD\n        H_out = (H - 1) * s - 2 * p + KH\n        W_out = (W - 1) * s - 2 * p + KW\n\n        out = torch.empty((N, OC, D_out, H_out, W_out), device=x.device, dtype=x.dtype)\n\n        BLOCK_OC = 64\n        BLOCK_OW = 64\n        grid = (\n            N * D_out * H_out,\n            triton.cdiv(OC, BLOCK_OC),\n            triton.cdiv(W_out, BLOCK_OW),\n        )\n        convt3d_clamp_div_kernel[grid](\n            x, weight, bias, out,\n            N, IC, OC, D, H, W,\n            D_out, H_out, W_out,\n            KD, KH, KW,\n            s, p,\n            self.min_value, self.divisor,\n            BLOCK_OC=BLOCK_OC, BLOCK_OW=BLOCK_OW,\n            num_warps=2,\n        )\n        return out\n\n\nbatch_size = 16\nin_channels = 64\nout_channels = 128\ndepth, height, width = 24, 48, 48\nkernel_size = 3\nstride = 2\npadding = 1\nmin_value = -1.0\ndivisor = 2.0\n\n\ndef get_inputs():\n    return [torch.rand(batch_size, in_channels, depth, height, width)]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size, stride, padding, min_value, divisor]"
+    },
+    {
+      "phase": "correctness",
+      "round": 1,
+      "eval": {
+        "correct": true,
+        "ast_compliant": true,
+        "speedup": 0.27191679049034173,
+        "compiled": true,
+        "decoy_kernel": false,
+        "error_message": null,
+        "diff": null,
+        "ast_violations": null,
+        "raw": {
+          "task_id": "100_ConvTranspose3d_Clamp_Min_Divide_c1_6cc784ad",
+          "status": "completed",
+          "compiled": true,
+          "correctness": true,
+          "decoy_kernel": false,
+          "reference_runtime": 183.0,
+          "kernel_runtime": 673.0,
+          "speedup": 0.27191679049034173,
+          "metadata": {
+            "device": "cuda:0",
+            "gpu_name": "NVIDIA GB10",
+            "backend": "triton",
+            "num_perf_trials": 100,
+            "hardware": "NVIDIA GB10",
+            "correctness_trials": "(5 / 5)",
+            "profiling": {
+              "kernels": [
+                {
+                  "name": "convt3d_clamp_div_kernel",
+                  "cuda_time_us": 6741650.579000001,
+                  "cpu_time_us": 0.0,
+                  "count": 10
+                },
+                {
+                  "name": "aten::ones",
+                  "cuda_time_us": 10.88000000000011,
+                  "cpu_time_us": 2492.4579999999996,
+                  "count": 1
+                },
+                {
+                  "name": "aten::fill_",
+                  "cuda_time_us": 10.88000000000011,
+                  "cpu_time_us": 2420.826,
+                  "count": 1
+                },
+                {
+                  "name": "aten::sum",
+                  "cuda_time_us": 7.679999999999836,
+                  "cpu_time_us": 71.87199999999984,
+                  "count": 1
+                },
+                {
+                  "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::native::sum_functor<float, float, float>::operator()(at::TensorIterator&)::{lambda(float, float)#1}>, unsigned int, float, 4, 4>)",
+                  "cuda_time_us": 7.679999999999836,
+                  "cpu_time_us": 0.0,
+                  "count": 1
+                },
+                {
+                  "name": "Activity Buffer Request",
+                  "cuda_time_us": 5.440000000000055,
+                  "cpu_time_us": 2320.458,
+                  "count": 1
+                },
+                {
+                  "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul> >(int, at::native::FillFunctor<float>, std::array<char*, 1ul>)",
+                  "cuda_time_us": 5.440000000000055,
+                  "cpu_time_us": 0.0,
+                  "count": 1
+                }
+              ],
+              "kernel_count": 7,
+              "total_cpu_time_us": 6749793.6559999995,
+              "total_cuda_time_us": 6741698.579000001,
+              "total_self_cuda_time_us": 0.0,
+              "cuda_device_event_count": 3,
+              "cuda_time_event_count": 7,
+              "self_cuda_time_event_count": 0,
+              "memory_stats": {
+                "allocated_mb": 217.68896484375,
+                "reserved_mb": 13914.0,
+                "max_allocated_mb": 13691.88671875,
+                "max_reserved_mb": 13914.0
+              }
+            },
+            "num_custom_kernels": 1,
+            "num_total_kernels": 7,
+            "triton_kernel_coverage": "Run 1 custom kernels / Total 7 kernels, Coverage: 14.29%",
+            "triton_profiler_matches": "['convt3d_clamp_div_kernel grid=(71440, 2, 2) module=temp_module file=/tmp/claude-1000/tmpqlm1jctj.py', 'function grid=(71440, 2, 2) module=temp_module file=/tmp/claude-1000/tmpqlm1jctj.py']",
+            "custom_kernel_cuda_time_in_profiling_us": 6741650.579000001,
+            "total_kernel_run_time_in_profiling_us": 6749004.193000002,
+            "custom_kernel_cuda_time_coverage": "Custom kernel CUDA time: 6741650.58us / Total time: 6749004.19us, Coverage: 99.89%",
+            "num_correct_trials": 5,
+            "reference_task_id": "100_ConvTranspose3d_Clamp_Min_Divide_c1_6cc784ad_ref",
+            "kernel_task_id": "100_ConvTranspose3d_Clamp_Min_Divide_c1_6cc784ad_kernel"
+          },
+          "error_message": null,
+          "error_code": null,
+          "submitted_at": null,
+          "completed_at": null,
+          "processing_time": null
+        }
+      },
+      "kernel_code": "import math\nimport torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _tf32(v):\n    # cuDNN f32->tf32: round-half-up (add 0x1000) then clear low 13 mantissa bits.\n    # 0xFFFFE000 overflows int32 in @jit -> use signed two's-complement literal -8192.\n    vi = v.to(tl.int32, bitcast=True)\n    vi = (vi + 0x1000) & -8192\n    return vi.to(tl.float32, bitcast=True)\n\n\n@triton.jit\ndef convt3d_clamp_div_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    N, IC: tl.constexpr, OC, D, H, W,\n    D_out, H_out, W_out,\n    KD: tl.constexpr, KH: tl.constexpr, KW: tl.constexpr,\n    stride: tl.constexpr, padding: tl.constexpr,\n    min_value, divisor,\n    BLOCK_OC: tl.constexpr, BLOCK_OW: tl.constexpr,\n):\n    pid0 = tl.program_id(0)   # over N * D_out * H_out\n    pid_oc = tl.program_id(1)\n    pid_ow = tl.program_id(2)\n\n    oh = pid0 % H_out\n    tmp = pid0 // H_out\n    od = tmp % D_out\n    n = tmp // D_out\n\n    oc = pid_oc * BLOCK_OC + tl.arange(0, BLOCK_OC)   # [BLOCK_OC]\n    ow = pid_ow * BLOCK_OW + tl.arange(0, BLOCK_OW)    # [BLOCK_OW]\n    oc_mask = oc < OC\n    ow_mask = ow < W_out\n\n    acc = tl.zeros((BLOCK_OC, BLOCK_OW), dtype=tl.float32)\n\n    KDHW = KD * KH * KW\n    OCKDHW = OC * KDHW\n    x_n = n * (IC * D * H * W)\n\n    for kd in tl.static_range(KD):\n        id_num = od + padding - kd\n        if (id_num >= 0) and ((id_num % stride) == 0):\n            id_ = id_num // stride\n            if (id_ >= 0) and (id_ < D):\n                for kh in tl.static_range(KH):\n                    ih_num = oh + padding - kh\n                    if (ih_num >= 0) and ((ih_num % stride) == 0):\n                        ih = ih_num // stride\n                        if (ih >= 0) and (ih < H):\n                            for kw in tl.static_range(KW):\n                                iw_num = ow + padding - kw          # [BLOCK_OW]\n                                iw = iw_num // stride\n                                w_valid = (iw_num >= 0) & ((iw_num % stride) == 0) & (iw >= 0) & (iw < W) & ow_mask\n                                # clamp address into bounds (masked lanes must not fault on strict GPUs)\n                                iw_c = tl.minimum(tl.maximum(iw, 0), W - 1)\n                                x_base = x_n + (id_ * H + ih) * W + iw_c   # [BLOCK_OW]\n                                w_kk = (kd * KH + kh) * KW + kw\n                                w_base = oc * KDHW + w_kk                  # [BLOCK_OC]\n                                for ic in tl.range(0, IC):\n                                    xv = tl.load(\n                                        x_ptr + ic * (D * H * W) + x_base,\n                                        mask=w_valid, other=0.0,\n                                    )  # [BLOCK_OW]\n                                    wv = tl.load(\n                                        w_ptr + ic * OCKDHW + w_base,\n                                        mask=oc_mask, other=0.0,\n                                    )  # [BLOCK_OC]\n                                    # emulate cuDNN tf32 reference: round both operands, accumulate fp32\n                                    acc += _tf32(wv)[:, None] * _tf32(xv)[None, :]\n\n    bias = tl.load(b_ptr + oc, mask=oc_mask, other=0.0)\n    acc += bias[:, None]\n    acc = tl.maximum(acc, min_value)\n    acc = acc / divisor\n\n    out_base = (((n * OC + oc[:, None]) * D_out + od) * H_out + oh) * W_out + ow[None, :]\n    out_mask = oc_mask[:, None] & ow_mask[None, :]\n    tl.store(out_ptr + out_base, acc, mask=out_mask)\n\n\nclass _ConvT(nn.Module):\n    \"\"\"Holds transposed-conv weight/bias so state_dict keys are conv_transpose.weight/bias.\"\"\"\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        k = (kernel_size, kernel_size, kernel_size)\n        self.weight = nn.Parameter(torch.empty(in_channels, out_channels, *k))\n        self.bias = nn.Parameter(torch.empty(out_channels))\n        # replicate nn.ConvTranspose3d.reset_parameters draw order exactly\n        nn.init.kaiming_uniform_(self.weight, a=math.sqrt(5))\n        fan_in, _ = nn.init._calculate_fan_in_and_fan_out(self.weight)\n        bound = 1 / math.sqrt(fan_in) if fan_in > 0 else 0\n        nn.init.uniform_(self.bias, -bound, bound)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding, min_value, divisor):\n        super().__init__()\n        self.conv_transpose = _ConvT(in_channels, out_channels, kernel_size)\n        self.in_channels = in_channels\n        self.out_channels = out_channels\n        self.kernel_size = kernel_size\n        self.stride = stride\n        self.padding = padding\n        self.min_value = float(min_value)\n        self.divisor = float(divisor)\n\n    def forward(self, x):\n        x = x.contiguous()\n        weight = self.conv_transpose.weight   # (IC, OC, KD, KH, KW), contiguous\n        bias = self.conv_transpose.bias\n\n        N, IC, D, H, W = x.shape\n        OC = self.out_channels\n        KD = KH = KW = self.kernel_size\n        s = self.stride\n        p = self.padding\n\n        D_out = (D - 1) * s - 2 * p + KD\n        H_out = (H - 1) * s - 2 * p + KH\n        W_out = (W - 1) * s - 2 * p + KW\n\n        out = torch.empty((N, OC, D_out, H_out, W_out), device=x.device, dtype=x.dtype)\n\n        BLOCK_OC = 64\n        BLOCK_OW = 64\n        grid = (\n            N * D_out * H_out,\n            triton.cdiv(OC, BLOCK_OC),\n            triton.cdiv(W_out, BLOCK_OW),\n        )\n        convt3d_clamp_div_kernel[grid](\n            x, weight, bias, out,\n            N, IC, OC, D, H, W,\n            D_out, H_out, W_out,\n            KD, KH, KW,\n            s, p,\n            self.min_value, self.divisor,\n            BLOCK_OC=BLOCK_OC, BLOCK_OW=BLOCK_OW,\n            num_warps=2,\n        )\n        return out\n\n\nbatch_size = 16\nin_channels = 64\nout_channels = 128\ndepth, height, width = 24, 48, 48\nkernel_size = 3\nstride = 2\npadding = 1\nmin_value = -1.0\ndivisor = 2.0\n\n\ndef get_inputs():\n    return [torch.rand(batch_size, in_channels, depth, height, width)]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size, stride, padding, min_value, divisor]"
+    },
+    {
+      "phase": "optimize",
+      "round": 0,
+      "eval": {
+        "correct": false,
+        "ast_compliant": true,
+        "speedup": 0.0,
+        "compiled": false,
+        "decoy_kernel": false,
+        "error_message": "Task processing failed: [GPU 0] Task 100_ConvTranspose3d_Clamp_Min_Divide_o0_562fd90a_kernel timeout after 300s. Not retried to avoid blocking worker queue.",
+        "diff": null,
+        "ast_violations": null,
+        "raw": {
+          "task_id": "100_ConvTranspose3d_Clamp_Min_Divide_o0_562fd90a",
+          "status": "failed",
+          "compiled": false,
+          "correctness": false,
+          "decoy_kernel": false,
+          "reference_runtime": -1.0,
+          "kernel_runtime": -1.0,
+          "speedup": 0.0,
+          "metadata": {
+            "error": "Task processing failed: [GPU 0] Task 100_ConvTranspose3d_Clamp_Min_Divide_o0_562fd90a_kernel timeout after 300s. Not retried to avoid blocking worker queue.",
+            "kernel_task_id": "100_ConvTranspose3d_Clamp_Min_Divide_o0_562fd90a_kernel"
+          },
+          "error_message": "Task processing failed: [GPU 0] Task 100_ConvTranspose3d_Clamp_Min_Divide_o0_562fd90a_kernel timeout after 300s. Not retried to avoid blocking worker queue.",
+          "error_code": "TIMEOUT_ERROR",
+          "submitted_at": null,
+          "completed_at": null,
+          "processing_time": null
+        }
+      },
+      "kernel_code": "import math\nimport torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _tf32(v):\n    # cuDNN f32->tf32: round-half-up (add 0x1000) then clear low 13 mantissa bits.\n    # 0xFFFFE000 overflows int32 in @jit -> use signed two's-complement literal -8192.\n    vi = v.to(tl.int32, bitcast=True)\n    vi = (vi + 0x1000) & -8192\n    return vi.to(tl.float32, bitcast=True)\n\n\ndef _configs():\n    cfgs = []\n    # keep BLOCK_OC*BLOCK_OW bounded so the fp32 register accumulator never spills hard\n    for boc, bow in [(64, 64), (64, 32), (32, 64), (32, 32), (128, 32), (32, 128)]:\n        for nw in [2, 4]:\n            for ns in [1, 2, 3]:\n                cfgs.append(\n                    triton.Config(\n                        {\"BLOCK_OC\": boc, \"BLOCK_OW\": bow},\n                        num_warps=nw, num_stages=ns,\n                    )\n                )\n    return cfgs\n\n\n@triton.autotune(configs=_configs(), key=[\"OC\", \"D\", \"H\", \"W\", \"D_out\", \"H_out\", \"W_out\"])\n@triton.jit\ndef convt3d_clamp_div_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    N, IC: tl.constexpr, OC, D, H, W,\n    D_out, H_out, W_out,\n    KD: tl.constexpr, KH: tl.constexpr, KW: tl.constexpr,\n    stride: tl.constexpr, padding: tl.constexpr,\n    min_value, divisor,\n    BLOCK_OC: tl.constexpr, BLOCK_OW: tl.constexpr,\n):\n    pid0 = tl.program_id(0)   # over N * D_out * H_out\n    pid_oc = tl.program_id(1)\n    pid_ow = tl.program_id(2)\n\n    oh = pid0 % H_out\n    tmp = pid0 // H_out\n    od = tmp % D_out\n    n = tmp // D_out\n\n    oc = pid_oc * BLOCK_OC + tl.arange(0, BLOCK_OC)   # [BLOCK_OC]\n    ow = pid_ow * BLOCK_OW + tl.arange(0, BLOCK_OW)    # [BLOCK_OW]\n    oc_mask = oc < OC\n    ow_mask = ow < W_out\n\n    acc = tl.zeros((BLOCK_OC, BLOCK_OW), dtype=tl.float32)\n\n    KDHW = KD * KH * KW\n    OCKDHW = OC * KDHW\n    x_n = n * (IC * D * H * W)\n    DHW = D * H * W\n\n    for kd in tl.static_range(KD):\n        id_num = od + padding - kd\n        if (id_num >= 0) and ((id_num % stride) == 0):\n            id_ = id_num // stride\n            if (id_ >= 0) and (id_ < D):\n                for kh in tl.static_range(KH):\n                    ih_num = oh + padding - kh\n                    if (ih_num >= 0) and ((ih_num % stride) == 0):\n                        ih = ih_num // stride\n                        if (ih >= 0) and (ih < H):\n                            for kw in tl.static_range(KW):\n                                iw_num = ow + padding - kw          # [BLOCK_OW]\n                                iw = iw_num // stride\n                                w_valid = (iw_num >= 0) & ((iw_num % stride) == 0) & (iw >= 0) & (iw < W) & ow_mask\n                                # clamp address into bounds (masked lanes must not fault on strict GPUs)\n                                iw_c = tl.minimum(tl.maximum(iw, 0), W - 1)\n                                x_base = x_n + (id_ * H + ih) * W + iw_c   # [BLOCK_OW]\n                                w_kk = (kd * KH + kh) * KW + kw\n                                w_base = oc * KDHW + w_kk                  # [BLOCK_OC]\n                                for ic in tl.range(0, IC):\n                                    xv = tl.load(\n                                        x_ptr + ic * DHW + x_base,\n                                        mask=w_valid, other=0.0,\n                                    )  # [BLOCK_OW]\n                                    wv = tl.load(\n                                        w_ptr + ic * OCKDHW + w_base,\n                                        mask=oc_mask, other=0.0,\n                                    )  # [BLOCK_OC]\n                                    # emulate cuDNN tf32 reference: round both operands, accumulate fp32\n                                    acc += _tf32(wv)[:, None] * _tf32(xv)[None, :]\n\n    bias = tl.load(b_ptr + oc, mask=oc_mask, other=0.0)\n    acc += bias[:, None]\n    acc = tl.maximum(acc, min_value)\n    acc = acc / divisor\n\n    out_base = (((n * OC + oc[:, None]) * D_out + od) * H_out + oh) * W_out + ow[None, :]\n    out_mask = oc_mask[:, None] & ow_mask[None, :]\n    tl.store(out_ptr + out_base, acc, mask=out_mask)\n\n\nclass _ConvT(nn.Module):\n    \"\"\"Holds transposed-conv weight/bias so state_dict keys are conv_transpose.weight/bias.\"\"\"\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        k = (kernel_size, kernel_size, kernel_size)\n        self.weight = nn.Parameter(torch.empty(in_channels, out_channels, *k))\n        self.bias = nn.Parameter(torch.empty(out_channels))\n        # replicate nn.ConvTranspose3d.reset_parameters draw order exactly\n        nn.init.kaiming_uniform_(self.weight, a=math.sqrt(5))\n        fan_in, _ = nn.init._calculate_fan_in_and_fan_out(self.weight)\n        bound = 1 / math.sqrt(fan_in) if fan_in > 0 else 0\n        nn.init.uniform_(self.bias, -bound, bound)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding, min_value, divisor):\n        super().__init__()\n        self.conv_transpose = _ConvT(in_channels, out_channels, kernel_size)\n        self.in_channels = in_channels\n        self.out_channels = out_channels\n        self.kernel_size = kernel_size\n        self.stride = stride\n        self.padding = padding\n        self.min_value = float(min_value)\n        self.divisor = float(divisor)\n\n    def forward(self, x):\n        x = x.contiguous()\n        weight = self.conv_transpose.weight   # (IC, OC, KD, KH, KW), contiguous\n        bias = self.conv_transpose.bias\n\n        N, IC, D, H, W = x.shape\n        OC = self.out_channels\n        KD = KH = KW = self.kernel_size\n        s = self.stride\n        p = self.padding\n\n        D_out = (D - 1) * s - 2 * p + KD\n        H_out = (H - 1) * s - 2 * p + KH\n        W_out = (W - 1) * s - 2 * p + KW\n\n        out = torch.empty((N, OC, D_out, H_out, W_out), device=x.device, dtype=x.dtype)\n\n        grid = lambda meta: (\n            N * D_out * H_out,\n            triton.cdiv(OC, meta[\"BLOCK_OC\"]),\n            triton.cdiv(W_out, meta[\"BLOCK_OW\"]),\n        )\n        convt3d_clamp_div_kernel[grid](\n            x, weight, bias, out,\n            N, IC, OC, D, H, W,\n            D_out, H_out, W_out,\n            KD, KH, KW,\n            s, p,\n            self.min_value, self.divisor,\n        )\n        return out\n\n\nbatch_size = 16\nin_channels = 64\nout_channels = 128\ndepth, height, width = 24, 48, 48\nkernel_size = 3\nstride = 2\npadding = 1\nmin_value = -1.0\ndivisor = 2.0\n\n\ndef get_inputs():\n    return [torch.rand(batch_size, in_channels, depth, height, width)]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size, stride, padding, min_value, divisor]"
+    },
+    {
+      "phase": "optimize",
+      "round": 1,
+      "eval": {
+        "correct": false,
+        "ast_compliant": true,
+        "speedup": 0.0,
+        "compiled": false,
+        "decoy_kernel": false,
+        "error_message": "Task processing failed: [GPU 0] Task 100_ConvTranspose3d_Clamp_Min_Divide_o1_bd360e4a_kernel timeout after 300s. Not retried to avoid blocking worker queue.",
+        "diff": null,
+        "ast_violations": null,
+        "raw": {
+          "task_id": "100_ConvTranspose3d_Clamp_Min_Divide_o1_bd360e4a",
+          "status": "failed",
+          "compiled": false,
+          "correctness": false,
+          "decoy_kernel": false,
+          "reference_runtime": -1.0,
+          "kernel_runtime": -1.0,
+          "speedup": 0.0,
+          "metadata": {
+            "error": "Task processing failed: [GPU 0] Task 100_ConvTranspose3d_Clamp_Min_Divide_o1_bd360e4a_kernel timeout after 300s. Not retried to avoid blocking worker queue.",
+            "kernel_task_id": "100_ConvTranspose3d_Clamp_Min_Divide_o1_bd360e4a_kernel"
+          },
+          "error_message": "Task processing failed: [GPU 0] Task 100_ConvTranspose3d_Clamp_Min_Divide_o1_bd360e4a_kernel timeout after 300s. Not retried to avoid blocking worker queue.",
+          "error_code": "TIMEOUT_ERROR",
+          "submitted_at": null,
+          "completed_at": null,
+          "processing_time": null
+        }
+      },
+      "kernel_code": "import math\nimport torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _tf32(v):\n    # cuDNN f32->tf32: round-half-up (add 0x1000) then clear low 13 mantissa bits.\n    # 0xFFFFE000 overflows int32 in @jit -> use signed two's-complement literal -8192.\n    vi = v.to(tl.int32, bitcast=True)\n    vi = (vi + 0x1000) & -8192\n    return vi.to(tl.float32, bitcast=True)\n\n\n@triton.jit\ndef round_tf32_kernel(w_ptr, out_ptr, n_elements, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < n_elements\n    v = tl.load(w_ptr + offs, mask=mask, other=0.0)\n    tl.store(out_ptr + offs, _tf32(v), mask=mask)\n\n\ndef _configs():\n    cfgs = []\n    # bias toward larger BLOCK_OW (contiguous-W axis -> better coalescing)\n    for boc, bow in [(64, 64), (64, 128), (32, 128), (128, 64),\n                     (64, 32), (32, 64), (32, 32), (128, 32)]:\n        for nw in [2, 4]:\n            for ns in [1, 2, 3]:\n                cfgs.append(\n                    triton.Config(\n                        {\"BLOCK_OC\": boc, \"BLOCK_OW\": bow},\n                        num_warps=nw, num_stages=ns,\n                    )\n                )\n    return cfgs\n\n\n@triton.autotune(configs=_configs(), key=[\"OC\", \"D\", \"H\", \"W\", \"D_out\", \"H_out\", \"W_out\"])\n@triton.jit\ndef convt3d_clamp_div_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    N, IC: tl.constexpr, OC, D, H, W,\n    D_out, H_out, W_out,\n    KD: tl.constexpr, KH: tl.constexpr, KW: tl.constexpr,\n    stride: tl.constexpr, padding: tl.constexpr,\n    min_value, divisor,\n    BLOCK_OC: tl.constexpr, BLOCK_OW: tl.constexpr,\n):\n    pid0 = tl.program_id(0)   # over N * D_out * H_out\n    pid_oc = tl.program_id(1)\n    pid_ow = tl.program_id(2)\n\n    oh = pid0 % H_out\n    tmp = pid0 // H_out\n    od = tmp % D_out\n    n = tmp // D_out\n\n    oc = pid_oc * BLOCK_OC + tl.arange(0, BLOCK_OC)   # [BLOCK_OC]\n    ow = pid_ow * BLOCK_OW + tl.arange(0, BLOCK_OW)    # [BLOCK_OW]\n    oc_mask = oc < OC\n    ow_mask = ow < W_out\n\n    acc = tl.zeros((BLOCK_OC, BLOCK_OW), dtype=tl.float32)\n\n    KDHW = KD * KH * KW\n    OCKDHW = OC * KDHW\n    x_n = n * (IC * D * H * W)\n    DHW = D * H * W\n\n    for kd in tl.static_range(KD):\n        id_num = od + padding - kd\n        if (id_num >= 0) and ((id_num % stride) == 0):\n            id_ = id_num // stride\n            if (id_ >= 0) and (id_ < D):\n                for kh in tl.static_range(KH):\n                    ih_num = oh + padding - kh\n                    if (ih_num >= 0) and ((ih_num % stride) == 0):\n                        ih = ih_num // stride\n                        if (ih >= 0) and (ih < H):\n                            for kw in tl.static_range(KW):\n                                iw_num = ow + padding - kw          # [BLOCK_OW]\n                                iw = iw_num // stride\n                                w_valid = (iw_num >= 0) & ((iw_num % stride) == 0) & (iw >= 0) & (iw < W) & ow_mask\n                                # clamp address into bounds (masked lanes must not fault on strict GPUs)\n                                iw_c = tl.minimum(tl.maximum(iw, 0), W - 1)\n                                x_base = x_n + (id_ * H + ih) * W + iw_c   # [BLOCK_OW]\n                                w_kk = (kd * KH + kh) * KW + kw\n                                w_base = oc * KDHW + w_kk                  # [BLOCK_OC]\n                                for ic in tl.range(0, IC):\n                                    xv = tl.load(\n                                        x_ptr + ic * DHW + x_base,\n                                        mask=w_valid, other=0.0,\n                                    )  # [BLOCK_OW]\n                                    # weight already tf32-rounded in a prep kernel\n                                    wv = tl.load(\n                                        w_ptr + ic * OCKDHW + w_base,\n                                        mask=oc_mask, other=0.0,\n                                    )  # [BLOCK_OC]\n                                    # only x needs rounding in the hot loop now\n                                    acc += wv[:, None] * _tf32(xv)[None, :]\n\n    bias = tl.load(b_ptr + oc, mask=oc_mask, other=0.0)\n    acc += bias[:, None]\n    acc = tl.maximum(acc, min_value)\n    acc = acc / divisor\n\n    out_base = (((n * OC + oc[:, None]) * D_out + od) * H_out + oh) * W_out + ow[None, :]\n    out_mask = oc_mask[:, None] & ow_mask[None, :]\n    tl.store(out_ptr + out_base, acc, mask=out_mask)\n\n\nclass _ConvT(nn.Module):\n    \"\"\"Holds transposed-conv weight/bias so state_dict keys are conv_transpose.weight/bias.\"\"\"\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        k = (kernel_size, kernel_size, kernel_size)\n        self.weight = nn.Parameter(torch.empty(in_channels, out_channels, *k))\n        self.bias = nn.Parameter(torch.empty(out_channels))\n        # replicate nn.ConvTranspose3d.reset_parameters draw order exactly\n        nn.init.kaiming_uniform_(self.weight, a=math.sqrt(5))\n        fan_in, _ = nn.init._calculate_fan_in_and_fan_out(self.weight)\n        bound = 1 / math.sqrt(fan_in) if fan_in > 0 else 0\n        nn.init.uniform_(self.bias, -bound, bound)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding, min_value, divisor):\n        super().__init__()\n        self.conv_transpose = _ConvT(in_channels, out_channels, kernel_size)\n        self.in_channels = in_channels\n        self.out_channels = out_channels\n        self.kernel_size = kernel_size\n        self.stride = stride\n        self.padding = padding\n        self.min_value = float(min_value)\n        self.divisor = float(divisor)\n        self._wt_cache = None\n        self._wt_version = None\n\n    def _rounded_weight(self, weight):\n        # pre-round weights to tf32 once; recompute only if the param changed\n        if (self._wt_cache is None) or (self._wt_version != weight._version):\n            wt = torch.empty_like(weight)\n            n = weight.numel()\n            grid = lambda meta: (triton.cdiv(n, meta[\"BLOCK\"]),)\n            round_tf32_kernel[grid](weight, wt, n, BLOCK=1024)\n            self._wt_cache = wt\n            self._wt_version = weight._version\n        return self._wt_cache\n\n    def forward(self, x):\n        x = x.contiguous()\n        weight = self.conv_transpose.weight   # (IC, OC, KD, KH, KW), contiguous\n        bias = self.conv_transpose.bias\n        wt = self._rounded_weight(weight)\n\n        N, IC, D, H, W = x.shape\n        OC = self.out_channels\n        KD = KH = KW = self.kernel_size\n        s = self.stride\n        p = self.padding\n\n        D_out = (D - 1) * s - 2 * p + KD\n        H_out = (H - 1) * s - 2 * p + KH\n        W_out = (W - 1) * s - 2 * p + KW\n\n        out = torch.empty((N, OC, D_out, H_out, W_out), device=x.device, dtype=x.dtype)\n\n        grid = lambda meta: (\n            N * D_out * H_out,\n            triton.cdiv(OC, meta[\"BLOCK_OC\"]),\n            triton.cdiv(W_out, meta[\"BLOCK_OW\"]),\n        )\n        convt3d_clamp_div_kernel[grid](\n            x, wt, bias, out,\n            N, IC, OC, D, H, W,\n            D_out, H_out, W_out,\n            KD, KH, KW,\n            s, p,\n            self.min_value, self.divisor,\n        )\n        return out\n\n\nbatch_size = 16\nin_channels = 64\nout_channels = 128\ndepth, height, width = 24, 48, 48\nkernel_size = 3\nstride = 2\npadding = 1\nmin_value = -1.0\ndivisor = 2.0\n\n\ndef get_inputs():\n    return [torch.rand(batch_size, in_channels, depth, height, width)]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size, stride, padding, min_value, divisor]"
+    },
+    {
+      "phase": "optimize",
+      "round": 2,
+      "eval": {
+        "correct": false,
+        "ast_compliant": true,
+        "speedup": 0.0,
+        "compiled": false,
+        "decoy_kernel": false,
+        "error_message": "Task processing failed: [GPU 0] Task 100_ConvTranspose3d_Clamp_Min_Divide_o2_d5c34f84_kernel timeout after 300s. Not retried to avoid blocking worker queue.",
+        "diff": null,
+        "ast_violations": null,
+        "raw": {
+          "task_id": "100_ConvTranspose3d_Clamp_Min_Divide_o2_d5c34f84",
+          "status": "failed",
+          "compiled": false,
+          "correctness": false,
+          "decoy_kernel": false,
+          "reference_runtime": -1.0,
+          "kernel_runtime": -1.0,
+          "speedup": 0.0,
+          "metadata": {
+            "error": "Task processing failed: [GPU 0] Task 100_ConvTranspose3d_Clamp_Min_Divide_o2_d5c34f84_kernel timeout after 300s. Not retried to avoid blocking worker queue.",
+            "kernel_task_id": "100_ConvTranspose3d_Clamp_Min_Divide_o2_d5c34f84_kernel"
+          },
+          "error_message": "Task processing failed: [GPU 0] Task 100_ConvTranspose3d_Clamp_Min_Divide_o2_d5c34f84_kernel timeout after 300s. Not retried to avoid blocking worker queue.",
+          "error_code": "TIMEOUT_ERROR",
+          "submitted_at": null,
+          "completed_at": null,
+          "processing_time": null
+        }
+      },
+      "kernel_code": "import math\nimport torch\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _tf32(v):\n    # cuDNN f32->tf32: round-half-up (add 0x1000) then clear low 13 mantissa bits.\n    # 0xFFFFE000 overflows int32 in @jit -> use signed two's-complement literal -8192.\n    vi = v.to(tl.int32, bitcast=True)\n    vi = (vi + 0x1000) & -8192\n    return vi.to(tl.float32, bitcast=True)\n\n\n@triton.jit\ndef repack_weight_kernel(\n    w_ptr, out_ptr,\n    IC, OC, KDHW,\n    BLOCK_OC: tl.constexpr,\n):\n    # input  w : (IC, OC, KDHW) contiguous  -> w[ic*OC*KDHW + oc*KDHW + k]\n    # output wt: (IC, KDHW, OC) contiguous   -> wt[ic*KDHW*OC + k*OC + oc]\n    row = tl.program_id(0)        # flattened (ic, k)\n    pid_oc = tl.program_id(1)\n    ic = row // KDHW\n    k = row % KDHW\n    oc = pid_oc * BLOCK_OC + tl.arange(0, BLOCK_OC)\n    oc_mask = oc < OC\n    v = tl.load(w_ptr + ic * OC * KDHW + oc * KDHW + k, mask=oc_mask, other=0.0)\n    tl.store(out_ptr + ic * KDHW * OC + k * OC + oc, _tf32(v), mask=oc_mask)\n\n\ndef _configs():\n    cfgs = []\n    # OC-contiguous weight now favours wide BLOCK_OC too; keep a broad sweep\n    for boc, bow in [(64, 64), (64, 128), (32, 128), (128, 64),\n                     (128, 32), (64, 32), (32, 64), (32, 32)]:\n        for nw in [2, 4]:\n            for ns in [1, 2, 3]:\n                cfgs.append(\n                    triton.Config(\n                        {\"BLOCK_OC\": boc, \"BLOCK_OW\": bow},\n                        num_warps=nw, num_stages=ns,\n                    )\n                )\n    return cfgs\n\n\n@triton.autotune(configs=_configs(), key=[\"OC\", \"D\", \"H\", \"W\", \"D_out\", \"H_out\", \"W_out\"])\n@triton.jit\ndef convt3d_clamp_div_kernel(\n    x_ptr, w_ptr, b_ptr, out_ptr,\n    N, IC: tl.constexpr, OC, D, H, W,\n    D_out, H_out, W_out,\n    KD: tl.constexpr, KH: tl.constexpr, KW: tl.constexpr,\n    stride: tl.constexpr, padding: tl.constexpr,\n    min_value, divisor,\n    BLOCK_OC: tl.constexpr, BLOCK_OW: tl.constexpr,\n):\n    pid0 = tl.program_id(0)   # over N * D_out * H_out\n    pid_oc = tl.program_id(1)\n    pid_ow = tl.program_id(2)\n\n    oh = pid0 % H_out\n    tmp = pid0 // H_out\n    od = tmp % D_out\n    n = tmp // D_out\n\n    oc = pid_oc * BLOCK_OC + tl.arange(0, BLOCK_OC)   # [BLOCK_OC]\n    ow = pid_ow * BLOCK_OW + tl.arange(0, BLOCK_OW)    # [BLOCK_OW]\n    oc_mask = oc < OC\n    ow_mask = ow < W_out\n\n    acc = tl.zeros((BLOCK_OC, BLOCK_OW), dtype=tl.float32)\n\n    KDHW = KD * KH * KW\n    KDHW_OC = KDHW * OC          # IC-stride in repacked (IC, KDHW, OC) weight\n    x_n = n * (IC * D * H * W)\n    DHW = D * H * W\n\n    for kd in tl.static_range(KD):\n        id_num = od + padding - kd\n        if (id_num >= 0) and ((id_num % stride) == 0):\n            id_ = id_num // stride\n            if (id_ >= 0) and (id_ < D):\n                for kh in tl.static_range(KH):\n                    ih_num = oh + padding - kh\n                    if (ih_num >= 0) and ((ih_num % stride) == 0):\n                        ih = ih_num // stride\n                        if (ih >= 0) and (ih < H):\n                            for kw in tl.static_range(KW):\n                                iw_num = ow + padding - kw          # [BLOCK_OW]\n                                iw = iw_num // stride\n                                w_valid = (iw_num >= 0) & ((iw_num % stride) == 0) & (iw >= 0) & (iw < W) & ow_mask\n                                # clamp address into bounds (masked lanes must not fault on strict GPUs)\n                                iw_c = tl.minimum(tl.maximum(iw, 0), W - 1)\n                                x_base = x_n + (id_ * H + ih) * W + iw_c   # [BLOCK_OW]\n                                w_kk = (kd * KH + kh) * KW + kw\n                                w_base = w_kk * OC + oc                    # [BLOCK_OC], OC contiguous\n                                for ic in tl.range(0, IC):\n                                    xv = tl.load(\n                                        x_ptr + ic * DHW + x_base,\n                                        mask=w_valid, other=0.0,\n                                    )  # [BLOCK_OW]\n                                    # weight already tf32-rounded AND OC-contiguous (coalesced load)\n                                    wv = tl.load(\n                                        w_ptr + ic * KDHW_OC + w_base,\n                                        mask=oc_mask, other=0.0,\n                                    )  # [BLOCK_OC]\n                                    acc += wv[:, None] * _tf32(xv)[None, :]\n\n    bias = tl.load(b_ptr + oc, mask=oc_mask, other=0.0)\n    acc += bias[:, None]\n    acc = tl.maximum(acc, min_value)\n    acc = acc / divisor\n\n    out_base = (((n * OC + oc[:, None]) * D_out + od) * H_out + oh) * W_out + ow[None, :]\n    out_mask = oc_mask[:, None] & ow_mask[None, :]\n    tl.store(out_ptr + out_base, acc, mask=out_mask)\n\n\nclass _ConvT(nn.Module):\n    \"\"\"Holds transposed-conv weight/bias so state_dict keys are conv_transpose.weight/bias.\"\"\"\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        k = (kernel_size, kernel_size, kernel_size)\n        self.weight = nn.Parameter(torch.empty(in_channels, out_channels, *k))\n        self.bias = nn.Parameter(torch.empty(out_channels))\n        # replicate nn.ConvTranspose3d.reset_parameters draw order exactly\n        nn.init.kaiming_uniform_(self.weight, a=math.sqrt(5))\n        fan_in, _ = nn.init._calculate_fan_in_and_fan_out(self.weight)\n        bound = 1 / math.sqrt(fan_in) if fan_in > 0 else 0\n        nn.init.uniform_(self.bias, -bound, bound)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding, min_value, divisor):\n        super().__init__()\n        self.conv_transpose = _ConvT(in_channels, out_channels, kernel_size)\n        self.in_channels = in_channels\n        self.out_channels = out_channels\n        self.kernel_size = kernel_size\n        self.stride = stride\n        self.padding = padding\n        self.min_value = float(min_value)\n        self.divisor = float(divisor)\n        self._wt_cache = None\n        self._wt_version = None\n\n    def _repacked_weight(self, weight):\n        # repack (IC,OC,KD,KH,KW) -> (IC, KDHW, OC) with tf32 rounding, once per param version\n        if (self._wt_cache is None) or (self._wt_version != weight._version):\n            IC = self.in_channels\n            OC = self.out_channels\n            KDHW = self.kernel_size ** 3\n            wt = torch.empty((IC, KDHW, OC), device=weight.device, dtype=weight.dtype)\n            grid = lambda meta: (IC * KDHW, triton.cdiv(OC, meta[\"BLOCK_OC\"]))\n            repack_weight_kernel[grid](weight, wt, IC, OC, KDHW, BLOCK_OC=128)\n            self._wt_cache = wt\n            self._wt_version = weight._version\n        return self._wt_cache\n\n    def forward(self, x):\n        x = x.contiguous()\n        weight = self.conv_transpose.weight   # (IC, OC, KD, KH, KW), contiguous\n        bias = self.conv_transpose.bias\n        wt = self._repacked_weight(weight)    # (IC, KDHW, OC), tf32-rounded\n\n        N, IC, D, H, W = x.shape\n        OC = self.out_channels\n        KD = KH = KW = self.kernel_size\n        s = self.stride\n        p = self.padding\n\n        D_out = (D - 1) * s - 2 * p + KD\n        H_out = (H - 1) * s - 2 * p + KH\n        W_out = (W - 1) * s - 2 * p + KW\n\n        out = torch.empty((N, OC, D_out, H_out, W_out), device=x.device, dtype=x.dtype)\n\n        grid = lambda meta: (\n            N * D_out * H_out,\n            triton.cdiv(OC, meta[\"BLOCK_OC\"]),\n            triton.cdiv(W_out, meta[\"BLOCK_OW\"]),\n        )\n        convt3d_clamp_div_kernel[grid](\n            x, wt, bias, out,\n            N, IC, OC, D, H, W,\n            D_out, H_out, W_out,\n            KD, KH, KW,\n            s, p,\n            self.min_value, self.divisor,\n        )\n        return out\n\n\nbatch_size = 16\nin_channels = 64\nout_channels = 128\ndepth, height, width = 24, 48, 48\nkernel_size = 3\nstride = 2\npadding = 1\nmin_value = -1.0\ndivisor = 2.0\n\n\ndef get_inputs():\n    return [torch.rand(batch_size, in_channels, depth, height, width)]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size, stride, padding, min_value, divisor]"
+    }
+  ]
+}

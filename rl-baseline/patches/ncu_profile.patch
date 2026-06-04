@@ -1,0 +1,68 @@
+diff --git a/kernelgym/toolkit/kernelbench/ncu_profile.py b/kernelgym/toolkit/kernelbench/ncu_profile.py
+index 54ea7d1..c221649 100644
+--- a/kernelgym/toolkit/kernelbench/ncu_profile.py
++++ b/kernelgym/toolkit/kernelbench/ncu_profile.py
+@@ -54,7 +54,7 @@ MAX_KERNELS_IN_SUMMARY = 5
+ NCU_TIMEOUT_SEC = 120
+ 
+ NCU_BIN = "/usr/local/cuda/bin/ncu"
+-DEFAULT_PYTHON = "/home/ubuntu/z84318463/envs/drkernel310/bin/python"
++DEFAULT_PYTHON = "/home/yubaifeng/e84381970/envs/drkernel310/bin/python"
+ 
+ 
+ def _build_runner_script(
+@@ -258,6 +258,16 @@ def _hint(sm_pct: float, dram_pct: float, tc_pct: float,
+     return "; ".join(h) if h else "looks balanced; further gains likely need algorithmic changes"
+ 
+ 
++def _num(x, default=0.0):
++    """Tolerant numeric parse. NCU emits 'n/a' for metrics not available on a
++    given GPU (e.g. the tensor-pipe metric on the GB10), which must not crash
++    the summary."""
++    try:
++        return float(x)
++    except (TypeError, ValueError):
++        return default
++
++
+ def build_ncu_summary(ncu_data: Dict[str, Any]) -> str:
+     if not ncu_data:
+         return ""
+@@ -268,7 +278,7 @@ def build_ncu_summary(ncu_data: Dict[str, Any]) -> str:
+         kernels.append({
+             "id": kid,
+             "name": entry.get("name", ""),
+-            "dur_ns": float(m.get("gpu__time_duration.sum", 0) or 0),
++            "dur_ns": _num(m.get("gpu__time_duration.sum", 0)),
+             "m": m,
+         })
+     kernels.sort(key=lambda k: k["dur_ns"], reverse=True)
+@@ -277,19 +287,19 @@ def build_ncu_summary(ncu_data: Dict[str, Any]) -> str:
+ 
+     lines = [
+         "=== Nsight Compute summary (top kernels by GPU time) ===",
+-        "Hardware: NVIDIA H100 80GB — peak HBM ~3000 GB/s, peak BF16 tensor ~1979 TFLOPS",
++        "Hardware: NVIDIA GB10 (Blackwell, unified memory) — metrics below are % of this GPU's peak",
+         "",
+     ]
+     for i, k in enumerate(kernels, 1):
+         m = k["m"]
+-        sm_pct   = float(m.get("sm__throughput.avg.pct_of_peak_sustained_elapsed", 0) or 0)
+-        dram_pct = float(m.get("dram__throughput.avg.pct_of_peak_sustained_elapsed", 0) or 0)
+-        tc_pct   = float(m.get("smsp__inst_executed_pipe_tensor.avg.pct_of_peak_sustained_active", 0) or 0)
+-        occ_pct  = float(m.get("sm__warps_active.avg.pct_of_peak_sustained_active", 0) or 0)
+-        n_regs   = int(m.get("launch__registers_per_thread", 0) or 0)
+-        smem     = int(m.get("launch__shared_mem_per_block_static", 0) or 0)
+-        l1_hit   = float(m.get("l1tex__t_sector_hit_rate.pct", 0) or 0)
+-        l2_hit   = float(m.get("lts__t_sector_hit_rate.pct", 0) or 0)
++        sm_pct   = _num(m.get("sm__throughput.avg.pct_of_peak_sustained_elapsed", 0))
++        dram_pct = _num(m.get("dram__throughput.avg.pct_of_peak_sustained_elapsed", 0))
++        tc_pct   = _num(m.get("smsp__inst_executed_pipe_tensor.avg.pct_of_peak_sustained_active", 0))
++        occ_pct  = _num(m.get("sm__warps_active.avg.pct_of_peak_sustained_active", 0))
++        n_regs   = int(_num(m.get("launch__registers_per_thread", 0)))
++        smem     = int(_num(m.get("launch__shared_mem_per_block_static", 0)))
++        l1_hit   = _num(m.get("l1tex__t_sector_hit_rate.pct", 0))
++        l2_hit   = _num(m.get("lts__t_sector_hit_rate.pct", 0))
+         dur_pct  = 100.0 * k["dur_ns"] / total
+ 
+         lines.append(f"[{i}] {_shorten(k['name'])}")

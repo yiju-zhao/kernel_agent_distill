@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+*.log
+dump.rdb
+logs/
+nohup.out
+# report/ holds RETRACTED pre-correction numbers; regenerate before committing (spec §3)
+distill/report/

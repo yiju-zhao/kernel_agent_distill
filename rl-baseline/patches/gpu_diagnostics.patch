@@ -1,0 +1,21 @@
+diff --git a/kernelgym/utils/gpu_diagnostics.py b/kernelgym/utils/gpu_diagnostics.py
+index 456901e..5c6a704 100644
+--- a/kernelgym/utils/gpu_diagnostics.py
++++ b/kernelgym/utils/gpu_diagnostics.py
+@@ -273,8 +273,14 @@ class GPUDiagnostics:
+                 )
+             
+             device_name = parts[0].strip()
+-            memory_mb = float(parts[1].strip())
+-            memory_gb = memory_mb / 1024.0
++            mem_raw = parts[1].strip()
++            try:
++                memory_gb = float(mem_raw) / 1024.0
++            except ValueError:
++                # Unified-memory GPUs (e.g. NVIDIA GB10 / DGX Spark) report
++                # memory.total as "[N/A]" via nvidia-smi. The device is present
++                # (name parsed, rc=0); treat total memory as unknown but healthy.
++                memory_gb = 0.0
+             
+             return GPUHealthReport(
+                 healthy=True,

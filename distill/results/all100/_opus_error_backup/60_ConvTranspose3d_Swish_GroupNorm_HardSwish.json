@@ -1,0 +1,17 @@
+{
+  "name": "60_ConvTranspose3d_Swish_GroupNorm_HardSwish",
+  "idx": 56,
+  "problem_id": 60,
+  "best": {
+    "correct": false,
+    "speedup": null,
+    "round": null
+  },
+  "n_rounds": 1,
+  "rounds": [
+    {
+      "round": 0,
+      "opus_error": "HTTP Error 500: Internal Server Error"
+    }
+  ]
+}

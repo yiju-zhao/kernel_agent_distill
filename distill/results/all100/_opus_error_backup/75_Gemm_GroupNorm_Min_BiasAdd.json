@@ -1,0 +1,17 @@
+{
+  "name": "75_Gemm_GroupNorm_Min_BiasAdd",
+  "idx": 72,
+  "problem_id": 75,
+  "best": {
+    "correct": false,
+    "speedup": null,
+    "round": null
+  },
+  "n_rounds": 1,
+  "rounds": [
+    {
+      "round": 0,
+      "opus_error": "HTTP Error 500: Internal Server Error"
+    }
+  ]
+}

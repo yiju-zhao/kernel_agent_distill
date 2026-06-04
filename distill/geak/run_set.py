@@ -1,0 +1,76 @@
+"""Run the GEAK-style loop over a problem set (default: first 20 of problems_all100.jsonl,
+the same set the basic pilot used) on the :10908 new-standard sandbox. Strict standard unchanged.
+Resumable via --skip-done. Routes Opus through the local claude server (:8001 via OPUS_URL)."""
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from opus_client import ask_opus
+from geak.eval_client import evaluate
+from geak.rag import retrieve
+from geak.geak_loop import run_problem
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EXP = os.path.dirname(HERE)
+
+# Strict Triton-only system prompt (same rule as the basic pilot; the standard is enforced by :10908).
+SYSTEM = (
+    "You are an expert Triton kernel engineer. Output one complete runnable Python file in a single "
+    "```python block, last thing in your reply. The optimized module MUST be `class ModelNew` with the "
+    "same constructor/forward signature plus get_inputs()/get_init_inputs(). HARD RULE: implement EVERY "
+    "operator (matmul, conv, pooling, normalization, activation, reductions) in real @triton.jit kernels. "
+    "In forward you may use torch ONLY for plumbing (allocation, reshape, dtype, reading weights) — NO "
+    "torch operator compute: no nn.Conv/nn.Linear/nn.* layer calls, no F.*, no torch.matmul/conv/softmax/"
+    "etc., no `@`, no tensor compute methods (sum/mean/max/softmax/...), no Python for/while loops over "
+    "data. Any operator computed via torch will be rejected as a decoy. Inputs are randomized — "
+    "constant-fill tricks fail correctness."
+)
+
+
+def ask_fn(messages):
+    # 300s inactivity gap; hard_cap raised 1200->3600s (60 min) so a model that is
+    # STILL actively outputting a long kernel can finish instead of being cut at 20 min;
+    # retries=0 so a full-length timeout isn't redone (a 60-min stall won't be helped by
+    # an identical retry). Fast GEMM/Matmul calls finish in minutes, unaffected.
+    return ask_opus(messages, inactivity_timeout=600, hard_cap=3600, retries=0)
+
+
+def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+    return evaluate(ref, code, task_id, entry_point, reference_backend)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--problems", default=os.path.join(EXP, "problems_all100.jsonl"))
+    ap.add_argument("--limit", type=int, default=20)
+    ap.add_argument("--out-dir", default="results/geak_20")
+    ap.add_argument("--n-correct", type=int, default=5)
+    ap.add_argument("--m-optimize", type=int, default=3)
+    a = ap.parse_args()
+
+    out = a.out_dir if os.path.isabs(a.out_dir) else os.path.join(EXP, a.out_dir)
+    os.makedirs(os.path.join(out, "transcripts"), exist_ok=True)
+    probs = [json.loads(l) for l in open(a.problems) if l.strip()][:a.limit]
+    done = {os.path.splitext(f)[0] for f in os.listdir(os.path.join(out, "transcripts"))}
+    print(f"[geak_set] {len(probs)} problems (limit={a.limit}), {len(done)} already done, "
+          f"n_correct={a.n_correct} m_optimize={a.m_optimize}", flush=True)
+
+    for p in probs:
+        name = p["name"]
+        if name in done:
+            print(f"=== {name} === (skip: done)", flush=True)
+            continue
+        print(f"=== {name} ===", flush=True)
+        res = run_problem(p, ask_fn, eval_fn, retrieve,
+                          n_correct=a.n_correct, m_optimize=a.m_optimize, system=SYSTEM)
+        json.dump(res, open(os.path.join(out, "transcripts", name + ".json"), "w"), indent=2)
+        with open(os.path.join(out, "results.jsonl"), "a") as f:
+            f.write(json.dumps({"name": name, "best": res["best"]}) + "\n")
+        print(f"  best: {res['best']}", flush=True)
+    print("DONE", flush=True)
+
+
+if __name__ == "__main__":
+    main()

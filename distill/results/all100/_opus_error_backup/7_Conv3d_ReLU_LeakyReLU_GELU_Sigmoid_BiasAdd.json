@@ -1,0 +1,17 @@
+{
+  "name": "7_Conv3d_ReLU_LeakyReLU_GELU_Sigmoid_BiasAdd",
+  "idx": 77,
+  "problem_id": 7,
+  "best": {
+    "correct": false,
+    "speedup": null,
+    "round": null
+  },
+  "n_rounds": 1,
+  "rounds": [
+    {
+      "round": 0,
+      "opus_error": "HTTP Error 500: Internal Server Error"
+    }
+  ]
+}

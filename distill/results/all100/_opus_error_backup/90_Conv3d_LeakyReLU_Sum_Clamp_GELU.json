@@ -1,0 +1,17 @@
+{
+  "name": "90_Conv3d_LeakyReLU_Sum_Clamp_GELU",
+  "idx": 89,
+  "problem_id": 90,
+  "best": {
+    "correct": false,
+    "speedup": null,
+    "round": null
+  },
+  "n_rounds": 1,
+  "rounds": [
+    {
+      "round": 0,
+      "opus_error": "HTTP Error 500: Internal Server Error"
+    }
+  ]
+}

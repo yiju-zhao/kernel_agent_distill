@@ -1,0 +1,17 @@
+{
+  "name": "55_Matmul_MaxPool_Sum_Scale",
+  "idx": 50,
+  "problem_id": 55,
+  "best": {
+    "correct": false,
+    "speedup": null,
+    "round": null
+  },
+  "n_rounds": 1,
+  "rounds": [
+    {
+      "round": 0,
+      "opus_error": "HTTP Error 500: Internal Server Error"
+    }
+  ]
+}

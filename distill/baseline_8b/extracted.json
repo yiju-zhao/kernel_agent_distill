@@ -1,0 +1,296 @@
+{
+  "NCU": {
+    "0": {
+      "correctness_rate": 0.245,
+      "fast@1.2_in_all": 0.115,
+      "fast@1.5_in_all": 0.055,
+      "fast@1_in_all": 0.185
+    },
+    "10": {
+      "correctness_rate": 0.275,
+      "fast@1.2_in_all": 0.13,
+      "fast@1.5_in_all": 0.075,
+      "fast@1_in_all": 0.21
+    },
+    "20": {
+      "correctness_rate": 0.32,
+      "fast@1.2_in_all": 0.135,
+      "fast@1.5_in_all": 0.07,
+      "fast@1_in_all": 0.225
+    },
+    "30": {
+      "correctness_rate": 0.335,
+      "fast@1.2_in_all": 0.12,
+      "fast@1.5_in_all": 0.075,
+      "fast@1_in_all": 0.265
+    },
+    "40": {
+      "correctness_rate": 0.415,
+      "fast@1.2_in_all": 0.15,
+      "fast@1.5_in_all": 0.07,
+      "fast@1_in_all": 0.29
+    },
+    "50": {
+      "correctness_rate": 0.445,
+      "fast@1.2_in_all": 0.16,
+      "fast@1.5_in_all": 0.05,
+      "fast@1_in_all": 0.285
+    },
+    "60": {
+      "correctness_rate": 0.45,
+      "fast@1.2_in_all": 0.185,
+      "fast@1.5_in_all": 0.07,
+      "fast@1_in_all": 0.35
+    },
+    "70": {
+      "correctness_rate": 0.435,
+      "fast@1.2_in_all": 0.165,
+      "fast@1.5_in_all": 0.06,
+      "fast@1_in_all": 0.365
+    },
+    "80": {
+      "correctness_rate": 0.455,
+      "fast@1.2_in_all": 0.15,
+      "fast@1.5_in_all": 0.075,
+      "fast@1_in_all": 0.335
+    },
+    "90": {
+      "correctness_rate": 0.485,
+      "fast@1.2_in_all": 0.17,
+      "fast@1.5_in_all": 0.09,
+      "fast@1_in_all": 0.37
+    },
+    "100": {
+      "correctness_rate": 0.535,
+      "fast@1.2_in_all": 0.195,
+      "fast@1.5_in_all": 0.09,
+      "fast@1_in_all": 0.38
+    },
+    "110": {
+      "correctness_rate": 0.535,
+      "fast@1.2_in_all": 0.195,
+      "fast@1.5_in_all": 0.1,
+      "fast@1_in_all": 0.43
+    },
+    "120": {
+      "correctness_rate": 0.55,
+      "fast@1.2_in_all": 0.165,
+      "fast@1.5_in_all": 0.055,
+      "fast@1_in_all": 0.385
+    },
+    "130": {
+      "correctness_rate": 0.6,
+      "fast@1.2_in_all": 0.205,
+      "fast@1.5_in_all": 0.095,
+      "fast@1_in_all": 0.455
+    },
+    "140": {
+      "correctness_rate": 0.6,
+      "fast@1.2_in_all": 0.185,
+      "fast@1.5_in_all": 0.085,
+      "fast@1_in_all": 0.465
+    },
+    "150": {
+      "correctness_rate": 0.63,
+      "fast@1.2_in_all": 0.15,
+      "fast@1.5_in_all": 0.06,
+      "fast@1_in_all": 0.425
+    },
+    "160": {
+      "correctness_rate": 0.58,
+      "fast@1.2_in_all": 0.2,
+      "fast@1.5_in_all": 0.08,
+      "fast@1_in_all": 0.41
+    },
+    "170": {
+      "correctness_rate": 0.6,
+      "fast@1.2_in_all": 0.17,
+      "fast@1.5_in_all": 0.065,
+      "fast@1_in_all": 0.47
+    }
+  },
+  "all-turn ncu": {
+    "0": {
+      "correctness_rate": 0.27,
+      "fast@1.2_in_all": 0.14,
+      "fast@1.5_in_all": 0.05,
+      "fast@1_in_all": 0.215
+    },
+    "10": {
+      "correctness_rate": 0.25,
+      "fast@1.2_in_all": 0.115,
+      "fast@1.5_in_all": 0.06,
+      "fast@1_in_all": 0.21
+    },
+    "20": {
+      "correctness_rate": 0.305,
+      "fast@1.2_in_all": 0.12,
+      "fast@1.5_in_all": 0.065,
+      "fast@1_in_all": 0.215
+    },
+    "30": {
+      "correctness_rate": 0.38,
+      "fast@1.2_in_all": 0.185,
+      "fast@1.5_in_all": 0.075,
+      "fast@1_in_all": 0.285
+    },
+    "40": {
+      "correctness_rate": 0.32,
+      "fast@1.2_in_all": 0.105,
+      "fast@1.5_in_all": 0.055,
+      "fast@1_in_all": 0.24
+    },
+    "50": {
+      "correctness_rate": 0.39,
+      "fast@1.2_in_all": 0.155,
+      "fast@1.5_in_all": 0.06,
+      "fast@1_in_all": 0.295
+    },
+    "60": {
+      "correctness_rate": 0.42,
+      "fast@1.2_in_all": 0.165,
+      "fast@1.5_in_all": 0.075,
+      "fast@1_in_all": 0.315
+    },
+    "70": {
+      "correctness_rate": 0.435,
+      "fast@1.2_in_all": 0.15,
+      "fast@1.5_in_all": 0.075,
+      "fast@1_in_all": 0.3
+    },
+    "80": {
+      "correctness_rate": 0.485,
+      "fast@1.2_in_all": 0.155,
+      "fast@1.5_in_all": 0.085,
+      "fast@1_in_all": 0.38
+    },
+    "90": {
+      "correctness_rate": 0.46,
+      "fast@1.2_in_all": 0.16,
+      "fast@1.5_in_all": 0.05,
+      "fast@1_in_all": 0.36
+    },
+    "100": {
+      "correctness_rate": 0.495,
+      "fast@1.2_in_all": 0.185,
+      "fast@1.5_in_all": 0.08,
+      "fast@1_in_all": 0.385
+    },
+    "110": {
+      "correctness_rate": 0.5,
+      "fast@1.2_in_all": 0.2,
+      "fast@1.5_in_all": 0.08,
+      "fast@1_in_all": 0.38
+    },
+    "120": {
+      "correctness_rate": 0.54,
+      "fast@1.2_in_all": 0.195,
+      "fast@1.5_in_all": 0.095,
+      "fast@1_in_all": 0.405
+    }
+  },
+  "baseline": {
+    "0": {
+      "correctness_rate": 0.225,
+      "fast@1.2_in_all": 0.11,
+      "fast@1.5_in_all": 0.035,
+      "fast@1_in_all": 0.155
+    },
+    "10": {
+      "correctness_rate": 0.26,
+      "fast@1.2_in_all": 0.15,
+      "fast@1.5_in_all": 0.065,
+      "fast@1_in_all": 0.205
+    },
+    "20": {
+      "correctness_rate": 0.29,
+      "fast@1.2_in_all": 0.14,
+      "fast@1.5_in_all": 0.08,
+      "fast@1_in_all": 0.215
+    },
+    "30": {
+      "correctness_rate": 0.255,
+      "fast@1.2_in_all": 0.105,
+      "fast@1.5_in_all": 0.055,
+      "fast@1_in_all": 0.175
+    },
+    "40": {
+      "correctness_rate": 0.305,
+      "fast@1.2_in_all": 0.13,
+      "fast@1.5_in_all": 0.07,
+      "fast@1_in_all": 0.25
+    },
+    "50": {
+      "correctness_rate": 0.38,
+      "fast@1.2_in_all": 0.17,
+      "fast@1.5_in_all": 0.075,
+      "fast@1_in_all": 0.3
+    },
+    "60": {
+      "correctness_rate": 0.325,
+      "fast@1.2_in_all": 0.125,
+      "fast@1.5_in_all": 0.06,
+      "fast@1_in_all": 0.22
+    },
+    "70": {
+      "correctness_rate": 0.35,
+      "fast@1.2_in_all": 0.145,
+      "fast@1.5_in_all": 0.09,
+      "fast@1_in_all": 0.275
+    },
+    "80": {
+      "correctness_rate": 0.34,
+      "fast@1.2_in_all": 0.17,
+      "fast@1.5_in_all": 0.105,
+      "fast@1_in_all": 0.26
+    },
+    "90": {
+      "correctness_rate": 0.44,
+      "fast@1.2_in_all": 0.185,
+      "fast@1.5_in_all": 0.075,
+      "fast@1_in_all": 0.345
+    },
+    "100": {
+      "correctness_rate": 0.34,
+      "fast@1.2_in_all": 0.12,
+      "fast@1.5_in_all": 0.065,
+      "fast@1_in_all": 0.255
+    },
+    "110": {
+      "correctness_rate": 0.355,
+      "fast@1.2_in_all": 0.125,
+      "fast@1.5_in_all": 0.045,
+      "fast@1_in_all": 0.265
+    },
+    "120": {
+      "correctness_rate": 0.36,
+      "fast@1.2_in_all": 0.115,
+      "fast@1.5_in_all": 0.055,
+      "fast@1_in_all": 0.25
+    },
+    "130": {
+      "correctness_rate": 0.355,
+      "fast@1.2_in_all": 0.13,
+      "fast@1.5_in_all": 0.06,
+      "fast@1_in_all": 0.28
+    },
+    "140": {
+      "correctness_rate": 0.31,
+      "fast@1.2_in_all": 0.12,
+      "fast@1.5_in_all": 0.065,
+      "fast@1_in_all": 0.24
+    },
+    "150": {
+      "correctness_rate": 0.375,
+      "fast@1.2_in_all": 0.13,
+      "fast@1.5_in_all": 0.06,
+      "fast@1_in_all": 0.275
+    },
+    "160": {
+      "correctness_rate": 0.315,
+      "fast@1.2_in_all": 0.115,
+      "fast@1.5_in_all": 0.045,
+      "fast@1_in_all": 0.21
+    }
+  }
+}

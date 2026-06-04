@@ -1,0 +1,17 @@
+{
+  "name": "87_Conv2d_Subtract_Subtract_Mish",
+  "idx": 85,
+  "problem_id": 87,
+  "best": {
+    "correct": false,
+    "speedup": null,
+    "round": null
+  },
+  "n_rounds": 1,
+  "rounds": [
+    {
+      "round": 0,
+      "opus_error": "HTTP Error 500: Internal Server Error"
+    }
+  ]
+}

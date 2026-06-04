@@ -1,0 +1,17 @@
+{
+  "name": "82_Conv2d_Tanh_Scaling_BiasAdd_Max",
+  "idx": 80,
+  "problem_id": 82,
+  "best": {
+    "correct": false,
+    "speedup": null,
+    "round": null
+  },
+  "n_rounds": 1,
+  "rounds": [
+    {
+      "round": 0,
+      "opus_error": "HTTP Error 500: Internal Server Error"
+    }
+  ]
+}

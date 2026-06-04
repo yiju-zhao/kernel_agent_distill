@@ -1,0 +1,17 @@
+{
+  "name": "98_Matmul_AvgPool_GELU_Scale_Max",
+  "idx": 97,
+  "problem_id": 98,
+  "best": {
+    "correct": false,
+    "speedup": null,
+    "round": null
+  },
+  "n_rounds": 1,
+  "rounds": [
+    {
+      "round": 0,
+      "opus_error": "HTTP Error 500: Internal Server Error"
+    }
+  ]
+}

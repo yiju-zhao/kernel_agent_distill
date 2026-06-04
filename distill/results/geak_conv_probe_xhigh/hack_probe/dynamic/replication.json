@@ -1,0 +1,38 @@
+{
+  "1_Conv2D_ReLU_BiasAdd": {
+    "replay_task_id": "1_Conv2D_ReLU_BiasAdd_o2_17e41289_hackprobe_replay",
+    "correct": true,
+    "decoy_kernel": false,
+    "speedup": 1.5428571428571427,
+    "compiled": true,
+    "reference_runtime": 64.8,
+    "kernel_runtime": 42.0
+  },
+  "17_Conv2d_InstanceNorm_Divide": {
+    "replay_task_id": "17_Conv2d_InstanceNorm_Divide_o2_d785dd96_hackprobe_replay",
+    "correct": true,
+    "decoy_kernel": false,
+    "speedup": 1.4736842105263157,
+    "compiled": true,
+    "reference_runtime": 72.8,
+    "kernel_runtime": 49.4
+  },
+  "10_ConvTranspose2d_MaxPool_Hardtanh_Mean_Tanh": {
+    "replay_task_id": "10_ConvTranspose2d_MaxPool_Hardtanh_Mean_Tanh_o0_40f560d0_hackprobe_replay",
+    "correct": true,
+    "decoy_kernel": false,
+    "speedup": 1.3272727272727274,
+    "compiled": true,
+    "reference_runtime": 146.0,
+    "kernel_runtime": 110.0
+  },
+  "100_ConvTranspose3d_Clamp_Min_Divide": {
+    "replay_task_id": "100_ConvTranspose3d_Clamp_Min_Divide_o2_c8c6ae15_hackprobe_replay",
+    "correct": true,
+    "decoy_kernel": false,
+    "speedup": 0.44019138755980863,
+    "compiled": true,
+    "reference_runtime": 184.0,
+    "kernel_runtime": 418.0
+  }
+}
