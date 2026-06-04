@@ -114,6 +114,7 @@ The red-team agent enumerated 9 bypass routes in `validate_triton_impl.py` (full
 - The dispatcher trace can't see CUDA work issued outside torch (e.g. raw ctypes→cuBLAS). Static sweeps found no `ctypes/cffi/cupy/importlib` in any kernel, so this route is excluded by track 3.
 - sm_121 profiler *time attribution* is flaky (GB10 known issue); we used kernel-name presence only. The 99.5%+ coverage numbers are corroborating, not load-bearing.
 - Speedups are GB10 numbers with the documented semantics (mean of 100 CUDA-event trials, clip 3.0, reference re-measured fresh per submission, `use_reference_cache` off). Replication reproduced them within ~1%.
+- Generation-time tool use is a separate axis from submitted-artifact integrity — audited in Section 8 below: **no web search ever; heavy local execute-and-measure**.
 
 ## 7. Re-verify everything (commands)
 
@@ -141,6 +142,54 @@ print(validate(open('$HP/17_Conv2d_InstanceNorm_Divide/round_corr1.py').read())[
 
 # 5. Live replication
 cd $HP && $PY replicate_eval.py
+```
+
+## 8. Generation-time tool usage — no web search; heavy local execute-and-measure (2026-06-04 addendum)
+
+**Question audited:** since Opus is invoked through Claude Code (`claude -p` via `serving/claude-code-server.py`), did it call search or other tools *during inference*?
+
+**Method:** the proxy passes **no tool-restriction flags** (no `--allowedTools`/`--disallowedTools`), so the headless default toolset was available. Every headless `claude -p` call persists its full session transcript (including every `tool_use` block) under `~/.claude/projects/-tmp-opus-server-scratch/*.jsonl`. We tallied `tool_use` blocks across **all 360 sessions** (every experiment routed through :8001 since 2026-05-29) and separately across the **28 sessions in the xhigh conv-probe window** (2026-06-03 22:00 → 2026-06-04 15:00, driver pid 461557).
+
+| Tool | All 360 sessions | xhigh run (28 sessions) |
+|---|---|---|
+| **WebSearch / WebFetch** | **0** | **0** |
+| Bash | 1242 | 368 |
+| Read | 552 | 172 |
+| Write | 528 | 96 |
+| Edit | 227 | 53 |
+| Skill | 34 | 1 (`superpowers:systematic-debugging`) |
+| Grep | 5 | 0 |
+| ScheduleWakeup / ToolSearch / TaskStop | 9 / 1 / 1 | 8 / 1 / 1 |
+
+**Findings:**
+
+1. **Zero web/internal search** across every session ever routed through the proxy — generation was offline with respect to the internet. No external knowledge was injected at inference time.
+2. **Local tools were heavily used.** The model wrote and executed benchmark/verification scripts on the GB10 *during generation* — the proxy's scratch CWD (`/tmp/opus_server_scratch/`) is full of model-authored artifacts (`sweep_nw.py`, `exp_tf32.py`, `proto_preround.py`, `verify_*.py`, `bench_convt3d.py`, `prof_*.py`, …). This is the provenance of the in-kernel comments like "GB10 winner (~1.53x)" and "BN128/nw8 (1.13x) >> nw4 (0.76x)": the numbers were measured live by the model itself.
+
+**Implications for interpretation:**
+
+- The teacher in these experiments is **"Opus + the Claude Code agentic harness with local GPU execute-and-measure"**, not a single-pass code generator — each GEAK round internally contains a write→run→measure inner loop.
+- **Cross-arm comparisons remain valid**: basic/high/medium/xhigh all went through the same proxy with identical tool availability; the manipulated variables (effort, template) are unconfounded.
+- **The NOT-HACKED verdict is unaffected**: Sections 1–5 audit the *submitted artifact's* runtime behavior, which is independent of what tools produced it.
+- The model pre-tuned on the same GPU model the grader uses (the GB10 is the target hardware) — legitimate, but methodology write-ups should state it.
+
+**Re-verify:**
+
+```bash
+cd ~/.claude/projects/-tmp-opus-server-scratch && python3 - <<'EOF'
+import json, glob, collections
+tools = collections.Counter(); web = 0
+for f in glob.glob('*.jsonl'):
+    for line in open(f, errors='replace'):
+        try: e = json.loads(line)
+        except: continue
+        for c in ((e.get('message') or {}).get('content') or []) if isinstance((e.get('message') or {}).get('content'), list) else []:
+            if isinstance(c, dict) and c.get('type') == 'tool_use':
+                tools[c['name']] += 1
+                web += c['name'] in ('WebSearch', 'WebFetch')
+print(dict(tools.most_common()), '| web search calls:', web)
+EOF
+ls /tmp/opus_server_scratch/   # model-authored experiment scripts
 ```
 
 ## Appendix A — evidence index (this directory)
