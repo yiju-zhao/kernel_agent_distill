@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF"/>
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81"/>
+  </g>
+  <g id="header">
+    <use data-icon="tabler-outline/code" x="60" y="42" width="34" height="34" fill="#0F4C81" stroke-width="2"/>
+    <text x="108" y="70" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="28" font-weight="bold" fill="#1F2937">附录 ③ 10_ConvT2d_MaxPool_Hardtanh_Mean_Tanh <tspan fill="#00875A">@ 1.318×</tspan></text>
+    <text x="108" y="98" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">task o0_40f560d0 · 3 kernel:transpose+round → ConvT2d GEMM → pool/激活融合</text>
+  </g>
+  <g id="code-panel">
+    <rect x="60" y="120" width="800" height="528" rx="10" fill="#F4F7FA"/>
+    <rect x="60" y="120" width="800" height="34" rx="10" fill="#0F4C81" fill-opacity="0.1"/>
+    <text x="80" y="142" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" font-weight="bold" fill="#0F4C81">best_kernel.py — 核心节选(3 kernel 流水线)</text>
+    <text x="80" y="180" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#0F4C81">@triton.jit</text>
+    <text x="80" y="200" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def transpose_round_kernel(...):  # NCHW→NHWC + tf32 round</text>
+    <text x="80" y="228" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">@triton.autotune(...);  @triton.jit</text>
+    <text x="80" y="248" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def conv_dot_kernel(...):   # ConvTranspose2d 隐式 GEMM</text>
+    <text x="80" y="268" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#D97706">    ih = oh + PAD - kh        # 转置卷积索引恒等式</text>
+    <text x="80" y="288" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    for kh, kw, ic in tl.static_range(...):</text>
+    <text x="80" y="308" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">      a = tl.load(...);  b = tl.load(...)  # tf32 预舍入</text>
+    <text x="80" y="328" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">      acc += tl.dot(a, b, input_precision="tf32", ...)</text>
+    <text x="80" y="348" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    tl.store(y, acc + bias[None,:], mask=...)</text>
+    <text x="80" y="376" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#0F4C81">@triton.jit</text>
+    <text x="80" y="396" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def pool_mean_tanh_kernel(...):   # 4 算子单 kernel 融合</text>
+    <text x="80" y="416" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    m = tl.max(window, axis=...)       # MaxPool2d (KS×KS)</text>
+    <text x="80" y="436" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    m = tl.minimum(tl.maximum(m, lo), hi)   # Hardtanh</text>
+    <text x="80" y="456" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    s = tl.sum(m, axis=...) * INV           # Mean(H,W)</text>
+    <text x="80" y="476" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">    out = 2.0/(1.0 + tl.exp(-2.0*s)) - 1.0  # Tanh</text>
+    <text x="80" y="496" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    tl.store(OUT + idx, out, mask=...)</text>
+    <text x="80" y="530" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def _solve(x, weight, bias, ...):   # module 级 wrapper</text>
+    <text x="80" y="550" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">    # 仅 .to/.permute/.contiguous + torch.empty + 3 launch</text>
+    <text x="80" y="570" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    transpose_round_kernel[g1](...)</text>
+    <text x="80" y="590" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    conv_dot_kernel[g2](...) ; pool_mean_tanh_kernel[g3](...)</text>
+    <text x="80" y="618" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">class ModelNew(nn.Module):</text>
+    <text x="80" y="638" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    def forward(self, x):  return _solve(...)</text>
+  </g>
+  <g id="summary">
+    <rect x="884" y="120" width="336" height="248" rx="10" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+    <text x="908" y="152" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0F4C81">结构小结(5 算子全覆盖)</text>
+    <text x="908" y="184" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• ConvT2d = tl.dot 隐式 GEMM</text>
+    <text x="908" y="210" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• MaxPool = tl.max</text>
+    <text x="908" y="236" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• Hardtanh = min/max 钳制</text>
+    <text x="908" y="262" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• Mean = tl.sum × INV</text>
+    <text x="908" y="288" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• Tanh = exp 公式展开</text>
+    <text x="908" y="320" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#D97706">⚠ 3 launch 经 _solve wrapper</text>
+    <text x="908" y="344" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="12.5" fill="#6B7280">wrapper 内全是 Python int 运算</text>
+  </g>
+  <g id="metrics">
+    <rect x="884" y="384" width="336" height="120" rx="10" fill="#00875A" fill-opacity="0.07"/>
+    <text x="908" y="416" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#6B7280">speedup vs cuDNN</text>
+    <text x="1196" y="420" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="36" font-weight="bold" fill="#00875A">1.318×</text>
+    <text x="908" y="456" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">profiler:99.82% CUDA 时间在自定义</text>
+    <text x="908" y="484" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">kernel;medium 在此题失败</text>
+  </g>
+  <g id="ref-box">
+    <rect x="884" y="520" width="336" height="128" rx="10" fill="#F4F7FA"/>
+    <text x="908" y="550" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0F4C81">完整代码</text>
+    <text x="908" y="580" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">REPORT.md Appendix B.3</text>
+    <text x="908" y="602" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">10_ConvTranspose2d_…_Tanh/</text>
+    <text x="908" y="622" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">  best_kernel.py</text>
+    <text x="908" y="642" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="10.5" fill="#9CA3AF">sha256 396828…112e7</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">代码与 Redis 评分 payload 逐字节一致</text>
+    <text x="1220" y="692" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">09 / 10</text>
+  </g>
+</svg>

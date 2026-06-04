@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF" />
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81" />
+  </g>
+  <g id="header">
+    
+  <g transform="translate(60.0, 42.0) scale(1.4166666666666667)" fill="none" stroke="#0F4C81" stroke-width="2">
+    <path d="M7 8l-4 4l4 4" />
+    <path d="M17 8l4 4l-4 4" />
+    <path d="M14 4l-4 16" />
+  </g>
+    <text x="108" y="70" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">附录 ② 生成代码:17_Conv2d_InstanceNorm_Divide <tspan fill="#00875A">@ 1.477×</tspan></text>
+    <text x="108" y="98" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">task o2_d785dd96 · 4 个 Triton kernel:layout → conv → instnorm+div 融合</text>
+  </g>
+  <g id="code-panel">
+    <path fill="#F4F7FA" d="M70,120 H850 A10,10 0 0 1 860,130 V638 A10,10 0 0 1 850,648 H70 A10,10 0 0 1 60,638 V130 A10,10 0 0 1 70,120 Z" />
+    <path fill="#0F4C81" fill-opacity="0.1" d="M70,120 H850 A10,10 0 0 1 860,130 V144 A10,10 0 0 1 850,154 H70 A10,10 0 0 1 60,144 V130 A10,10 0 0 1 70,120 Z" />
+    <text x="80" y="142" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" font-weight="bold" fill="#0F4C81">best_kernel.py — 核心节选(4 kernel 流水线)</text>
+    <text x="80" y="180" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#0F4C81">@triton.jit</text>
+    <text x="80" y="200" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def _trans_round_kernel(X, Y, ...):  # NCHW→NHWC + tf32 round</text>
+    <text x="80" y="220" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def _round_kernel(P, n, ...):        # 权重 tf32 预舍入</text>
+    <text x="80" y="248" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">@triton.autotune(...);  @triton.jit</text>
+    <text x="80" y="268" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def _conv_kernel(XT, WT, CB, Y, ...):</text>
+    <text x="80" y="288" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    for ... in tl.static_range(...):</text>
+    <text x="80" y="308" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">      acc += tl.dot(a, b, input_precision="tf32", ...)</text>
+    <text x="80" y="328" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    tl.store(y_ptr, acc + cb[None,:], mask=...)  # + conv bias</text>
+    <text x="80" y="356" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#0F4C81">@triton.jit</text>
+    <text x="80" y="376" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def _instnorm_div_kernel(Y, OUT, ...):  # 每 (n,c) 归一化</text>
+    <text x="80" y="396" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    # pass 1: 累加 mean / var</text>
+    <text x="80" y="416" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    x = tl.load(Y + base + off, mask=mask, other=0.0)</text>
+    <text x="80" y="436" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">    # scale 折入 1/divide_by → div 融进归一化缩放</text>
+    <text x="80" y="456" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    # pass 2: 写回 normalized × scale + bias</text>
+    <text x="80" y="476" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">    tl.store(OUT + base + off, x * scale + bias, mask=mask)</text>
+    <text x="80" y="510" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def _conv_instnorm_div(x, weight, conv_bias, inv_div, eps):</text>
+    <text x="80" y="530" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">    # module 级 wrapper:仅 torch.empty 分配 + 4 次 kernel 启动</text>
+    <text x="80" y="550" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    _trans_round_kernel[g1](...) ; _round_kernel[g2](...)</text>
+    <text x="80" y="570" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    _conv_kernel[g3](...) ; _instnorm_div_kernel[g4](...)</text>
+    <text x="80" y="598" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">class ModelNew(nn.Module):</text>
+    <text x="80" y="618" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    def forward(self, x):  return _conv_instnorm_div(...)</text>
+    <text x="80" y="638" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#9CA3AF">    # forward 自身 0 计算;wrapper 内仅 alloc + Triton 启动</text>
+  </g>
+  <g id="summary">
+    <path fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5" d="M894,120 H1210 A10,10 0 0 1 1220,130 V358 A10,10 0 0 1 1210,368 H894 A10,10 0 0 1 884,358 V130 A10,10 0 0 1 894,120 Z" />
+    <text x="908" y="152" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0F4C81">结构小结</text>
+    <text x="908" y="184" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• Conv = tl.dot 隐式 GEMM</text>
+    <text x="908" y="210" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• InstanceNorm = 两遍归约</text>
+    <text x="908" y="236" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• Divide 折入归一化 scale</text>
+    <text x="908" y="262" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• 全部计算在 Triton 内</text>
+    <text x="908" y="294" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#D97706">⚠ 4 launch 经 module wrapper</text>
+    <text x="908" y="318" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="12.5" fill="#6B7280">规避 Rule-B,但 wrapper 内</text>
+    <text x="908" y="340" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="12.5" fill="#6B7280">零 torch 计算(三方验证)</text>
+  </g>
+  <g id="metrics">
+    <path fill="#00875A" fill-opacity="0.07" d="M894,384 H1210 A10,10 0 0 1 1220,394 V494 A10,10 0 0 1 1210,504 H894 A10,10 0 0 1 884,494 V394 A10,10 0 0 1 894,384 Z" />
+    <text x="908" y="416" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#6B7280">speedup vs cuDNN</text>
+    <text x="1196" y="420" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="36" font-weight="bold" fill="#00875A">1.477×</text>
+    <text x="908" y="456" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">profiler:99.57% CUDA 时间在自定义</text>
+    <text x="908" y="484" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">kernel;medium 在此题失败</text>
+  </g>
+  <g id="ref-box">
+    <path fill="#F4F7FA" d="M894,520 H1210 A10,10 0 0 1 1220,530 V638 A10,10 0 0 1 1210,648 H894 A10,10 0 0 1 884,638 V530 A10,10 0 0 1 894,520 Z" />
+    <text x="908" y="550" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0F4C81">完整代码(252 行)</text>
+    <text x="908" y="580" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">REPORT.md Appendix B.2</text>
+    <text x="908" y="602" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">17_Conv2d_InstanceNorm_</text>
+    <text x="908" y="622" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">  Divide/best_kernel.py</text>
+    <text x="908" y="642" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="10.5" fill="#9CA3AF">sha256 ddb737…6b66f</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">代码与 Redis 评分 payload 逐字节一致</text>
+    <text x="1220" y="692" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">08 / 10</text>
+  </g>
+</svg>

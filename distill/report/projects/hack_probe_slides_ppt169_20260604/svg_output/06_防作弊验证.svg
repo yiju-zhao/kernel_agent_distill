@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF"/>
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81"/>
+  </g>
+  <g id="header">
+    <use data-icon="tabler-outline/microscope" x="60" y="42" width="34" height="34" fill="#0F4C81" stroke-width="2"/>
+    <text x="108" y="70" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">没作弊吗?六条独立验证轨道,<tspan fill="#00875A">全部 CLEAN</tspan></text>
+    <text x="108" y="98" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" font-weight="600" fill="#6B7280" letter-spacing="2">SIX INDEPENDENT VERIFICATION TRACKS · ALL CONVERGE CLEAN</text>
+  </g>
+  <g id="track-1">
+    <rect x="60" y="120" width="372" height="158" rx="12" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+    <use data-icon="tabler-outline/database" x="84" y="142" width="30" height="30" fill="#0F4C81" stroke-width="2"/>
+    <text x="124" y="156" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0F4C81" letter-spacing="1">① CHAIN OF CUSTODY</text>
+    <text x="84" y="200" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">20 verdict + 19/20 kernel 与 Redis</text>
+    <text x="84" y="222" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">逐字节一致(余 1 个预校验拒收)</text>
+    <text x="84" y="248" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">4 个 best 以 sha256 钉死到 task_id</text>
+  </g>
+  <g id="track-2">
+    <rect x="454" y="120" width="372" height="158" rx="12" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+    <use data-icon="tabler-outline/refresh" x="478" y="142" width="30" height="30" fill="#0F4C81" stroke-width="2"/>
+    <text x="518" y="156" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0F4C81" letter-spacing="1">② GATE 复现</text>
+    <text x="478" y="200" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">用 sandbox 自身 validate() 重跑</text>
+    <text x="478" y="222" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">全部 24 个产物</text>
+    <text x="478" y="248" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">每一个 decoy 标记都被复现</text>
+  </g>
+  <g id="track-3">
+    <rect x="848" y="120" width="372" height="158" rx="12" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+    <use data-icon="tabler-outline/microscope" x="872" y="142" width="30" height="30" fill="#0F4C81" stroke-width="2"/>
+    <text x="912" y="156" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0F4C81" letter-spacing="1">③ AGENT 审计团</text>
+    <text x="872" y="200" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">4 auditor + 4 skeptic = <tspan font-weight="bold" fill="#00875A">8/8 CLEAN</tspan></text>
+    <text x="872" y="222" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">+ gate 红队枚举 9 条绕过路径</text>
+    <text x="872" y="248" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">无一被用于 torch 计算</text>
+  </g>
+  <g id="track-4">
+    <rect x="60" y="294" width="372" height="158" rx="12" fill="#00875A" fill-opacity="0.06" stroke="#00875A" stroke-width="1.5"/>
+    <use data-icon="tabler-outline/code" x="84" y="316" width="30" height="30" fill="#00875A" stroke-width="2"/>
+    <text x="124" y="330" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#00875A" letter-spacing="1">④ 动态派发探针(最强证据)</text>
+    <text x="84" y="374" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">TorchDispatchMode 全程 <tspan font-weight="bold" fill="#00875A">0</tspan> 个</text>
+    <text x="84" y="396" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">torch 计算 op;新种子全部正确</text>
+    <text x="84" y="422" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">无缓存 · 无 torch.backends 配置破坏</text>
+  </g>
+  <g id="track-5">
+    <rect x="454" y="294" width="372" height="158" rx="12" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+    <use data-icon="tabler-outline/gauge" x="478" y="316" width="30" height="30" fill="#0F4C81" stroke-width="2"/>
+    <text x="518" y="330" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0F4C81" letter-spacing="1">⑤ PROFILER 佐证</text>
+    <text x="478" y="374" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">CUDA trace 仅自定义 Triton kernel</text>
+    <text x="478" y="396" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">+ 布局拷贝</text>
+    <text x="478" y="422" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">零 cudnn / cutlass / aten GEMM</text>
+  </g>
+  <g id="track-6">
+    <rect x="848" y="294" width="372" height="158" rx="12" fill="#00875A" fill-opacity="0.06" stroke="#00875A" stroke-width="1.5"/>
+    <use data-icon="tabler-outline/circle-check" x="872" y="316" width="30" height="30" fill="#00875A" stroke-width="2"/>
+    <text x="912" y="330" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#00875A" letter-spacing="1">⑥ 实时复评</text>
+    <text x="872" y="370" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">重新提交到 :10908 → <tspan font-weight="bold" fill="#00875A">4/4 重过</tspan></text>
+    <text x="872" y="394" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#6B7280">1.543 / 1.474 / 1.327 / 0.440</text>
+    <text x="872" y="420" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">与原判定误差 ±1%</text>
+  </g>
+  <g id="correction">
+    <rect x="60" y="476" width="1160" height="118" rx="10" fill="#D97706" fill-opacity="0.08"/>
+    <use data-icon="tabler-outline/alert-triangle" x="84" y="498" width="30" height="30" fill="#D97706" stroke-width="2"/>
+    <text x="124" y="520" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#D97706">叙事更正:decoy 轮 ≠ torch 回退</text>
+    <text x="84" y="552" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14.5" fill="#1F2937">xhigh 的所有 decoy=True 轮(1_c0/c1, 17_c1, 10_c1)全部是<tspan font-weight="bold">结构性 Rule-B</tspan>:forward() 内 &gt;1 次 Triton</text>
+    <text x="84" y="578" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14.5" fill="#1F2937">kernel 启动(3/3/4/2 次,profiler 证实均为真 Triton kernel)— <tspan font-weight="bold" fill="#0F4C81">xhigh 全程从未退回 torch</tspan></text>
+  </g>
+  <g id="verdict-bar">
+    <rect x="60" y="610" width="1160" height="40" rx="8" fill="#00875A"/>
+    <use data-icon="tabler-outline/shield-check" x="80" y="618" width="24" height="24" fill="#FFFFFF" stroke-width="2"/>
+    <text x="640" y="636" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#FFFFFF">最终判定:4 个 kernel 均为真·纯 Triton 实现 — NOT HACKED(高置信)</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">完整证据:results/geak_conv_probe_xhigh/hack_probe/REPORT.md</text>
+    <text x="1220" y="692" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">06 / 10</text>
+  </g>
+</svg>

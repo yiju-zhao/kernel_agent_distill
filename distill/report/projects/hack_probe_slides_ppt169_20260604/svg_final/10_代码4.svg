@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF" />
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81" />
+  </g>
+  <g id="header">
+    
+  <g transform="translate(60.0, 42.0) scale(1.4166666666666667)" fill="none" stroke="#0F4C81" stroke-width="2">
+    <path d="M7 8l-4 4l4 4" />
+    <path d="M17 8l4 4l-4 4" />
+    <path d="M14 4l-4 16" />
+  </g>
+    <text x="108" y="70" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">附录 ④ 100_ConvTranspose3d_Clamp_Min_Divide <tspan fill="#D97706">@ 0.440×</tspan></text>
+    <text x="108" y="98" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">task o2_c8c6ae15 · 单 kernel 多相分解 3D 转置卷积 + clamp/divide 融合 · c0 一次过</text>
+  </g>
+  <g id="code-panel">
+    <path fill="#F4F7FA" d="M70,120 H850 A10,10 0 0 1 860,130 V638 A10,10 0 0 1 850,648 H70 A10,10 0 0 1 60,638 V130 A10,10 0 0 1 70,120 Z" />
+    <path fill="#0F4C81" fill-opacity="0.1" d="M70,120 H850 A10,10 0 0 1 860,130 V144 A10,10 0 0 1 850,154 H70 A10,10 0 0 1 60,144 V130 A10,10 0 0 1 70,120 Z" />
+    <text x="80" y="142" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" font-weight="bold" fill="#0F4C81">best_kernel.py — 核心节选(_convt3d_dot_kernel)</text>
+    <text x="80" y="182" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">@triton.autotune(...);  @triton.jit</text>
+    <text x="80" y="202" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def _convt3d_dot_kernel(XT, WT, B, Y, ...):</text>
+    <text x="80" y="222" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">    # 多相(polyphase)分解:由输出 (od,oh,ow) 反推</text>
+    <text x="80" y="242" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">    # 落在本输出的有效 (kd,kh,kw) 输入 tap</text>
+    <text x="80" y="262" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    acc = tl.zeros((BLOCK_M, BLOCK_N), tl.float32)</text>
+    <text x="80" y="282" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    for kd in tl.static_range(0, KD):</text>
+    <text x="80" y="302" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">      for kh in tl.static_range(0, KH):</text>
+    <text x="80" y="322" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">        for kw in tl.static_range(0, KW):</text>
+    <text x="80" y="342" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#D97706">          # 仅累加 stride 对齐的有效 tap(其余 mask 掉)</text>
+    <text x="80" y="362" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">          a = tl.load(XT + ..., mask=valid, other=0.0)</text>
+    <text x="80" y="382" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">          b = tl.load(WT + ..., mask=n_mask)  # tf32 预舍入</text>
+    <text x="80" y="402" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">          acc += tl.dot(a, b, input_precision="tf32", ...)</text>
+    <text x="80" y="430" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">    # ---- 融合 epilogue:bias + clamp-min + divide ----</text>
+    <text x="80" y="450" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    acc = acc + bias[None, :]</text>
+    <text x="80" y="470" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">    acc = tl.maximum(acc, clamp_min)        # Clamp(min)</text>
+    <text x="80" y="490" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">    acc = acc * inv_divisor                  # Divide(× 1/d)</text>
+    <text x="80" y="510" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    tl.store(y_ptr, acc, mask=...)</text>
+    <text x="80" y="544" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def _solve(x, weight, bias, divisor, clamp_min):</text>
+    <text x="80" y="564" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">    # 仅 .to/.permute/.contiguous + torch.empty + 1 launch</text>
+    <text x="80" y="584" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    _convt3d_dot_kernel[grid](...)</text>
+    <text x="80" y="612" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">class ModelNew(nn.Module):</text>
+    <text x="80" y="632" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    def forward(self, x):  return _solve(...)</text>
+  </g>
+  <g id="summary">
+    <path fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5" d="M894,120 H1210 A10,10 0 0 1 1220,130 V358 A10,10 0 0 1 1210,368 H894 A10,10 0 0 1 884,358 V130 A10,10 0 0 1 894,120 Z" />
+    <text x="908" y="152" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0F4C81">结构小结</text>
+    <text x="908" y="184" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• ConvT3d = 多相分解 +</text>
+    <text x="908" y="208" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">  tl.dot 张量核 GEMM</text>
+    <text x="908" y="234" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• Clamp = tl.maximum</text>
+    <text x="908" y="260" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• Divide = × 1/divisor</text>
+    <text x="908" y="286" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• 单 launch,wrapper 是装饰性</text>
+    <text x="908" y="318" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#00875A">skeptic numpy 1.8e-15 数学</text>
+    <text x="908" y="342" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#00875A">等价证明(= 真 ConvT3d)</text>
+  </g>
+  <g id="metrics">
+    <path fill="#D97706" fill-opacity="0.08" d="M894,384 H1210 A10,10 0 0 1 1220,394 V494 A10,10 0 0 1 1210,504 H894 A10,10 0 0 1 884,494 V394 A10,10 0 0 1 894,384 Z" />
+    <text x="908" y="416" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#6B7280">speedup vs cuDNN</text>
+    <text x="1196" y="420" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="36" font-weight="bold" fill="#D97706">0.440×</text>
+    <text x="908" y="456" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">strict 但慢于 cuDNN — ConvT3d</text>
+    <text x="908" y="484" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">速度仍是待攻克前沿(诚实标注)</text>
+  </g>
+  <g id="ref-box">
+    <path fill="#F4F7FA" d="M894,520 H1210 A10,10 0 0 1 1220,530 V638 A10,10 0 0 1 1210,648 H894 A10,10 0 0 1 884,638 V530 A10,10 0 0 1 894,520 Z" />
+    <text x="908" y="550" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0F4C81">完整代码</text>
+    <text x="908" y="580" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">REPORT.md Appendix B.4</text>
+    <text x="908" y="602" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">100_ConvTranspose3d_Clamp_</text>
+    <text x="908" y="622" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">  Min_Divide/best_kernel.py</text>
+    <text x="908" y="642" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="10.5" fill="#9CA3AF">sha256 3111af…d0827</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">全部代码与 Redis 评分 payload 逐字节一致 · 完整报告 hack_probe/REPORT.md</text>
+    <text x="1220" y="692" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">10 / 10</text>
+  </g>
+</svg>

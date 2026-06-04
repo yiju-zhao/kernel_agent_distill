@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF"/>
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81"/>
+  </g>
+  <g id="header">
+    <use data-icon="tabler-outline/code" x="60" y="42" width="34" height="34" fill="#0F4C81" stroke-width="2"/>
+    <text x="108" y="70" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">附录 ① 生成代码:1_Conv2D_ReLU_BiasAdd <tspan fill="#00875A">@ 1.533×</tspan></text>
+    <text x="108" y="98" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">task o2_17e41289 · 单个 implicit-GEMM kernel,融合 ReLU + 双 bias</text>
+  </g>
+  <g id="code-panel">
+    <rect x="60" y="120" width="800" height="528" rx="10" fill="#F4F7FA"/>
+    <rect x="60" y="120" width="800" height="34" rx="10" fill="#0F4C81" fill-opacity="0.1"/>
+    <text x="80" y="142" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" font-weight="bold" fill="#0F4C81">best_kernel.py — 核心节选(_conv_kernel)</text>
+    <text x="80" y="180" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">@triton.autotune(configs=_configs(), key=['M','OC','IC','KH','KW'])</text>
+    <text x="80" y="200" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#0F4C81">@triton.jit</text>
+    <text x="80" y="220" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def _conv_kernel(XT, WT, CB, EB, Y, ...):</text>
+    <text x="80" y="240" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)</text>
+    <text x="80" y="260" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    for kh in tl.static_range(0, KH):</text>
+    <text x="80" y="280" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">      for kw in tl.static_range(0, KW):</text>
+    <text x="80" y="300" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">        for ic0 in tl.static_range(0, IC, BLOCK_K):</text>
+    <text x="80" y="320" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">          a = tl.load(XT + row_off + ic[None,:], mask=...)</text>
+    <text x="80" y="340" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#D97706">          ai = a.to(tl.int32, bitcast=True)</text>
+    <text x="80" y="360" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#D97706">          ai = (ai + 0x1000) &amp; -8192   # tf32 round-half-up</text>
+    <text x="80" y="380" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">          a = ai.to(tl.float32, bitcast=True)</text>
+    <text x="80" y="400" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">          b = tl.load(WT + (wkk + ic[:,None])*OC + rn[None,:])</text>
+    <text x="80" y="420" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">          # b 同样 tf32 预舍入 ...</text>
+    <text x="80" y="440" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">          acc += tl.dot(a, b, input_precision="tf32",</text>
+    <text x="80" y="460" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">                        out_dtype=tl.float32)</text>
+    <text x="80" y="486" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">    # ---- 融合 epilogue:conv bias + ReLU + extra bias ----</text>
+    <text x="80" y="506" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    cb = tl.load(CB + rn);  eb = tl.load(EB + rn)</text>
+    <text x="80" y="526" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    acc = acc + cb[None, :]</text>
+    <text x="80" y="546" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">    acc = tl.maximum(acc, 0.0)          # ReLU(纯 Triton)</text>
+    <text x="80" y="566" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    acc = acc + eb[None, :]             # + 额外 bias</text>
+    <text x="80" y="586" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    tl.store(y_ptr, acc, mask=...)</text>
+    <text x="80" y="612" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">    # forward(): x.permute(...).contiguous() = 仅布局,非计算</text>
+    <text x="80" y="632" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">    # _conv_kernel[grid](...) = forward 内唯一 kernel 启动</text>
+  </g>
+  <g id="summary">
+    <rect x="884" y="120" width="336" height="248" rx="10" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+    <text x="908" y="152" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0F4C81">结构小结</text>
+    <text x="908" y="184" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• Conv2D = tl.dot 隐式 GEMM</text>
+    <text x="908" y="210" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">  (NHWC,IC 为收缩维 K)</text>
+    <text x="908" y="236" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• ReLU = tl.maximum</text>
+    <text x="908" y="262" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• BiasAdd = epilogue 两次加</text>
+    <text x="908" y="288" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• tf32 预舍入 → 对齐 cuDNN</text>
+    <text x="908" y="314" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">• forward 仅 1 次 kernel 启动</text>
+    <text x="908" y="346" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="12.5" fill="#9CA3AF">全部算子均在 Triton 内计算</text>
+  </g>
+  <g id="metrics">
+    <rect x="884" y="384" width="336" height="120" rx="10" fill="#00875A" fill-opacity="0.07"/>
+    <text x="908" y="416" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#6B7280">speedup vs cuDNN</text>
+    <text x="1196" y="420" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="36" font-weight="bold" fill="#00875A">1.533×</text>
+    <text x="908" y="456" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">轮次 rc=2 · 动态探针 0 torch 计算</text>
+    <text x="908" y="484" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#1F2937">新种子 max_abs ≤ 1.9e-6</text>
+  </g>
+  <g id="ref-box">
+    <rect x="884" y="520" width="336" height="128" rx="10" fill="#F4F7FA"/>
+    <text x="908" y="550" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0F4C81">完整代码(166 行)</text>
+    <text x="908" y="580" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">REPORT.md Appendix B.1</text>
+    <text x="908" y="602" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">1_Conv2D_ReLU_BiasAdd/</text>
+    <text x="908" y="622" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">  best_kernel.py</text>
+    <text x="908" y="642" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="10.5" fill="#9CA3AF">sha256 864901…11e2a</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">代码与 Redis 评分 payload 逐字节一致</text>
+    <text x="1220" y="692" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">07 / 10</text>
+  </g>
+</svg>

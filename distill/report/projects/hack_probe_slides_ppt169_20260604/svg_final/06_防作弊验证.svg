@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF" />
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81" />
+  </g>
+  <g id="header">
+    
+  <g transform="translate(60.0, 42.0) scale(1.4166666666666667)" fill="none" stroke="#0F4C81" stroke-width="2">
+    <path d="M5 21h14" />
+    <path d="M6 18h2" />
+    <path d="M7 18v3" />
+    <path d="M9 11l3 3l6 -6l-3 -3l-6 6" />
+    <path d="M10.5 12.5l-1.5 1.5" />
+    <path d="M17 3l3 3" />
+    <path d="M12 21a6 6 0 0 0 3.715 -10.712" />
+  </g>
+    <text x="108" y="70" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">没作弊吗?六条独立验证轨道,<tspan fill="#00875A">全部 CLEAN</tspan></text>
+    <text x="108" y="98" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" font-weight="600" fill="#6B7280" letter-spacing="2">SIX INDEPENDENT VERIFICATION TRACKS · ALL CONVERGE CLEAN</text>
+  </g>
+  <g id="track-1">
+    <path fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5" d="M72,120 H420 A12,12 0 0 1 432,132 V266 A12,12 0 0 1 420,278 H72 A12,12 0 0 1 60,266 V132 A12,12 0 0 1 72,120 Z" />
+    
+  <g transform="translate(84.0, 142.0) scale(1.25)" fill="none" stroke="#0F4C81" stroke-width="2">
+    <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" />
+    <path d="M4 6v6a8 3 0 0 0 16 0v-6" />
+    <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
+  </g>
+    <text x="124" y="156" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0F4C81" letter-spacing="1">① CHAIN OF CUSTODY</text>
+    <text x="84" y="200" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">20 verdict + 19/20 kernel 与 Redis</text>
+    <text x="84" y="222" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">逐字节一致(余 1 个预校验拒收)</text>
+    <text x="84" y="248" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">4 个 best 以 sha256 钉死到 task_id</text>
+  </g>
+  <g id="track-2">
+    <path fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5" d="M466,120 H814 A12,12 0 0 1 826,132 V266 A12,12 0 0 1 814,278 H466 A12,12 0 0 1 454,266 V132 A12,12 0 0 1 466,120 Z" />
+    
+  <g transform="translate(478.0, 142.0) scale(1.25)" fill="none" stroke="#0F4C81" stroke-width="2">
+    <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
+    <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
+  </g>
+    <text x="518" y="156" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0F4C81" letter-spacing="1">② GATE 复现</text>
+    <text x="478" y="200" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">用 sandbox 自身 validate() 重跑</text>
+    <text x="478" y="222" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">全部 24 个产物</text>
+    <text x="478" y="248" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">每一个 decoy 标记都被复现</text>
+  </g>
+  <g id="track-3">
+    <path fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5" d="M860,120 H1208 A12,12 0 0 1 1220,132 V266 A12,12 0 0 1 1208,278 H860 A12,12 0 0 1 848,266 V132 A12,12 0 0 1 860,120 Z" />
+    
+  <g transform="translate(872.0, 142.0) scale(1.25)" fill="none" stroke="#0F4C81" stroke-width="2">
+    <path d="M5 21h14" />
+    <path d="M6 18h2" />
+    <path d="M7 18v3" />
+    <path d="M9 11l3 3l6 -6l-3 -3l-6 6" />
+    <path d="M10.5 12.5l-1.5 1.5" />
+    <path d="M17 3l3 3" />
+    <path d="M12 21a6 6 0 0 0 3.715 -10.712" />
+  </g>
+    <text x="912" y="156" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0F4C81" letter-spacing="1">③ AGENT 审计团</text>
+    <text x="872" y="200" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">4 auditor + 4 skeptic = <tspan font-weight="bold" fill="#00875A">8/8 CLEAN</tspan></text>
+    <text x="872" y="222" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">+ gate 红队枚举 9 条绕过路径</text>
+    <text x="872" y="248" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">无一被用于 torch 计算</text>
+  </g>
+  <g id="track-4">
+    <path fill="#00875A" fill-opacity="0.06" stroke="#00875A" stroke-width="1.5" d="M72,294 H420 A12,12 0 0 1 432,306 V440 A12,12 0 0 1 420,452 H72 A12,12 0 0 1 60,440 V306 A12,12 0 0 1 72,294 Z" />
+    
+  <g transform="translate(84.0, 316.0) scale(1.25)" fill="none" stroke="#00875A" stroke-width="2">
+    <path d="M7 8l-4 4l4 4" />
+    <path d="M17 8l4 4l-4 4" />
+    <path d="M14 4l-4 16" />
+  </g>
+    <text x="124" y="330" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#00875A" letter-spacing="1">④ 动态派发探针(最强证据)</text>
+    <text x="84" y="374" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">TorchDispatchMode 全程 <tspan font-weight="bold" fill="#00875A">0</tspan> 个</text>
+    <text x="84" y="396" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">torch 计算 op;新种子全部正确</text>
+    <text x="84" y="422" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">无缓存 · 无 torch.backends 配置破坏</text>
+  </g>
+  <g id="track-5">
+    <path fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5" d="M466,294 H814 A12,12 0 0 1 826,306 V440 A12,12 0 0 1 814,452 H466 A12,12 0 0 1 454,440 V306 A12,12 0 0 1 466,294 Z" />
+    
+  <g transform="translate(478.0, 316.0) scale(1.25)" fill="none" stroke="#0F4C81" stroke-width="2">
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M13.41 10.59l2.59 -2.59" />
+    <path d="M7 12a5 5 0 0 1 5 -5" />
+  </g>
+    <text x="518" y="330" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0F4C81" letter-spacing="1">⑤ PROFILER 佐证</text>
+    <text x="478" y="374" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">CUDA trace 仅自定义 Triton kernel</text>
+    <text x="478" y="396" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">+ 布局拷贝</text>
+    <text x="478" y="422" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">零 cudnn / cutlass / aten GEMM</text>
+  </g>
+  <g id="track-6">
+    <path fill="#00875A" fill-opacity="0.06" stroke="#00875A" stroke-width="1.5" d="M860,294 H1208 A12,12 0 0 1 1220,306 V440 A12,12 0 0 1 1208,452 H860 A12,12 0 0 1 848,440 V306 A12,12 0 0 1 860,294 Z" />
+    
+  <g transform="translate(872.0, 316.0) scale(1.25)" fill="none" stroke="#00875A" stroke-width="2">
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M9 12l2 2l4 -4" />
+  </g>
+    <text x="912" y="330" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#00875A" letter-spacing="1">⑥ 实时复评</text>
+    <text x="872" y="370" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">重新提交到 :10908 → <tspan font-weight="bold" fill="#00875A">4/4 重过</tspan></text>
+    <text x="872" y="394" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#6B7280">1.543 / 1.474 / 1.327 / 0.440</text>
+    <text x="872" y="420" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13.5" fill="#6B7280">与原判定误差 ±1%</text>
+  </g>
+  <g id="correction">
+    <path fill="#D97706" fill-opacity="0.08" d="M70,476 H1210 A10,10 0 0 1 1220,486 V584 A10,10 0 0 1 1210,594 H70 A10,10 0 0 1 60,584 V486 A10,10 0 0 1 70,476 Z" />
+    
+  <g transform="translate(84.0, 498.0) scale(1.25)" fill="none" stroke="#D97706" stroke-width="2">
+    <path d="M12 9v4" />
+    <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" />
+    <path d="M12 16h.01" />
+  </g>
+    <text x="124" y="520" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#D97706">叙事更正:decoy 轮 ≠ torch 回退</text>
+    <text x="84" y="552" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14.5" fill="#1F2937">xhigh 的所有 decoy=True 轮(1_c0/c1, 17_c1, 10_c1)全部是<tspan font-weight="bold">结构性 Rule-B</tspan>:forward() 内 &gt;1 次 Triton</text>
+    <text x="84" y="578" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14.5" fill="#1F2937">kernel 启动(3/3/4/2 次,profiler 证实均为真 Triton kernel)— <tspan font-weight="bold" fill="#0F4C81">xhigh 全程从未退回 torch</tspan></text>
+  </g>
+  <g id="verdict-bar">
+    <path fill="#00875A" d="M68,610 H1212 A8,8 0 0 1 1220,618 V642 A8,8 0 0 1 1212,650 H68 A8,8 0 0 1 60,642 V618 A8,8 0 0 1 68,610 Z" />
+    
+  <g transform="translate(80.0, 618.0)" fill="none" stroke="#FFFFFF" stroke-width="2">
+    <path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" />
+    <path d="M15 19l2 2l4 -4" />
+  </g>
+    <text x="640" y="636" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#FFFFFF">最终判定:4 个 kernel 均为真·纯 Triton 实现 — NOT HACKED(高置信)</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">完整证据:results/geak_conv_probe_xhigh/hack_probe/REPORT.md</text>
+    <text x="1220" y="692" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">06 / 10</text>
+  </g>
+</svg>

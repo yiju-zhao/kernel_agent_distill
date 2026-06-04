@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="barWin" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00875A" />
+      <stop offset="100%" stop-color="#006B47" />
+    </linearGradient>
+    <linearGradient id="barMid" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F4C81" />
+      <stop offset="100%" stop-color="#0B3A63" />
+    </linearGradient>
+  </defs>
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF" />
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81" />
+  </g>
+  <g id="header">
+    
+  <g transform="translate(60.0, 42.0) scale(1.4166666666666667)" fill="none" stroke="#0F4C81" stroke-width="2">
+    <path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" />
+    <path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" />
+    <path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" />
+    <path d="M4 20h14" />
+  </g>
+    <text x="108" y="70" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">结果:effort × template 矩阵 <tspan fill="#C0392B">0/4</tspan> → <tspan fill="#00875A">4/4</tspan>,3/4 快于 cuDNN</text>
+    <text x="108" y="98" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" font-weight="600" fill="#6B7280" letter-spacing="2">STRICT-PASS PROGRESSION + PER-PROBLEM SPEEDUP（problems {1,17,10,100}）</text>
+  </g>
+  <g id="chart">
+    <text x="60" y="150" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1F2937">strict-pass 进展(满分 4)</text>
+    <g id="chartArea">
+      <line x1="120" y1="200" x2="120" y2="560" stroke="#94A3B8" stroke-width="2" />
+      <line x1="120" y1="560" x2="600" y2="560" stroke="#94A3B8" stroke-width="2" />
+      <line x1="120" y1="470" x2="600" y2="470" stroke="#E8EEF4" stroke-width="1" stroke-dasharray="4,4" />
+      <line x1="120" y1="380" x2="600" y2="380" stroke="#E8EEF4" stroke-width="1" stroke-dasharray="4,4" />
+      <line x1="120" y1="290" x2="600" y2="290" stroke="#E8EEF4" stroke-width="1" stroke-dasharray="4,4" />
+      <line x1="120" y1="200" x2="600" y2="200" stroke="#E8EEF4" stroke-width="1" stroke-dasharray="4,4" />
+      <text x="108" y="565" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">0</text>
+      <text x="108" y="475" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">1</text>
+      <text x="108" y="385" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">2</text>
+      <text x="108" y="295" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">3</text>
+      <text x="108" y="205" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">4</text>
+      
+      <g id="bar-1">
+        <path fill="#C0392B" d="M163,560 H227 A3,0.25 0 0 1 230,560.25 V560.25 A3,0.25 0 0 1 227,560.50 H163 A3,0.25 0 0 1 160,560.25 V560.25 A3,0.25 0 0 1 163,560 Z" />
+        <path fill="#C0392B" d="M162,556 H228 A2,2 0 0 1 230,558 V558 A2,2 0 0 1 228,560 H162 A2,2 0 0 1 160,558 V558 A2,2 0 0 1 162,556 Z" />
+        <text x="195" y="548" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#C0392B">0/4</text>
+        <text x="195" y="582" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#475569">basic pilot</text>
+        <text x="195" y="600" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">无模板·无反馈</text>
+      </g>
+      <g id="bar-2">
+        <path fill="url(#barMid)" d="M273,470 H337 A3,3 0 0 1 340,473 V557 A3,3 0 0 1 337,560 H273 A3,3 0 0 1 270,557 V473 A3,3 0 0 1 273,470 Z" />
+        <text x="305" y="458" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0F4C81">1/4</text>
+        <text x="305" y="582" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#475569">high</text>
+        <text x="305" y="600" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">无模板</text>
+      </g>
+      <g id="bar-3">
+        <path fill="url(#barMid)" d="M383,380 H447 A3,3 0 0 1 450,383 V557 A3,3 0 0 1 447,560 H383 A3,3 0 0 1 380,557 V383 A3,3 0 0 1 383,380 Z" />
+        <text x="415" y="368" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0F4C81">2/4</text>
+        <text x="415" y="582" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#475569">medium</text>
+        <text x="415" y="600" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">+模板</text>
+      </g>
+      <g id="bar-4">
+        <path fill="url(#barWin)" d="M493,200 H557 A3,3 0 0 1 560,203 V557 A3,3 0 0 1 557,560 H493 A3,3 0 0 1 490,557 V203 A3,3 0 0 1 493,200 Z" />
+        <text x="525" y="188" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="18" font-weight="bold" fill="#00875A">4/4</text>
+        <text x="525" y="582" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#1F2937">xhigh</text>
+        <text x="525" y="600" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">+模板</text>
+      </g>
+    </g>
+  </g>
+  <g id="results-table">
+    <text x="660" y="150" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#1F2937">xhigh + 模板:逐题最优结果</text>
+    <rect x="660" y="170" width="560" height="40" fill="#F4F7FA" />
+    <text x="680" y="195" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#6B7280">难题</text>
+    <text x="1000" y="195" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#6B7280">speedup</text>
+    <text x="1120" y="195" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#6B7280">轮次/备注</text>
+    <line x1="660" y1="210" x2="1220" y2="210" stroke="#D9E2EC" stroke-width="2" />
+    <g id="rt-1">
+      <text x="680" y="244" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">① 1_Conv2D_ReLU_BiasAdd</text>
+      <text x="1000" y="244" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#00875A">1.533×</text>
+      <text x="1120" y="244" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#6B7280">rc=2</text>
+      <line x1="660" y1="262" x2="1220" y2="262" stroke="#E8EEF4" stroke-width="1" />
+    </g>
+    <g id="rt-2">
+      <text x="680" y="296" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">② 17_Conv2d_InstanceNorm_Div</text>
+      <text x="1000" y="296" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#00875A">1.477×</text>
+      <text x="1120" y="296" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#6B7280">rc=2</text>
+      <line x1="660" y1="314" x2="1220" y2="314" stroke="#E8EEF4" stroke-width="1" />
+    </g>
+    <g id="rt-3">
+      <text x="680" y="348" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">③ 10_ConvT2d_Pool_…_Tanh</text>
+      <text x="1000" y="348" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#00875A">1.318×</text>
+      <text x="1120" y="348" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#6B7280">rc=2</text>
+      <line x1="660" y1="366" x2="1220" y2="366" stroke="#E8EEF4" stroke-width="1" />
+    </g>
+    <g id="rt-4">
+      <text x="680" y="400" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">④ 100_ConvT3d_Clamp_Div</text>
+      <text x="1000" y="400" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#D97706">0.440×</text>
+      <text x="1120" y="400" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="12" fill="#0F4C81">c0 一次过</text>
+      <line x1="660" y1="418" x2="1220" y2="418" stroke="#D9E2EC" stroke-width="2" />
+    </g>
+    <text x="680" y="446" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="12.5" fill="#9CA3AF">rc=2 即 2 个 correctness 轮;100 题首次生成即 strict 通过</text>
+  </g>
+  <g id="mechanism">
+    <path fill="#00875A" fill-opacity="0.07" d="M670,476 H1210 A10,10 0 0 1 1220,486 V636 A10,10 0 0 1 1210,646 H670 A10,10 0 0 1 660,636 V486 A10,10 0 0 1 670,476 Z" />
+    
+  <g transform="translate(684.0, 496.0) scale(1.1666666666666667)" fill="none" stroke="#00875A" stroke-width="2">
+    <path d="M8 21l8 0" />
+    <path d="M12 17l0 4" />
+    <path d="M7 4l10 0" />
+    <path d="M17 4v8a5 5 0 0 1 -10 0v-8" />
+    <path d="M3 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+    <path d="M17 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+  </g>
+    <text x="722" y="517" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="16" font-weight="bold" fill="#00875A">关键机制发现</text>
+    <text x="684" y="550" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">• xhigh 能完成 <tspan font-weight="bold" fill="#0F4C81">correct → pure 双约束跳变</tspan>;</text>
+    <text x="700" y="572" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">medium 在 17 / 10 卡死(correct 但回退 torch)</text>
+    <text x="684" y="600" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">• Optimize 阶段 4/4 全部带来提升,100 题首次"优化不毁"</text>
+    <text x="684" y="628" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">• 全部赢家:im2col / tl.dot 张量核 + autotune + tf32 对齐</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">来源:results/geak_conv_probe_xhigh/ + Redis 判定 · progress/2026-06-04.md §1c</text>
+    <text x="1220" y="692" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">05 / 10</text>
+  </g>
+</svg>

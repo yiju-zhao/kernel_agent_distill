@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF" />
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81" />
+  </g>
+  <g id="header">
+    
+  <g transform="translate(60.0, 42.0) scale(1.4166666666666667)" fill="none" stroke="#0F4C81" stroke-width="2">
+    <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" />
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+  </g>
+    <text x="108" y="70" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">四道难题:conv 家族在双约束下,此前最高仅 <tspan fill="#C0392B">2/4</tspan></text>
+    <text x="108" y="98" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" font-weight="600" fill="#6B7280" letter-spacing="2">KERNELBENCH LEVEL-2 · CONV FAMILY · PROBLEMS {1, 17, 10, 100}</text>
+  </g>
+  <g id="takeaway">
+    <path fill="#0F4C81" fill-opacity="0.07" d="M68,118 H1212 A8,8 0 0 1 1220,126 V154 A8,8 0 0 1 1212,162 H68 A8,8 0 0 1 60,154 V126 A8,8 0 0 1 68,118 Z" />
+    <text x="80" y="146" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="15" fill="#1F2937">strict-pass = <tspan font-weight="bold" fill="#0F4C81">correct ∧ pure-Triton</tspan>(AST + 运行时双闸)— conv 必须以 tl.dot/tl.* 从头实现,调 cuDNN 即判 decoy</text>
+  </g>
+  <g id="table-head">
+    <rect x="60" y="182" width="1160" height="44" fill="#F4F7FA" />
+    <line x1="60" y1="226" x2="1220" y2="226" stroke="#D9E2EC" stroke-width="2" />
+    <text x="80" y="210" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#6B7280" letter-spacing="1">难题</text>
+    <text x="420" y="210" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#6B7280" letter-spacing="1">算子链(全部须进 Triton)</text>
+    <text x="760" y="210" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#6B7280" letter-spacing="1">xhigh 之前的战绩</text>
+    <text x="1000" y="210" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" font-weight="bold" fill="#6B7280" letter-spacing="1">难点</text>
+    <line x1="400" y1="182" x2="400" y2="582" stroke="#E8EEF4" stroke-width="1.5" />
+    <line x1="740" y1="182" x2="740" y2="582" stroke="#E8EEF4" stroke-width="1.5" />
+    <line x1="980" y1="182" x2="980" y2="582" stroke="#E8EEF4" stroke-width="1.5" />
+  </g>
+  <g id="row-1">
+    <text x="80" y="262" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="17" font-weight="bold" fill="#1F2937">① Conv2D + ReLU + BiasAdd</text>
+    <text x="80" y="288" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">1_Conv2D_ReLU_BiasAdd</text>
+    <text x="420" y="262" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">Conv2D → ReLU → +Bias</text>
+    <text x="760" y="262" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#00875A">medium 已解 @1.73×</text>
+    <text x="760" y="284" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#6B7280">(basic / high 失败)</text>
+    <text x="1000" y="262" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">conv 须 tl.dot 重写,且数值</text>
+    <text x="1000" y="284" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">对齐 cuDNN tf32 容差</text>
+    <line x1="60" y1="314" x2="1220" y2="314" stroke="#E8EEF4" stroke-width="1" />
+  </g>
+  <g id="row-2">
+    <text x="80" y="350" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="17" font-weight="bold" fill="#1F2937">② Conv2D + InstanceNorm + Div</text>
+    <text x="80" y="376" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">17_Conv2d_InstanceNorm_Divide</text>
+    <text x="420" y="350" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">Conv2D → InstanceNorm → Divide</text>
+    <text x="760" y="350" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" font-weight="bold" fill="#C0392B">全部失败</text>
+    <text x="760" y="372" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#6B7280">medium:correct 但回退 torch</text>
+    <text x="1000" y="350" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">conv + 归一化统计量双算子,</text>
+    <text x="1000" y="372" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">torch 回退陷阱(Wall-A)</text>
+    <line x1="60" y1="402" x2="1220" y2="402" stroke="#E8EEF4" stroke-width="1" />
+  </g>
+  <g id="row-3">
+    <text x="80" y="438" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="17" font-weight="bold" fill="#1F2937">③ ConvT2d + Pool + 3 激活/归约</text>
+    <text x="80" y="464" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">10_ConvTranspose2d_MaxPool_Hardtanh_Mean_Tanh</text>
+    <text x="420" y="438" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">ConvT2d → MaxPool → Hardtanh</text>
+    <text x="420" y="460" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">→ Mean → Tanh(5 算子长链)</text>
+    <text x="760" y="438" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" font-weight="bold" fill="#C0392B">全部失败</text>
+    <text x="760" y="460" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#6B7280">medium:correct 但回退 torch</text>
+    <text x="1000" y="438" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">转置卷积索引 + 最长算子链,</text>
+    <text x="1000" y="460" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">需多 kernel 流水线</text>
+    <line x1="60" y1="490" x2="1220" y2="490" stroke="#E8EEF4" stroke-width="1" />
+  </g>
+  <g id="row-4">
+    <text x="80" y="526" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="17" font-weight="bold" fill="#1F2937">④ ConvTranspose3d + Clamp + Div</text>
+    <text x="80" y="552" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">100_ConvTranspose3d_Clamp_Min_Divide</text>
+    <text x="420" y="526" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">ConvT3d → Clamp(min) → Divide</text>
+    <text x="760" y="526" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#D97706">high @0.49×(3 轮)</text>
+    <text x="760" y="548" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="13" fill="#6B7280">medium @0.27×(2 轮)</text>
+    <text x="1000" y="526" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">3D 转置卷积,输出体量最大</text>
+    <text x="1000" y="548" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">(16×128×47×95×95)</text>
+    <line x1="60" y1="582" x2="1220" y2="582" stroke="#D9E2EC" stroke-width="2" />
+  </g>
+  <g id="baseline-note">
+    <path fill="#F4F7FA" d="M68,602 H1212 A8,8 0 0 1 1220,610 V634 A8,8 0 0 1 1212,642 H68 A8,8 0 0 1 60,634 V610 A8,8 0 0 1 68,602 Z" />
+    <text x="80" y="628" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="14" fill="#1F2937">起点:basic pilot(单链 loop,无模板无反馈)在这 4 题上 <tspan font-weight="bold" fill="#C0392B">0/4</tspan> — 难度不在"写出 conv",而在"正确 + 纯 Triton 同时成立"</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">来源:progress/2026-06-04.md · problems_conv_probe.jsonl</text>
+    <text x="1220" y="692" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">02 / 10</text>
+  </g>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="titleGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0F4C81"/>
+      <stop offset="100%" stop-color="#00875A"/>
+    </linearGradient>
+    <radialGradient id="bgDecor" cx="85%" cy="12%" r="55%">
+      <stop offset="0%" stop-color="#0F4C81" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0F4C81" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF"/>
+    <rect width="1280" height="720" fill="url(#bgDecor)"/>
+    <rect x="0" y="0" width="1280" height="8" fill="url(#titleGradient)"/>
+    <circle cx="1150" cy="120" r="180" fill="none" stroke="#D9E2EC" stroke-width="1.5"/>
+    <circle cx="1150" cy="120" r="130" fill="none" stroke="#D9E2EC" stroke-width="1" stroke-dasharray="4,4"/>
+  </g>
+  <g id="kicker">
+    <text x="640" y="218" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="15" font-weight="600" fill="#6B7280" letter-spacing="3">DrKernel · Dynamic-Distillation Stage-0 · 内部技术汇报</text>
+  </g>
+  <g id="cover-title">
+    <text x="640" y="312" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="64" font-weight="900" fill="#0F4C81">xhigh Effort + GEAK 反馈闭环</text>
+    <text x="640" y="372" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">Opus 4.8 在纯 Triton 严格标准下攻克 <tspan fill="#00875A">4 道难题</tspan> conv 任务</text>
+    <rect x="490" y="398" width="300" height="5" rx="2.5" fill="url(#titleGradient)"/>
+  </g>
+  <g id="kpi-badges">
+    <rect x="240" y="448" width="248" height="64" rx="32" fill="#FFFFFF" stroke="#00875A" stroke-width="2"/>
+    <use data-icon="tabler-outline/trophy" x="272" y="464" width="32" height="32" fill="#00875A" stroke-width="2"/>
+    <text x="318" y="488" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="22" font-weight="bold" fill="#00875A">4/4 strict-pass</text>
+    <rect x="516" y="448" width="248" height="64" rx="32" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2"/>
+    <use data-icon="tabler-outline/gauge" x="548" y="464" width="32" height="32" fill="#0F4C81" stroke-width="2"/>
+    <text x="594" y="488" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="22" font-weight="bold" fill="#0F4C81">3/4 快于 cuDNN</text>
+    <rect x="792" y="448" width="248" height="64" rx="32" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2"/>
+    <use data-icon="tabler-outline/shield-check" x="824" y="464" width="32" height="32" fill="#0F4C81" stroke-width="2"/>
+    <text x="870" y="488" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="22" font-weight="bold" fill="#1F2937">反作弊全 CLEAN</text>
+  </g>
+  <g id="cover-meta">
+    <text x="640" y="566" text-anchor="middle" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="15" fill="#6B7280">评测沙箱:KernelGYM new-std(v3)严格标准 · 硬件:NVIDIA GB10(sm_121) · 2026-06-04</text>
+    <text x="640" y="596" text-anchor="middle" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#9CA3AF">results/geak_conv_probe_xhigh · hack_probe/REPORT.md</text>
+  </g>
+  <g id="cover-footer">
+    <text x="60" y="692" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">DrKernel · Dynamic-Distill Stage-0</text>
+    <text x="1220" y="692" text-anchor="end" font-family="&quot;Microsoft YaHei&quot;, &quot;PingFang SC&quot;, Arial, sans-serif" font-size="11" fill="#9CA3AF">01 / 10</text>
+  </g>
+</svg>
