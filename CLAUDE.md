@@ -24,9 +24,9 @@ Restructured 2026-06-04 into the self-contained repo drkernel-lab/ — see MIGRA
 | `tools/` | misc analysis tools |
 | `docs/` | proposal, specs, plans, notes |
 | `envs/drkernel310/` (workspace, outside this repo) | The Python 3.10 env **everything** runs from (aarch64-native rebuild). Also provides `redis-server` / `redis-cli` (NOT on PATH). |
-| `models/` (workspace, outside this repo) | Model weights (31G), referenced by absolute paths. Don't move. |
-| `baseline/KernelGYM-upstream-sync-ncu/` (workspace, outside this repo) | LEGACY :10907 KernelGYM — public clone @ ffd55e9; repo carries pin+patches in `rl-baseline/`. |
-| `third_party/` (workspace, outside this repo) | H100-transfer data carrier (8B training parquet), NOT a sandbox. |
+|  `archive/drkernel-paper/models/` (workspace, PARKED) | drkernel-8b-coldstart weights (31G); see workspace archive/drkernel-paper/README.md to resume the 8B line. |
+|  `archive/drkernel-paper/KernelGYM-upstream-sync-ncu/` (workspace, PARKED 2026-06-04) | LEGACY :10907 KernelGYM — public clone @ ffd55e9; repo carries pin+patches in `rl-baseline/`. |
+|  `archive/drkernel-paper/third_party/` (workspace, PARKED) | H100-transfer data carrier (8B training parquet), NOT a sandbox. |
 | `run/` | (workspace) service state: Redis cwd + dump.rdb |
 
 ## Python env — read before running anything
