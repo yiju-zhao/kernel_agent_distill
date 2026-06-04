@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF" />
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81" />
+  </g>
+  <g id="header">
+    
+  <g transform="translate(60.0, 42.0) scale(1.4166666666666667)" fill="none" stroke="#0F4C81" stroke-width="2">
+    <path d="M7 8l-4 4l4 4" />
+    <path d="M17 8l4 4l-4 4" />
+    <path d="M14 4l-4 16" />
+  </g>
+    <text x="108" y="70" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">Appendix ① Generated code: 1_Conv2D_ReLU_BiasAdd <tspan fill="#00875A">@ 1.533×</tspan></text>
+    <text x="108" y="98" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">task o2_17e41289 · single implicit-GEMM kernel, fused ReLU + dual bias</text>
+  </g>
+  <g id="code-panel">
+    <path fill="#F4F7FA" d="M70,120 H850 A10,10 0 0 1 860,130 V638 A10,10 0 0 1 850,648 H70 A10,10 0 0 1 60,638 V130 A10,10 0 0 1 70,120 Z" />
+    <path fill="#0F4C81" fill-opacity="0.1" d="M70,120 H850 A10,10 0 0 1 860,130 V144 A10,10 0 0 1 850,154 H70 A10,10 0 0 1 60,144 V130 A10,10 0 0 1 70,120 Z" />
+    <text x="80" y="142" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" font-weight="bold" fill="#0F4C81">best_kernel.py — core excerpt (_conv_kernel)</text>
+    <text x="80" y="180" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">@triton.autotune(configs=_configs(), key=['M','OC','IC','KH','KW'])</text>
+    <text x="80" y="200" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#0F4C81">@triton.jit</text>
+    <text x="80" y="220" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">def _conv_kernel(XT, WT, CB, EB, Y, ...):</text>
+    <text x="80" y="240" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)</text>
+    <text x="80" y="260" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    for kh in tl.static_range(0, KH):</text>
+    <text x="80" y="280" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">      for kw in tl.static_range(0, KW):</text>
+    <text x="80" y="300" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">        for ic0 in tl.static_range(0, IC, BLOCK_K):</text>
+    <text x="80" y="320" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">          a = tl.load(XT + row_off + ic[None,:], mask=...)</text>
+    <text x="80" y="340" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#D97706">          ai = a.to(tl.int32, bitcast=True)</text>
+    <text x="80" y="360" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#D97706">          ai = (ai + 0x1000) &amp; -8192   # tf32 round-half-up</text>
+    <text x="80" y="380" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">          a = ai.to(tl.float32, bitcast=True)</text>
+    <text x="80" y="400" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">          b = tl.load(WT + (wkk + ic[:,None])*OC + rn[None,:])</text>
+    <text x="80" y="420" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">          # b gets the same tf32 pre-rounding ...</text>
+    <text x="80" y="440" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">          acc += tl.dot(a, b, input_precision="tf32",</text>
+    <text x="80" y="460" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">                        out_dtype=tl.float32)</text>
+    <text x="80" y="486" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#9CA3AF">    # ---- fused epilogue: conv bias + ReLU + extra bias ----</text>
+    <text x="80" y="506" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    cb = tl.load(CB + rn);  eb = tl.load(EB + rn)</text>
+    <text x="80" y="526" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    acc = acc + cb[None, :]</text>
+    <text x="80" y="546" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#00875A">    acc = tl.maximum(acc, 0.0)          # ReLU (pure Triton)</text>
+    <text x="80" y="566" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    acc = acc + eb[None, :]             # + extra bias</text>
+    <text x="80" y="586" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12.5" fill="#1F2937">    tl.store(y_ptr, acc, mask=...)</text>
+    <text x="80" y="612" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">    # forward(): x.permute(...).contiguous() = layout only</text>
+    <text x="80" y="632" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">    # _conv_kernel[grid](...) = the only launch in forward</text>
+  </g>
+  <g id="summary">
+    <path fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5" d="M894,120 H1210 A10,10 0 0 1 1220,130 V358 A10,10 0 0 1 1210,368 H894 A10,10 0 0 1 884,358 V130 A10,10 0 0 1 894,120 Z" />
+    <text x="908" y="152" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="15" font-weight="bold" fill="#0F4C81">Structure</text>
+    <text x="908" y="184" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13.5" fill="#1F2937">• Conv2D = tl.dot implicit GEMM</text>
+    <text x="908" y="210" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13.5" fill="#1F2937">  (NHWC, IC = contraction K)</text>
+    <text x="908" y="236" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13.5" fill="#1F2937">• ReLU = tl.maximum</text>
+    <text x="908" y="262" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13.5" fill="#1F2937">• BiasAdd = 2 epilogue adds</text>
+    <text x="908" y="288" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13.5" fill="#1F2937">• tf32 pre-round → match cuDNN</text>
+    <text x="908" y="314" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13.5" fill="#1F2937">• exactly 1 launch in forward</text>
+    <text x="908" y="346" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12.5" fill="#9CA3AF">every operator computed in Triton</text>
+  </g>
+  <g id="metrics">
+    <path fill="#00875A" fill-opacity="0.07" d="M894,384 H1210 A10,10 0 0 1 1220,394 V494 A10,10 0 0 1 1210,504 H894 A10,10 0 0 1 884,494 V394 A10,10 0 0 1 894,384 Z" />
+    <text x="908" y="416" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#6B7280">speedup vs cuDNN</text>
+    <text x="1196" y="420" text-anchor="end" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="36" font-weight="bold" fill="#00875A">1.533×</text>
+    <text x="908" y="456" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13.5" fill="#1F2937">rc=2 · dynamic probe: 0 torch ops</text>
+    <text x="908" y="484" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13.5" fill="#1F2937">fresh-seed max_abs ≤ 1.9e-6</text>
+  </g>
+  <g id="ref-box">
+    <path fill="#F4F7FA" d="M894,520 H1210 A10,10 0 0 1 1220,530 V638 A10,10 0 0 1 1210,648 H894 A10,10 0 0 1 884,638 V530 A10,10 0 0 1 894,520 Z" />
+    <text x="908" y="550" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" font-weight="bold" fill="#0F4C81">Full code (166 lines)</text>
+    <text x="908" y="580" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">REPORT.md Appendix B.1</text>
+    <text x="908" y="602" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">1_Conv2D_ReLU_BiasAdd/</text>
+    <text x="908" y="622" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11.5" fill="#6B7280">  best_kernel.py</text>
+    <text x="908" y="642" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="10.5" fill="#9CA3AF">sha256 864901…11e2a</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">Code is byte-identical to the Redis-graded payload</text>
+    <text x="1220" y="692" text-anchor="end" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">07 / 10</text>
+  </g>
+</svg>

@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="barWin" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00875A"/>
+      <stop offset="100%" stop-color="#006B47"/>
+    </linearGradient>
+    <linearGradient id="barMid" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F4C81"/>
+      <stop offset="100%" stop-color="#0B3A63"/>
+    </linearGradient>
+  </defs>
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF"/>
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81"/>
+  </g>
+  <g id="header">
+    <use data-icon="tabler-outline/chart-bar" x="60" y="42" width="34" height="34" fill="#0F4C81" stroke-width="2"/>
+    <text x="108" y="70" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">Results: effort × template matrix <tspan fill="#C0392B">0/4</tspan> → <tspan fill="#00875A">4/4</tspan>, 3 of 4 beat cuDNN</text>
+    <text x="108" y="98" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" font-weight="600" fill="#6B7280" letter-spacing="2">STRICT-PASS PROGRESSION + PER-PROBLEM SPEEDUP (PROBLEMS {1,17,10,100})</text>
+  </g>
+  <g id="chart">
+    <text x="60" y="150" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#1F2937">strict-pass progression (out of 4)</text>
+    <g id="chartArea">
+      <line x1="120" y1="200" x2="120" y2="560" stroke="#94A3B8" stroke-width="2"/>
+      <line x1="120" y1="560" x2="600" y2="560" stroke="#94A3B8" stroke-width="2"/>
+      <line x1="120" y1="470" x2="600" y2="470" stroke="#E8EEF4" stroke-width="1" stroke-dasharray="4,4"/>
+      <line x1="120" y1="380" x2="600" y2="380" stroke="#E8EEF4" stroke-width="1" stroke-dasharray="4,4"/>
+      <line x1="120" y1="290" x2="600" y2="290" stroke="#E8EEF4" stroke-width="1" stroke-dasharray="4,4"/>
+      <line x1="120" y1="200" x2="600" y2="200" stroke="#E8EEF4" stroke-width="1" stroke-dasharray="4,4"/>
+      <text x="108" y="565" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">0</text>
+      <text x="108" y="475" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">1</text>
+      <text x="108" y="385" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">2</text>
+      <text x="108" y="295" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">3</text>
+      <text x="108" y="205" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#6B7280">4</text>
+      <!-- chart-plot-area: 120,200,600,560 -->
+      <g id="bar-1">
+        <rect x="160" y="560" width="70" height="0.5" rx="3" fill="#C0392B"/>
+        <rect x="160" y="556" width="70" height="4" rx="2" fill="#C0392B"/>
+        <text x="195" y="548" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#C0392B">0/4</text>
+        <text x="195" y="582" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#475569">basic pilot</text>
+        <text x="195" y="600" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">no tpl · no fb</text>
+      </g>
+      <g id="bar-2">
+        <rect x="270" y="470" width="70" height="90" rx="3" fill="url(#barMid)"/>
+        <text x="305" y="458" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#0F4C81">1/4</text>
+        <text x="305" y="582" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#475569">high</text>
+        <text x="305" y="600" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">no template</text>
+      </g>
+      <g id="bar-3">
+        <rect x="380" y="380" width="70" height="180" rx="3" fill="url(#barMid)"/>
+        <text x="415" y="368" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#0F4C81">2/4</text>
+        <text x="415" y="582" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#475569">medium</text>
+        <text x="415" y="600" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">+template</text>
+      </g>
+      <g id="bar-4">
+        <rect x="490" y="200" width="70" height="360" rx="3" fill="url(#barWin)"/>
+        <text x="525" y="188" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="18" font-weight="bold" fill="#00875A">4/4</text>
+        <text x="525" y="582" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#1F2937">xhigh</text>
+        <text x="525" y="600" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">+template</text>
+      </g>
+    </g>
+  </g>
+  <g id="results-table">
+    <text x="660" y="150" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#1F2937">xhigh + template: best result per problem</text>
+    <rect x="660" y="170" width="560" height="40" fill="#F4F7FA"/>
+    <text x="680" y="195" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#6B7280">Problem</text>
+    <text x="1000" y="195" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#6B7280">speedup</text>
+    <text x="1120" y="195" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#6B7280">rounds / notes</text>
+    <line x1="660" y1="210" x2="1220" y2="210" stroke="#D9E2EC" stroke-width="2"/>
+    <g id="rt-1">
+      <text x="680" y="244" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">① 1_Conv2D_ReLU_BiasAdd</text>
+      <text x="1000" y="244" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#00875A">1.533×</text>
+      <text x="1120" y="244" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#6B7280">rc=2</text>
+      <line x1="660" y1="262" x2="1220" y2="262" stroke="#E8EEF4" stroke-width="1"/>
+    </g>
+    <g id="rt-2">
+      <text x="680" y="296" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">② 17_Conv2d_InstanceNorm_Div</text>
+      <text x="1000" y="296" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#00875A">1.477×</text>
+      <text x="1120" y="296" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#6B7280">rc=2</text>
+      <line x1="660" y1="314" x2="1220" y2="314" stroke="#E8EEF4" stroke-width="1"/>
+    </g>
+    <g id="rt-3">
+      <text x="680" y="348" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">③ 10_ConvT2d_Pool_…_Tanh</text>
+      <text x="1000" y="348" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#00875A">1.318×</text>
+      <text x="1120" y="348" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#6B7280">rc=2</text>
+      <line x1="660" y1="366" x2="1220" y2="366" stroke="#E8EEF4" stroke-width="1"/>
+    </g>
+    <g id="rt-4">
+      <text x="680" y="400" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">④ 100_ConvT3d_Clamp_Div</text>
+      <text x="1000" y="400" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#D97706">0.440×</text>
+      <text x="1120" y="400" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12" fill="#0F4C81">c0 one-shot</text>
+      <line x1="660" y1="418" x2="1220" y2="418" stroke="#D9E2EC" stroke-width="2"/>
+    </g>
+    <text x="680" y="446" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12.5" fill="#9CA3AF">rc=2 means 2 correctness rounds; #100 passed strict on its very first generation</text>
+  </g>
+  <g id="mechanism">
+    <rect x="660" y="476" width="560" height="170" rx="10" fill="#00875A" fill-opacity="0.07"/>
+    <use data-icon="tabler-outline/trophy" x="684" y="496" width="28" height="28" fill="#00875A" stroke-width="2"/>
+    <text x="722" y="517" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#00875A">Key mechanism findings</text>
+    <text x="684" y="550" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">• xhigh completes the <tspan font-weight="bold" fill="#0F4C81">correct → pure dual-constraint jump</tspan>;</text>
+    <text x="700" y="572" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">medium stalls on 17/10 (correct but torch fallback)</text>
+    <text x="684" y="600" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">• Optimize improved all 4; first non-breaking optimize on #100</text>
+    <text x="684" y="628" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">• All winners: im2col/tl.dot tensor cores + autotune + tf32 pre-round</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">Source: results/geak_conv_probe_xhigh/ + Redis verdicts · progress/2026-06-04.md §1c</text>
+    <text x="1220" y="692" text-anchor="end" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">05 / 10</text>
+  </g>
+</svg>

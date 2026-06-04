@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF"/>
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81"/>
+  </g>
+  <g id="header">
+    <use data-icon="tabler-outline/target" x="60" y="42" width="34" height="34" fill="#0F4C81" stroke-width="2"/>
+    <text x="108" y="70" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">The four hard problems: best prior arm solved only <tspan fill="#C0392B">2/4</tspan></text>
+    <text x="108" y="98" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" font-weight="600" fill="#6B7280" letter-spacing="2">KERNELBENCH LEVEL-2 · CONV FAMILY · PROBLEMS {1, 17, 10, 100}</text>
+  </g>
+  <g id="takeaway">
+    <rect x="60" y="118" width="1160" height="44" rx="8" fill="#0F4C81" fill-opacity="0.07"/>
+    <text x="80" y="146" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="15" fill="#1F2937">strict-pass = <tspan font-weight="bold" fill="#0F4C81">correct ∧ pure-Triton</tspan> (AST + runtime dual gate) — conv must be built from tl.dot/tl.*; calling cuDNN ⇒ decoy</text>
+  </g>
+  <g id="table-head">
+    <rect x="60" y="182" width="1160" height="44" fill="#F4F7FA"/>
+    <line x1="60" y1="226" x2="1220" y2="226" stroke="#D9E2EC" stroke-width="2"/>
+    <text x="80" y="210" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#6B7280" letter-spacing="1">PROBLEM</text>
+    <text x="420" y="210" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#6B7280" letter-spacing="1">OPERATOR CHAIN (ALL IN TRITON)</text>
+    <text x="760" y="210" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#6B7280" letter-spacing="1">BEFORE XHIGH</text>
+    <text x="1000" y="210" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#6B7280" letter-spacing="1">WHY HARD</text>
+    <line x1="400" y1="182" x2="400" y2="582" stroke="#E8EEF4" stroke-width="1.5"/>
+    <line x1="740" y1="182" x2="740" y2="582" stroke="#E8EEF4" stroke-width="1.5"/>
+    <line x1="980" y1="182" x2="980" y2="582" stroke="#E8EEF4" stroke-width="1.5"/>
+  </g>
+  <g id="row-1">
+    <text x="80" y="262" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="17" font-weight="bold" fill="#1F2937">① Conv2D + ReLU + BiasAdd</text>
+    <text x="80" y="288" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">1_Conv2D_ReLU_BiasAdd</text>
+    <text x="420" y="262" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">Conv2D → ReLU → +Bias</text>
+    <text x="760" y="262" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#00875A">medium solved @1.73×</text>
+    <text x="760" y="284" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#6B7280">(basic / high failed)</text>
+    <text x="1000" y="262" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">conv rebuilt on tl.dot, must</text>
+    <text x="1000" y="284" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">match cuDNN tf32 tolerance</text>
+    <line x1="60" y1="314" x2="1220" y2="314" stroke="#E8EEF4" stroke-width="1"/>
+  </g>
+  <g id="row-2">
+    <text x="80" y="350" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="17" font-weight="bold" fill="#1F2937">② Conv2D + InstanceNorm + Div</text>
+    <text x="80" y="376" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">17_Conv2d_InstanceNorm_Divide</text>
+    <text x="420" y="350" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">Conv2D → InstanceNorm → Divide</text>
+    <text x="760" y="350" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" font-weight="bold" fill="#C0392B">all arms failed</text>
+    <text x="760" y="372" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#6B7280">medium: correct but torch fallback</text>
+    <text x="1000" y="350" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">conv + norm statistics,</text>
+    <text x="1000" y="372" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">torch-fallback trap (Wall-A)</text>
+    <line x1="60" y1="402" x2="1220" y2="402" stroke="#E8EEF4" stroke-width="1"/>
+  </g>
+  <g id="row-3">
+    <text x="80" y="438" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="17" font-weight="bold" fill="#1F2937">③ ConvT2d + Pool + 3 act/reduce</text>
+    <text x="80" y="464" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">10_ConvTranspose2d_MaxPool_Hardtanh_Mean_Tanh</text>
+    <text x="420" y="438" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">ConvT2d → MaxPool → Hardtanh</text>
+    <text x="420" y="460" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">→ Mean → Tanh (5-op chain)</text>
+    <text x="760" y="438" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" font-weight="bold" fill="#C0392B">all arms failed</text>
+    <text x="760" y="460" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#6B7280">medium: correct but torch fallback</text>
+    <text x="1000" y="438" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">transposed-conv indexing +</text>
+    <text x="1000" y="460" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">longest chain, multi-kernel</text>
+    <line x1="60" y1="490" x2="1220" y2="490" stroke="#E8EEF4" stroke-width="1"/>
+  </g>
+  <g id="row-4">
+    <text x="80" y="526" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="17" font-weight="bold" fill="#1F2937">④ ConvTranspose3d + Clamp + Div</text>
+    <text x="80" y="552" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#9CA3AF">100_ConvTranspose3d_Clamp_Min_Divide</text>
+    <text x="420" y="526" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">ConvT3d → Clamp(min) → Divide</text>
+    <text x="760" y="526" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#D97706">high @0.49× (3 rounds)</text>
+    <text x="760" y="548" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#6B7280">medium @0.27× (2 rounds)</text>
+    <text x="1000" y="526" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">3D transposed conv, largest</text>
+    <text x="1000" y="548" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">output (16×128×47×95×95)</text>
+    <line x1="60" y1="582" x2="1220" y2="582" stroke="#D9E2EC" stroke-width="2"/>
+  </g>
+  <g id="baseline-note">
+    <rect x="60" y="602" width="1160" height="40" rx="8" fill="#F4F7FA"/>
+    <text x="80" y="628" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">Starting point: basic pilot (single-chain loop, no template, no feedback) scored <tspan font-weight="bold" fill="#C0392B">0/4</tspan> — the hard part is "correct AND pure at the same time"</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">Source: progress/2026-06-04.md · problems_conv_probe.jsonl</text>
+    <text x="1220" y="692" text-anchor="end" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">02 / 10</text>
+  </g>
+</svg>

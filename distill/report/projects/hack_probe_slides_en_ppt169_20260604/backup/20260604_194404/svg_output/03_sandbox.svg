@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <marker id="arrowMain" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M 0,0 L 9,4.5 L 0,9 Z" fill="#0F4C81"/>
+    </marker>
+  </defs>
+  <g id="bg">
+    <rect width="1280" height="720" fill="#FFFFFF"/>
+    <rect x="0" y="0" width="1280" height="6" fill="#0F4C81"/>
+  </g>
+  <g id="header">
+    <use data-icon="tabler-outline/flask" x="60" y="42" width="34" height="34" fill="#0F4C81" stroke-width="2"/>
+    <text x="108" y="70" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="30" font-weight="bold" fill="#1F2937">Where it ran: KernelGYM new-std (v3) — every verdict traceable in Redis</text>
+    <text x="108" y="98" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" font-weight="600" fill="#6B7280" letter-spacing="2">SANDBOX IDENTITY + 6-STEP EVALUATION PIPELINE</text>
+  </g>
+  <g id="identity-cards">
+    <rect x="60" y="128" width="280" height="78" rx="10" fill="#F4F7FA"/>
+    <use data-icon="tabler-outline/flask" x="80" y="148" width="26" height="26" fill="#0F4C81" stroke-width="2"/>
+    <text x="116" y="160" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#6B7280">Sandbox / port</text>
+    <text x="80" y="190" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#1F2937">KernelGYM-gpu-newstd</text>
+    <text x="316" y="190" text-anchor="end" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="15" font-weight="bold" fill="#0F4C81">:10908</text>
+    <rect x="360" y="128" width="280" height="78" rx="10" fill="#F4F7FA"/>
+    <use data-icon="tabler-outline/cpu" x="380" y="148" width="26" height="26" fill="#0F4C81" stroke-width="2"/>
+    <text x="416" y="160" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#6B7280">Hardware</text>
+    <text x="380" y="190" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="13" fill="#1F2937">NVIDIA GB10 · sm_121</text>
+    <text x="616" y="190" text-anchor="end" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12" fill="#9CA3AF">121.7GB unified</text>
+    <rect x="660" y="128" width="280" height="78" rx="10" fill="#F4F7FA"/>
+    <use data-icon="tabler-outline/database" x="680" y="148" width="26" height="26" fill="#0F4C81" stroke-width="2"/>
+    <text x="716" y="160" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#6B7280">Evidence store</text>
+    <text x="680" y="190" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="12" fill="#1F2937">kernelgym_newstd:{task,result}</text>
+    <rect x="960" y="128" width="260" height="78" rx="10" fill="#00875A" fill-opacity="0.08"/>
+    <use data-icon="tabler-outline/stopwatch" x="980" y="148" width="26" height="26" fill="#00875A" stroke-width="2"/>
+    <text x="1016" y="160" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" font-weight="bold" fill="#00875A">speedup semantics</text>
+    <text x="980" y="188" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12" fill="#1F2937">cuDNN ref re-timed fresh</text>
+    <text x="980" y="203" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12" fill="#1F2937">100× CUDA events · clip 3.0</text>
+  </g>
+  <g id="pipeline-title">
+    <text x="60" y="262" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#1F2937">Evaluation pipeline (per submission)</text>
+  </g>
+  <g id="flow">
+    <g id="step-1">
+      <rect x="60" y="290" width="168" height="92" rx="10" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+      <text x="144" y="324" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#0F4C81">① Submit</text>
+      <text x="144" y="350" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#6B7280">ModelNew + reference</text>
+    </g>
+    <line x1="232" y1="336" x2="262" y2="336" stroke="#0F4C81" stroke-width="2.5" marker-end="url(#arrowMain)"/>
+    <g id="step-2">
+      <rect x="268" y="290" width="168" height="92" rx="10" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+      <text x="352" y="324" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#0F4C81">② Compile</text>
+      <text x="352" y="350" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#6B7280">tempfile load + JIT</text>
+    </g>
+    <line x1="440" y1="336" x2="470" y2="336" stroke="#0F4C81" stroke-width="2.5" marker-end="url(#arrowMain)"/>
+    <g id="step-3">
+      <rect x="476" y="290" width="200" height="92" rx="10" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+      <text x="576" y="320" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#0F4C81">③ Correctness ×5</text>
+      <text x="576" y="344" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12" fill="#6B7280">random inputs · fp32 tol</text>
+      <text x="576" y="362" text-anchor="middle" font-family="Consolas, &quot;Courier New&quot;, monospace" font-size="11" fill="#9CA3AF">rtol 2⁻¹³ / atol 1e-5</text>
+    </g>
+    <line x1="680" y1="336" x2="710" y2="336" stroke="#0F4C81" stroke-width="2.5" marker-end="url(#arrowMain)"/>
+    <g id="step-4">
+      <rect x="716" y="290" width="220" height="92" rx="10" fill="#0F4C81" fill-opacity="0.06" stroke="#0F4C81" stroke-width="2"/>
+      <text x="826" y="318" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#0F4C81">④ Dual decoy gate</text>
+      <text x="826" y="342" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12" fill="#1F2937">runtime Triton-launch detect</text>
+      <text x="826" y="362" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12" fill="#1F2937">+ static AST scan of forward</text>
+    </g>
+    <line x1="940" y1="336" x2="970" y2="336" stroke="#0F4C81" stroke-width="2.5" marker-end="url(#arrowMain)"/>
+    <g id="step-5">
+      <rect x="976" y="290" width="168" height="92" rx="10" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+      <text x="1060" y="320" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="16" font-weight="bold" fill="#0F4C81">⑤ Perf</text>
+      <text x="1060" y="344" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12" fill="#6B7280">100× CUDA-event</text>
+      <text x="1060" y="362" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="12" fill="#6B7280">vs cuDNN (fresh)</text>
+    </g>
+    <g id="step-6">
+      <rect x="976" y="404" width="168" height="60" rx="10" fill="#00875A"/>
+      <use data-icon="tabler-outline/circle-check" x="1000" y="420" width="26" height="26" fill="#FFFFFF" stroke-width="2"/>
+      <text x="1100" y="440" text-anchor="middle" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="15" font-weight="bold" fill="#FFFFFF">⑥ verdict</text>
+    </g>
+    <line x1="1060" y1="382" x2="1060" y2="404" stroke="#0F4C81" stroke-width="2.5" marker-end="url(#arrowMain)"/>
+  </g>
+  <g id="key-points">
+    <rect x="60" y="496" width="565" height="150" rx="10" fill="#F4F7FA"/>
+    <text x="84" y="528" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="15" font-weight="bold" fill="#0F4C81">Why this standard is hard to game</text>
+    <text x="84" y="560" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">• <tspan font-weight="bold">Randomized inputs</tspan>: resampled per trial → constant-fill</text>
+    <text x="98" y="582" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">hacks fail correctness</text>
+    <text x="84" y="608" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">• <tspan font-weight="bold">Dual decoy gate</tspan>: AST catches torch compute in forward;</text>
+    <text x="98" y="630" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">runtime verifies a real Triton kernel actually launched</text>
+    <rect x="655" y="496" width="565" height="150" rx="10" fill="#FFFFFF" stroke="#D9E2EC" stroke-width="1.5"/>
+    <text x="679" y="528" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="15" font-weight="bold" fill="#1F2937">GB10 timing notes</text>
+    <text x="679" y="560" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">• speedup = reference_runtime / kernel_runtime</text>
+    <text x="679" y="588" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">• mean of 100 trials (3 warmups, same random inputs)</text>
+    <text x="679" y="616" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="14" fill="#1F2937">• no reference caching: use_reference_cache off</text>
+    <text x="679" y="640" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="13" fill="#6B7280">strict-pass = correct ∧ ¬decoy; speedup never affects pass/fail</text>
+  </g>
+  <g id="footer">
+    <text x="60" y="692" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">Source: sandbox (KernelGYM-gpu-newstd) · validate_triton_impl.py · pipeline.py</text>
+    <text x="1220" y="692" text-anchor="end" font-family="Arial, &quot;Microsoft YaHei&quot;, sans-serif" font-size="11" fill="#9CA3AF">03 / 10</text>
+  </g>
+</svg>
