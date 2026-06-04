@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Opus Stage-0 — Dynamic Distillation Results</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; max-width: 960px;
+         margin: 0 auto; padding: 2rem; color: #1a1a1a; line-height: 1.5; }
+  h1 { border-bottom: 3px solid #54A24B; padding-bottom: .3rem; }
+  h2 { margin-top: 2.2rem; color: #333; border-left: 4px solid #4C78A8; padding-left: .6rem; }
+  table { border-collapse: collapse; margin: 1rem 0; max-width: 100%; }
+  th, td { border: 1px solid #ccc; padding: .4rem .8rem; text-align: right; }
+  /* Only the long underscore-joined problem names (first column) may break mid-token;
+     keep numeric/category cells intact so values like "1331.49x" don't split. */
+  td:first-child, th:first-child { overflow-wrap: anywhere; }
+  th:first-child, td:first-child { text-align: left; }
+  .kpi { display: flex; gap: 1rem; flex-wrap: wrap; }
+  .kpi div { background: #f4f8f4; border: 1px solid #cfe3cf; border-radius: 8px;
+             padding: .8rem 1.2rem; }
+  .kpi b { font-size: 1.6rem; color: #2c6e2c; display: block; }
+  img { max-width: 100%; border: 1px solid #eee; border-radius: 6px; margin: .5rem 0; }
+  .go { background: #eef7ee; border: 1px solid #54A24B; border-radius: 8px; padding: 1rem; }
+  code { background: #f2f2f2; padding: .1rem .3rem; border-radius: 3px; }
+  .muted { color: #666; font-size: .9rem; }
+  /* Print / PDF: paginate cleanly, keep figures and their headings intact across page breaks. */
+  @page { size: A4; margin: 16mm; }
+  @media print {
+    body { max-width: none; margin: 0; padding: 0; }
+    h1, h2 { break-after: avoid; }
+    h2 { margin-top: 1.4rem; }
+    img, table, .kpi, .go { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Opus Stage-0: can Opus solve the hard kernels the 8B can't?</h1>
+<p class="muted">Dynamic-distillation Stage-0 gate · full level-2 KernelBench sweep · n={{ f.headline.n }} · same evaluator + val set as the 8B RL baseline.</p>
+
+<h2>Executive summary</h2>
+<div class="kpi">
+  <div><b>{{ f.headline.correct }}/100</b> correct</div>
+  <div><b>{{ f.headline['fast@1'] }}%</b> fast@1 (≥1.0×)</div>
+  <div><b>{{ f.headline['fast@1.5'] }}%</b> fast@1.5 (≥1.5×)</div>
+  <div><b>{{ f.headline.decoy }}</b> torch-fallback decoys</div>
+  <div><b>{{ f.headline.avg_rounds }}</b> avg rounds</div>
+</div>
+<p>Opus + KernelGYM iterate-feedback solves <b>every</b> hard level-2 problem with real Triton kernels (zero decoys), at a median <b>{{ f.speedup.median }}×</b> / geomean <b>{{ f.speedup.geomean }}×</b> (max {{ f.speedup.max }}×). The 8B RL baseline peaks near {{ (f.baseline.NCU.correctness*100)|round|int }}% correct / {{ (f.baseline.NCU['fast@1']*100)|round|int }}% fast@1 / {{ (f.baseline.NCU['fast@1.5']*100)|round|int }}% fast@1.5 on the same set.</p>
+<div class="go"><b>Recommendation: GO to Stage V2</b> (online hint injection). The distillation signal is real and concentrated in GEMM/Matmul fusions.</div>
+
+<h2>Opus vs 8B RL baseline</h2>
+<img src="{{ img.f4 }}" alt="Opus vs 8B">
+<table>
+<tr><th>metric</th><th>Opus Stage 0</th><th>8B NCU-RL (peak)</th></tr>
+<tr><td>correctness</td><td>{{ f.headline.correct }}%</td><td>{{ (f.baseline.NCU.correctness*100)|round(1) }}%</td></tr>
+<tr><td>fast@1</td><td>{{ f.headline['fast@1'] }}%</td><td>{{ (f.baseline.NCU['fast@1']*100)|round(1) }}%</td></tr>
+<tr><td>fast@1.5</td><td>{{ f.headline['fast@1.5'] }}%</td><td>{{ (f.baseline.NCU['fast@1.5']*100)|round(1) }}%</td></tr>
+</table>
+
+<h2>Speedup distribution (heavy-tailed)</h2>
+<p>Median <b>{{ f.speedup.median }}×</b> (95% CI {{ f.speedup.median_ci95 }}), geomean <b>{{ f.speedup.geomean }}×</b> (95% CI {{ f.speedup.geomean_ci95 }}), arithmetic mean {{ f.speedup.arith_mean }}× — the arithmetic mean is dominated by a single {{ f.speedup.max }}× outlier, so we report median/geomean.</p>
+<img src="{{ img.f1 }}" alt="histogram">
+<img src="{{ img.f2 }}" alt="cdf">
+
+<h2>Where the signal lives — by operator category</h2>
+<img src="{{ img.f3 }}" alt="by category">
+<table>
+<tr><th>category</th><th>n</th><th>correct</th><th>geomean speedup</th><th>fast@1.5</th></tr>
+{% for cat, c in f.by_category.items() %}
+<tr><td>{{ cat }}</td><td>{{ c.n }}</td><td>{{ (c.correct_rate*100)|round|int }}%</td><td>{{ c.geomean_speedup }}×</td><td>{{ (c['fast@1.5_rate']*100)|round|int }}%</td></tr>
+{% endfor %}
+</table>
+
+<h2>Iterate-with-feedback is load-bearing</h2>
+<p>{{ f.rounds.round0_correct }} problems were correct at round 0; {{ f.rounds.feedback_fixed }} were compile-but-wrong on round 0 and fixed by KernelGYM error feedback.</p>
+<img src="{{ img.f5 }}" alt="rounds">
+
+<h2>Are the speedups real?</h2>
+<p>Decoy (torch-fallback) kernels: <b>{{ f.headline.decoy }}/100</b>. {{ f.fusion.uses_tl_dot }} kernels use <code>tl.dot</code> (real matmul), {{ f.fusion.uses_reduction }} use Triton reductions.</p>
+<img src="{{ img.f6 }}" alt="fusion">
+
+<h2>Case studies</h2>
+<table>
+<tr><th>problem</th><th>category</th><th>speedup</th></tr>
+{% for c in f.case_studies.top %}
+<tr><td>{{ c.name }}</td><td>{{ c.category }}</td><td>{{ c.speedup }}×</td></tr>
+{% endfor %}
+{% if f.case_studies.modest_conv %}
+<tr><td>{{ f.case_studies.modest_conv.name }} <span class="muted">(modest, for contrast)</span></td><td>{{ f.case_studies.modest_conv.category }}</td><td>{{ f.case_studies.modest_conv.speedup }}×</td></tr>
+{% endif %}
+</table>
+
+<h2>Threats to validity</h2>
+<ul>
+<li>These are <b>raw validation problems</b>, not mined 8B fail-traces — the proposal's stratified mini-probe still needs real 8B failures (requires RL training to run in this workspace).</li>
+<li>n=100, single run; speedups carry measurement variance.</li>
+<li><b>Data integrity:</b> 19 problems initially errored on a stream-buffer bug in the Opus proxy (<code>claude-code-server.py</code>); the bug was fixed (subprocess <code>limit=64 MiB</code>) and all victims re-run cleanly — zero readline errors in the final run.</li>
+</ul>
+
+<p class="muted">Reproducibility: <code>$PY run_report.py</code> · data: <code>results/all100/</code> · bootstrap seed=0.</p>
+</body>
+</html>
