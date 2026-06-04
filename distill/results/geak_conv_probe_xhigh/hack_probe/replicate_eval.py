@@ -3,7 +3,7 @@
 independent verdicts (fresh randomized inputs, fresh reference timing, full
 AST + runtime triton-detection gates). Replication tag: hackprobe."""
 import json, subprocess, sys
-sys.path.insert(0, '/home/yubaifeng/e84381970/experiments/dynamic_distill_stage0/geak')
+import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'geak'))
 import eval_client
 
 RC = '/home/yubaifeng/e84381970/envs/drkernel310/bin/redis-cli'

@@ -29,7 +29,7 @@ import torch
 from torch.utils._python_dispatch import TorchDispatchMode
 
 RC = '/home/yubaifeng/e84381970/envs/drkernel310/bin/redis-cli'
-ROOT = '/home/yubaifeng/e84381970/experiments/dynamic_distill_stage0/results/geak_conv_probe_xhigh/hack_probe'
+ROOT = os.path.dirname(os.path.abspath(__file__))
 
 BEST = {
     '1_Conv2D_ReLU_BiasAdd': '1_Conv2D_ReLU_BiasAdd_o2_17e41289',
