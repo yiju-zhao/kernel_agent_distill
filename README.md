@@ -41,6 +41,7 @@ Monitor: `python3.10 distill/geak/show.py` · Eval verdicts also persist in Redi
 
 ## Honest-numbers note
 
-`distill/report/` is gitignored: it predates the strict-standard correction (old "100/100" claims
-were retracted — see `distill/progress/2026-06-03.md` §9–§11). Regenerate before publishing.
-See `MIGRATION.md` for pre-2026-06-04 path translation.
+`distill/report/` is tracked, but its main `report.html`/`report.pdf`/`slides.*` predate the
+strict-standard correction (old "100/100" claims were retracted — see
+`distill/progress/2026-06-03.md` §9–§11); only the `projects/hack_probe_slides_*` deck is current.
+Regenerate the main report before publishing. See `MIGRATION.md` for pre-2026-06-04 path translation.
