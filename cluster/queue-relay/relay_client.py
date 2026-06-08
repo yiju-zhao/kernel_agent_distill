@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Tiny client for the cross-site HTTPS queue relay (stdlib only).
+
+Works on both ends:
+  - GB10 (generator): no proxy, RELAY_URL can be https://47.76.103.20
+  - China server (verifier): MUST go through the corporate proxy and use a
+    HOSTNAME (bare IP is blocked by the gateway), e.g. https://47.76.103.20.nip.io
+    with https_proxy set (source npu_login_env.sh first).
+
+Library:
+    from relay_client import Relay
+    r = Relay(os.environ["RELAY_URL"], os.environ["RELAY_TOKEN"],
+              proxy=os.environ.get("https_proxy"))
+    r.enqueue("code_queue", {"task_id": 1, "code": "..."})
+    item = r.dequeue("code_queue")          # -> dict or None
+
+CLI:
+    RELAY_TOKEN=... python relay_client.py health
+    RELAY_TOKEN=... python relay_client.py stats
+    RELAY_TOKEN=... python relay_client.py enqueue code_queue '{"task_id":1}'
+    RELAY_TOKEN=... python relay_client.py dequeue code_queue
+"""
+import os, sys, json, ssl, urllib.request
+
+
+class Relay:
+    def __init__(self, url, token, proxy=None, verify=False, timeout=30):
+        self.url = url.rstrip("/")
+        self.token = token
+        self.timeout = timeout
+        handlers = []
+        if proxy:
+            handlers.append(urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+        ctx = ssl.create_default_context()
+        if not verify:  # gateway MITM re-signs anyway; app-level token is the real auth
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+        handlers.append(urllib.request.HTTPSHandler(context=ctx))
+        self._op = urllib.request.build_opener(*handlers)
+
+    def _req(self, method, path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.url + path, data=data, method=method)
+        req.add_header("Authorization", "Bearer " + self.token)
+        if data is not None:
+            req.add_header("Content-Type", "application/json")
+        with self._op.open(req, timeout=self.timeout) as r:
+            return json.loads(r.read() or b"{}")
+
+    def health(self):            return self._req("GET", "/health")
+    def stats(self):             return self._req("GET", "/stats")
+    def enqueue(self, q, item):  return self._req("POST", "/enqueue", {"queue": q, "item": item})
+    def dequeue(self, q):        return self._req("POST", "/dequeue", {"queue": q}).get("item")
+
+
+def _cli():
+    url = os.environ.get("RELAY_URL", "https://47.76.103.20.nip.io")
+    token = os.environ.get("RELAY_TOKEN", "")
+    proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
+    r = Relay(url, token, proxy=proxy)
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "health"
+    if cmd == "health":
+        print(json.dumps(r.health()))
+    elif cmd == "stats":
+        print(json.dumps(r.stats()))
+    elif cmd == "enqueue":
+        print(json.dumps(r.enqueue(sys.argv[2], json.loads(sys.argv[3]))))
+    elif cmd == "dequeue":
+        print(json.dumps(r.dequeue(sys.argv[2])))
+    else:
+        print("usage: relay_client.py {health|stats|enqueue Q JSON|dequeue Q}", file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    _cli()
