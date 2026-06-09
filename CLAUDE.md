@@ -15,7 +15,8 @@ Restructured 2026-06-04 into the self-contained repo drkernel-lab/ — see MIGRA
 
 | Path | What it is |
 |---|---|
-| `sandbox/` | Vendored KernelGYM **new-standard** eval server (:10908). `bash sandbox/start_gpu_newstd.sh` |
+| `sandbox/` | **GPU** KernelGYM new-standard eval server (:10908), CUDA/Triton on GB10 — `bash sandbox/start_gpu_newstd.sh`. Files sit flat here (has a `drkernel/` submodule). |
+| `sandbox/npu-kernelgym/` | **NPU** (Ascend/CANN) KernelGYM — sibling eval server for the China verifier (added 2026-06-08, moved from `~/NPU-kernelGym`). Separate `kernelgym/` package + `cann_atb_env.sh`. Verdict contract for the cross-site loop: see `docs/distributed-inference-verification.md`. |
 | `distill/` | Experiment harness, problem sets, **results/ (the evidence)**, progress/ logs |
 | `serving/` | `claude-code-server.py` (OpenAI-compatible Opus proxy, :8001) + `qwen/` vLLM serving |
 | `rl-baseline/` | 8B RL launchers, `python_compat/`, legacy-sandbox pin+patches+bootstrap |
