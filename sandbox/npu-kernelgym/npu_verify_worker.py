@@ -20,9 +20,37 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from npu_verify.mapper import map_evaluation_result
 
-SANDBOX_URL = os.environ.get("NPU_SANDBOX_URL", "http://localhost:10907")
 NUM_CORRECT = int(os.environ.get("NPU_NUM_CORRECT", "5"))
 NUM_PERF = int(os.environ.get("NPU_NUM_PERF", "100"))
+
+
+def _read_env_api_port(env_path):
+    """Read API_PORT from a KernelGYM .env file; return int or None."""
+    try:
+        with open(env_path) as fh:
+            for line in fh:
+                s = line.strip()
+                if s.startswith("API_PORT="):
+                    return int(s.split("=", 1)[1].strip())
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def resolve_sandbox_url(env_path=None):
+    """Resolve the sandbox base URL. Priority: NPU_SANDBOX_URL (explicit override) ->
+    API_PORT from the sandbox .env beside this file -> http://localhost:10907. Lets a
+    change to .env API_PORT flow through to the worker automatically."""
+    explicit = os.environ.get("NPU_SANDBOX_URL")
+    if explicit:
+        return explicit
+    if env_path is None:
+        env_path = os.path.join(HERE, ".env")
+    port = _read_env_api_port(env_path)
+    return f"http://localhost:{port}" if port else "http://localhost:10907"
+
+
+SANDBOX_URL = resolve_sandbox_url()
 
 
 def eval_on_sandbox(task, timeout=1800):
