@@ -37,8 +37,20 @@ def ask_fn(messages):
     return ask_opus(messages, inactivity_timeout=600, hard_cap=3600, retries=0)
 
 
-def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
-    return evaluate(ref, code, task_id, entry_point, reference_backend)
+def make_eval_fn():
+    """Pick the eval backend: default = local GPU sandbox (:10908);
+    EVAL_BACKEND=npu_remote = remote NPU sandbox via the queue relay."""
+    if os.environ.get("EVAL_BACKEND") == "npu_remote":
+        from geak.remote_eval_client import RemoteEvalClient
+        client = RemoteEvalClient()
+
+        def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+            return client.evaluate(ref, code, task_id, entry_point, reference_backend)
+        return eval_fn
+
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return evaluate(ref, code, task_id, entry_point, reference_backend)
+    return eval_fn
 
 
 def main():
@@ -57,6 +69,7 @@ def main():
     print(f"[geak_set] {len(probs)} problems (limit={a.limit}), {len(done)} already done, "
           f"n_correct={a.n_correct} m_optimize={a.m_optimize}", flush=True)
 
+    eval_fn = make_eval_fn()
     for p in probs:
         name = p["name"]
         if name in done:
