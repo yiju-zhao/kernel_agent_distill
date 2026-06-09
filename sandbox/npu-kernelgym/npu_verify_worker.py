@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""China-side NPU verification worker.
+
+Pull kernel tasks from the relay's code_queue, evaluate on the LOCAL NPU KernelGYM
+sandbox (:10907), map the verdict into the GEAK shape, push to result_queue.
+
+Run on the China server, after the sandbox is up on :10907:
+    source "$HOME/w84449419/npu_login_env.sh"      # https_proxy
+    source "$HOME/eason/.relay_env"                 # RELAY_URL (nip.io) + RELAY_TOKEN
+    PYTHONPATH="$HOME/eason" /home/anaconda3/bin/python3 npu_verify_worker.py
+"""
+import json
+import os
+import sys
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from npu_verify.mapper import map_evaluation_result
+
+SANDBOX_URL = os.environ.get("NPU_SANDBOX_URL", "http://localhost:10907")
+NUM_CORRECT = int(os.environ.get("NPU_NUM_CORRECT", "5"))
+NUM_PERF = int(os.environ.get("NPU_NUM_PERF", "100"))
+
+
+def eval_on_sandbox(task, timeout=1800):
+    body = json.dumps({
+        "task_id": task["task_id"],
+        "reference_code": task["reference_code"],
+        "kernel_code": task["kernel_code"],
+        "entry_point": task.get("entry_point", "Model"),
+        "backend": task.get("backend", "triton"),
+        "num_correct_trials": NUM_CORRECT,
+        "num_perf_trials": NUM_PERF,
+    }).encode()
+    req = urllib.request.Request(f"{SANDBOX_URL}/evaluate", data=body,
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        resp = json.loads(r.read())
+    # /evaluate returns the EvaluationResult synchronously (see README example2). If a
+    # deployment returns a {task_id,status:"pending"} handle instead, poll /results here.
+    return resp
+
+
+def process_one(relay, task, eval_on_sandbox=eval_on_sandbox):
+    tid = task.get("task_id", "?")
+    try:
+        ev = eval_on_sandbox(task)
+        verdict = map_evaluation_result(ev)
+    except Exception as e:
+        verdict = {"correct": False, "ast_compliant": None, "speedup": None,
+                   "compiled": False, "decoy_kernel": None,
+                   "error_message": f"sandbox error: {e}", "diff": None,
+                   "ast_violations": None, "raw": None}
+    relay.enqueue("result_queue", {**verdict, "task_id": tid})
+    print(f"[npu-worker] {tid} compiled={verdict.get('compiled')} "
+          f"correct={verdict.get('correct')} speedup={verdict.get('speedup')}", flush=True)
+    return verdict
+
+
+def main():
+    from relay_client import Relay  # PYTHONPATH=$HOME/eason
+    relay = Relay(os.environ["RELAY_URL"], os.environ["RELAY_TOKEN"],
+                  proxy=os.environ.get("https_proxy"))
+    print(f"[npu-worker] up; sandbox={SANDBOX_URL}; polling code_queue", flush=True)
+    while True:
+        task = relay.dequeue("code_queue")
+        if task is None:
+            time.sleep(2)
+            continue
+        process_one(relay, task)
+
+
+if __name__ == "__main__":
+    main()
