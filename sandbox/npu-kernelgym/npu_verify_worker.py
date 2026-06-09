@@ -94,11 +94,22 @@ def main():
                   proxy=os.environ.get("https_proxy"))
     print(f"[npu-worker] up; sandbox={SANDBOX_URL}; polling code_queue", flush=True)
     while True:
-        task = relay.dequeue("code_queue")
+        try:
+            task = relay.dequeue("code_queue")
+        except Exception as e:
+            # relay/proxy blip (504, timeout, reset) — don't die, just retry
+            print(f"[npu-worker] relay error, retry in 5s: {e}", flush=True)
+            time.sleep(5)
+            continue
         if task is None:
             time.sleep(2)
             continue
-        process_one(relay, task)
+        try:
+            process_one(relay, task)
+        except Exception as e:
+            # result enqueue failed (relay down mid-task); GB10 will time out and move on
+            print(f"[npu-worker] could not return result for {task.get('task_id')}: {e}", flush=True)
+            time.sleep(5)
 
 
 if __name__ == "__main__":
