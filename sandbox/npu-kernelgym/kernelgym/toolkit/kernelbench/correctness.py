@@ -415,6 +415,7 @@ def run_and_check_correctness(
                             metadata.setdefault("max_difference", []).append(f"{max_diff:.6f}")
                             metadata.setdefault("avg_difference", []).append(f"{avg_diff:.6f}")
                             metadata["correctness_issue"] = "Output mismatch"
+                            metadata["correctness_detail"] = str(e)[:2000]  # surface allclose diagnostic
                             return KernelExecResult(
                                 compiled=True, correctness=False, metadata=metadata
                             )
@@ -530,11 +531,12 @@ def run_and_check_correctness_fornpukernel(
                             limit = get_limit(data_type)
                             compare(fw_out, impl_out, limit, data_type)
                         except AssertionError as e:
-                            max_diff = torch.max(torch.abs(output - output_new)).item()
-                            avg_diff = torch.mean(torch.abs(output - output_new)).item()
+                            max_diff = torch.max(torch.abs(fw_out - impl_out)).item()
+                            avg_diff = torch.mean(torch.abs(fw_out - impl_out)).item()
                             metadata.setdefault("max_difference", []).append(f"{max_diff:.6f}")
                             metadata.setdefault("avg_difference", []).append(f"{avg_diff:.6f}")
                             metadata["correctness_issue"] = "Output mismatch"
+                            metadata["correctness_detail"] = str(e)[:2000]  # surface allclose diagnostic
                             return KernelExecResult(
                                 compiled=True, correctness=False, metadata=metadata
                             )
