@@ -53,6 +53,14 @@ def resolve_sandbox_url(env_path=None):
 SANDBOX_URL = resolve_sandbox_url()
 
 
+def relay_proxy_from_env():
+    return os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
+
+
+def _redact_proxy(proxy):
+    return "<set>" if proxy else "<none>"
+
+
 def eval_on_sandbox(task, timeout=1800):
     body = json.dumps({
         "task_id": task["task_id"],
@@ -90,9 +98,11 @@ def process_one(relay, task, eval_on_sandbox=eval_on_sandbox):
 
 def main():
     from relay_client import Relay  # PYTHONPATH=$HOME/eason
+    proxy = relay_proxy_from_env()
     relay = Relay(os.environ["RELAY_URL"], os.environ["RELAY_TOKEN"],
-                  proxy=os.environ.get("https_proxy"))
-    print(f"[npu-worker] up; sandbox={SANDBOX_URL}; polling code_queue", flush=True)
+                  proxy=proxy)
+    print(f"[npu-worker] up; sandbox={SANDBOX_URL}; relay={os.environ['RELAY_URL']} "
+          f"proxy={_redact_proxy(proxy)}; polling code_queue", flush=True)
     while True:
         try:
             task = relay.dequeue("code_queue")
