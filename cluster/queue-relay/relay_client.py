@@ -12,13 +12,13 @@ Library:
     r = Relay(os.environ["RELAY_URL"], os.environ["RELAY_TOKEN"],
               proxy=os.environ.get("https_proxy"))
     r.enqueue("code_queue", {"task_id": 1, "code": "..."})
-    item = r.dequeue("code_queue")          # -> dict or None
+    item = r.dequeue("code_queue", wait=25) # -> dict or None
 
 CLI:
     RELAY_TOKEN=... python relay_client.py health
     RELAY_TOKEN=... python relay_client.py stats
     RELAY_TOKEN=... python relay_client.py enqueue code_queue '{"task_id":1}'
-    RELAY_TOKEN=... python relay_client.py dequeue code_queue
+    RELAY_TOKEN=... python relay_client.py dequeue code_queue [wait_seconds]
 """
 import os, sys, json, ssl, urllib.request
 
@@ -50,7 +50,17 @@ class Relay:
     def health(self):            return self._req("GET", "/health")
     def stats(self):             return self._req("GET", "/stats")
     def enqueue(self, q, item):  return self._req("POST", "/enqueue", {"queue": q, "item": item})
-    def dequeue(self, q):        return self._req("POST", "/dequeue", {"queue": q}).get("item")
+    def dequeue(self, q, wait=0):
+        body = {"queue": q}
+        if wait:
+            body["wait"] = wait
+        old_timeout = self.timeout
+        if wait and self.timeout <= wait:
+            self.timeout = wait + 10
+        try:
+            return self._req("POST", "/dequeue", body).get("item")
+        finally:
+            self.timeout = old_timeout
 
 
 def _cli():
@@ -66,9 +76,10 @@ def _cli():
     elif cmd == "enqueue":
         print(json.dumps(r.enqueue(sys.argv[2], json.loads(sys.argv[3]))))
     elif cmd == "dequeue":
-        print(json.dumps(r.dequeue(sys.argv[2])))
+        wait = float(sys.argv[3]) if len(sys.argv) > 3 else 0
+        print(json.dumps(r.dequeue(sys.argv[2], wait=wait)))
     else:
-        print("usage: relay_client.py {health|stats|enqueue Q JSON|dequeue Q}", file=sys.stderr)
+        print("usage: relay_client.py {health|stats|enqueue Q JSON|dequeue Q [WAIT]}", file=sys.stderr)
         sys.exit(2)
 
 

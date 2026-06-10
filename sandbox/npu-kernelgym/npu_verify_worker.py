@@ -22,6 +22,7 @@ from npu_verify.mapper import map_evaluation_result
 
 NUM_CORRECT = int(os.environ.get("NPU_NUM_CORRECT", "5"))
 NUM_PERF = int(os.environ.get("NPU_NUM_PERF", "100"))
+RELAY_DEQUEUE_WAIT = float(os.environ.get("RELAY_DEQUEUE_WAIT", "25"))
 
 
 def _read_env_api_port(env_path):
@@ -102,17 +103,17 @@ def main():
     relay = Relay(os.environ["RELAY_URL"], os.environ["RELAY_TOKEN"],
                   proxy=proxy)
     print(f"[npu-worker] up; sandbox={SANDBOX_URL}; relay={os.environ['RELAY_URL']} "
-          f"proxy={_redact_proxy(proxy)}; polling code_queue", flush=True)
+          f"proxy={_redact_proxy(proxy)}; long-polling code_queue "
+          f"wait={RELAY_DEQUEUE_WAIT:g}s", flush=True)
     while True:
         try:
-            task = relay.dequeue("code_queue")
+            task = relay.dequeue("code_queue", wait=RELAY_DEQUEUE_WAIT)
         except Exception as e:
             # relay/proxy blip (504, timeout, reset) — don't die, just retry
             print(f"[npu-worker] relay error, retry in 5s: {e}", flush=True)
             time.sleep(5)
             continue
         if task is None:
-            time.sleep(2)
             continue
         try:
             process_one(relay, task)

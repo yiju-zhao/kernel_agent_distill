@@ -10,7 +10,7 @@ Endpoints (JSON):
   GET  /health                      -> {"ok": true}                (no auth)
   GET  /stats                       -> {"code_queue": n, ...}      (auth)
   POST /enqueue {"queue","item"}    -> {"ok": true, "id": <int>}   (auth)
-  POST /dequeue {"queue"}           -> {"item": <obj|null>}        (auth)
+  POST /dequeue {"queue","wait"?}   -> {"item": <obj|null>}        (auth)
 
 Auth: header  Authorization: Bearer <TOKEN>   (TOKEN from token.txt beside this file)
 Only queues in ALLOWED_QUEUES are accepted.
@@ -24,6 +24,8 @@ ALLOWED_QUEUES = {"code_queue", "result_queue"}
 PORT = 443
 
 _lock = threading.Lock()
+_cv = threading.Condition(_lock)
+MAX_DEQUEUE_WAIT = 55.0
 
 
 def _db():
@@ -37,7 +39,7 @@ def _db():
 
 
 def enqueue(qname, item):
-    with _lock:
+    with _cv:
         c = _db()
         cur = c.execute(
             "INSERT INTO q(qname, body, ts) VALUES(?,?,?)",
@@ -46,20 +48,39 @@ def enqueue(qname, item):
         c.commit()
         rid = cur.lastrowid
         c.close()
+        _cv.notify_all()
     return rid
+
+
+def _dequeue_unlocked(qname):
+    c = _db()
+    row = c.execute(
+        "SELECT id, body FROM q WHERE qname=? ORDER BY id LIMIT 1", (qname,)
+    ).fetchone()
+    if row:
+        c.execute("DELETE FROM q WHERE id=?", (row[0],))
+        c.commit()
+    c.close()
+    return json.loads(row[1]) if row else None
 
 
 def dequeue(qname):
     with _lock:
-        c = _db()
-        row = c.execute(
-            "SELECT id, body FROM q WHERE qname=? ORDER BY id LIMIT 1", (qname,)
-        ).fetchone()
-        if row:
-            c.execute("DELETE FROM q WHERE id=?", (row[0],))
-            c.commit()
-        c.close()
-    return json.loads(row[1]) if row else None
+        return _dequeue_unlocked(qname)
+
+
+def dequeue_wait(qname, wait):
+    wait = max(0.0, min(float(wait or 0.0), MAX_DEQUEUE_WAIT))
+    deadline = time.time() + wait
+    with _cv:
+        item = _dequeue_unlocked(qname)
+        while item is None:
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                return None
+            _cv.wait(timeout=remaining)
+            item = _dequeue_unlocked(qname)
+        return item
 
 
 def qlen(qname):
@@ -114,7 +135,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 return self._send(400, {"error": "missing item"})
             return self._send(200, {"ok": True, "id": enqueue(q, item)})
         if self.path == "/dequeue":
-            return self._send(200, {"item": dequeue(q)})
+            return self._send(200, {"item": dequeue_wait(q, body.get("wait", 0))})
         return self._send(404, {"error": "not found"})
 
     def log_message(self, *a):
