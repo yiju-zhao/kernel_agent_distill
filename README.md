@@ -17,7 +17,8 @@ Self-contained lab for two related efforts on CUDA/Triton kernel generation:
 | `serving/`   | `claude-code-server.py` (OpenAI-compatible Opus proxy, :8001) + `qwen/` vLLM serving |
 | `rl-baseline/` | 8B RL launchers, `python_compat/`, legacy-sandbox pin+patches+bootstrap |
 | `setup/`     | INSTALL + per-arch requirements |
-| `cluster/`   | multi-node (DGX Spark) interconnect runbook |
+| `cluster/`   | `queue-relay/` — cross-site NPU verification relay (GB10 ↔ China verifier) |
+| `data/`      | NPU problem sources (139 conv refs + zip carrier) consumed by `distill/geak/make_npu_problems.py` |
 | `tools/`     | misc analysis tools |
 | `docs/`      | proposal, specs, plans, notes |
 
@@ -41,7 +42,9 @@ Monitor: `python3.10 distill/geak/show.py` · Eval verdicts also persist in Redi
 
 ## Honest-numbers note
 
-`distill/report/` is tracked, but its main `report.html`/`report.pdf`/`slides.*` predate the
-strict-standard correction (old "100/100" claims were retracted — see
-`distill/progress/2026-06-03.md` §9–§11); only the `projects/hack_probe_slides_*` deck is current.
-Regenerate the main report before publishing. See `MIGRATION.md` for pre-2026-06-04 path translation.
+The old `distill/report/` outputs (`report.html`/`report.pdf`/`slides.*`) predated the
+strict-standard correction (their "100/100" claims were retracted — see
+`distill/progress/2026-06-03.md` §9–§11) and were **deleted 2026-06-11**; they are now
+gitignored. Regenerate with `distill/report/run_report.py` before publishing — only the
+tracked `projects/hack_probe_slides_*` decks are current. See `MIGRATION.md` for
+pre-2026-06-04 path translation.

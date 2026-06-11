@@ -6,3 +6,10 @@ __pycache__/
 
 # Run logs live in logs/ but are reproducible output, not source
 logs/*.log
+
+# Generated report outputs (rebuild with report/run_report.py; old tracked copies
+# carried retracted pre-strict-standard numbers and were removed 2026-06-11)
+report/report.html
+report/report.pdf
+report/slides.pdf
+report/slides.pptx

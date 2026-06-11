@@ -16,7 +16,9 @@ Restructured 2026-06-04 into the self-contained repo drkernel-lab/ — see MIGRA
 | Path | What it is |
 |---|---|
 | `sandbox/` | **GPU** KernelGYM new-standard eval server (:10908), CUDA/Triton on GB10 — `bash sandbox/start_gpu_newstd.sh`. Files sit flat here (has a `drkernel/` submodule). |
-| `sandbox/npu-kernelgym/` | **NPU** (Ascend/CANN) KernelGYM — sibling eval server for the China verifier (added 2026-06-08, moved from `~/NPU-kernelGym`). Separate `kernelgym/` package + `cann_atb_env.sh`. Verdict contract for the cross-site loop: see `docs/distributed-inference-verification.md`. |
+| `sandbox/npu-kernelgym/` | **NPU** (Ascend/CANN) KernelGYM — sibling eval server for the China verifier (added 2026-06-08, moved from `~/NPU-kernelGym`). Separate `kernelgym/` package + `cann_atb_env.sh` (duplication with `sandbox/kernelgym/` is intentional: GPU vs NPU variants). Verdict contract for the cross-site loop: see `docs/distributed-inference-verification.md`. |
+| `sandbox/drkernel/` | Vendored RL training codebase (verl + kernel agents, 12M) carried for provenance — **nothing in this repo imports it**; the :10908 eval server only uses `sandbox/kernelgym/`. Active 8B RL work lives in the PARKED workspace archive instead. |
+| `data/` | NPU problem sources: `drkernel_python_conv_not_pass/` (139 KernelBench-style conv refs the China side couldn't pass; input to `distill/geak/make_npu_problems.py`) + original `.zip` carrier. |
 | `distill/` | Dynamic-distillation Stage-0. Sub-layout (restructured 2026-06-10, see `distill/README.md`): `geak/` harness · `problems/` (`problems_*.jsonl`) · **`results/` (the evidence)** · `progress/` logs · `logs/` (run logs) · `legacy/` (superseded probes) · `tools/` (monitors) · `report/`, `baseline_8b/`. Entry points `serve_opus.py`, `opus_client.py` stay at top. |
 | `serving/` | `claude-code-server.py` (OpenAI-compatible Opus proxy, :8001) + `qwen/` vLLM serving |
 | `rl-baseline/` | 8B RL launchers, `python_compat/`, legacy-sandbox pin+patches+bootstrap |
@@ -86,5 +88,5 @@ $PY tools/watch_critic_score_mean.py <log_path>
 ## Cross-machine context
 
 - H100 server access + 8B RL baseline numbers: see memory `drkernel-rl-transfer` and `distill/baseline_8b/`.
-- Spark cluster (this node = hub; spark2/spark3 peers, 200G): `cluster/CONNECTING_A_NEW_SPARK.md`.
+- Cross-site NPU verification loop (GB10 ↔ China verifier via VPS relay): `cluster/queue-relay/` + `docs/distributed-inference-verification.md`. (The old spark2/spark3 interconnect setup docs were removed as obsolete in `4ecb12b`, 2026-06-10.)
 - Progress-log convention: `distill/progress/YYYY-MM-DD.md` — append, don't rewrite history; corrections get their own dated section.
