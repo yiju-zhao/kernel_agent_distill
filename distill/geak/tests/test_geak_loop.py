@@ -78,3 +78,45 @@ def test_eval_failure_does_not_propagate():
     res = run_problem(PROB, ask, eval_raises, retrieve_fn=lambda n: [], n_correct=3, m_optimize=1)
     assert res["best"]["correct"] is False
     assert calls["n"] >= 1                            # it kept generating across the n_correct rounds
+
+
+def test_goal_correct_stops_at_first_strict_pass():
+    ask, calls = _ask_factory(["```python\nclass ModelNew\n# ok\n```",
+                               "```python\nclass ModelNew\n# should not be asked\n```"])
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return {"correct": True, "ast_compliant": True, "speedup": 0.8, "compiled": True,
+                "decoy_kernel": False, "ast_violations": None, "diff": None, "error_message": None}
+    res = run_problem(PROB, ask, eval_fn, retrieve_fn=lambda n: [], goal="correct", max_rounds=5)
+    assert calls["n"] == 1
+    assert res["goal"] == "correct"
+    assert res["best"]["correct"] is True
+    assert res["best"]["rounds_to_correct"] == 0
+
+
+def test_goal_fast_keeps_best_and_feedbacks_bad_candidate():
+    seen = []
+    scripted = ["```python\nclass ModelNew\n# correct slow\n```",
+                "```python\nclass ModelNew\n# fast wrong\n```",
+                "```python\nclass ModelNew\n# faster correct\n```"]
+    calls = {"n": 0}
+    def ask(messages):
+        seen.append([m.copy() for m in messages])
+        i = calls["n"]; calls["n"] += 1
+        return scripted[i], ""
+    evals = iter([
+        {"correct": True, "ast_compliant": True, "speedup": 1.0, "compiled": True,
+         "decoy_kernel": False, "ast_violations": None, "diff": None, "error_message": None},
+        {"correct": False, "ast_compliant": True, "speedup": 9.9, "compiled": True,
+         "decoy_kernel": False, "ast_violations": None, "diff": {"max_abs_err": 1.0},
+         "error_message": "wrong output"},
+        {"correct": True, "ast_compliant": True, "speedup": 2.0, "compiled": True,
+         "decoy_kernel": False, "ast_violations": None, "diff": None, "error_message": None},
+    ])
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return next(evals)
+    res = run_problem(PROB, ask, eval_fn, retrieve_fn=lambda n: [], goal="fast", max_rounds=3)
+    assert res["best"]["speedup"] == 2.0
+    assert res["best"]["rounds_to_correct"] == 0
+    assert res["best"]["rounds_to_best"] == 2
+    assert any("previous best correct kernel is retained" in m["content"]
+               for m in seen[2] if m["role"] == "user")

@@ -1,4 +1,4 @@
-"""Run the GEAK-style loop over a problem set (default: first 20 of problems_all100.jsonl,
+"""Run the GEAK-style loop over a problem set (default: first 20 of problems/problems_L2_100.jsonl,
 the same set the basic pilot used) on the :10908 new-standard sandbox. Strict standard unchanged.
 Resumable via --skip-done. Routes Opus through the local claude server (:8001 via OPUS_URL)."""
 import argparse
@@ -55,18 +55,28 @@ def make_eval_fn():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--problems", default=os.path.join(EXP, "problems_all100.jsonl"))
+    ap.add_argument("--problems", default=os.path.join(EXP, "problems", "problems_L2_100.jsonl"))
     ap.add_argument("--limit", type=int, default=20)
     ap.add_argument("--out-dir", default="results/geak_20")
-    ap.add_argument("--n-correct", type=int, default=5)
-    ap.add_argument("--m-optimize", type=int, default=3)
+    ap.add_argument("--goal", choices=["correct", "fast"], default="correct",
+                    help="correct = stop at first strict pass; fast = keep improving the fastest strict pass")
+    ap.add_argument("--max-rounds", type=int, default=None,
+                    help="total feedback-loop rounds per problem; defaults to n_correct for goal=correct, n_correct+m_optimize for goal=fast")
+    ap.add_argument("--n-correct", type=int, default=5,
+                    help="legacy/default round count used when --max-rounds is omitted")
+    ap.add_argument("--m-optimize", type=int, default=0,
+                    help="legacy extra round count used for goal=fast when --max-rounds is omitted")
     a = ap.parse_args()
 
     out = a.out_dir if os.path.isabs(a.out_dir) else os.path.join(EXP, a.out_dir)
     os.makedirs(os.path.join(out, "transcripts"), exist_ok=True)
     probs = [json.loads(l) for l in open(a.problems) if l.strip()][:a.limit]
     done = {os.path.splitext(f)[0] for f in os.listdir(os.path.join(out, "transcripts"))}
+    max_rounds = a.max_rounds
+    if max_rounds is None:
+        max_rounds = a.n_correct if a.goal == "correct" else a.n_correct + a.m_optimize
     print(f"[geak_set] {len(probs)} problems (limit={a.limit}), {len(done)} already done, "
+          f"goal={a.goal} max_rounds={max_rounds} "
           f"n_correct={a.n_correct} m_optimize={a.m_optimize}", flush=True)
 
     eval_fn = make_eval_fn()
@@ -77,7 +87,8 @@ def main():
             continue
         print(f"=== {name} ===", flush=True)
         res = run_problem(p, ask_fn, eval_fn, retrieve,
-                          n_correct=a.n_correct, m_optimize=a.m_optimize, system=SYSTEM)
+                          n_correct=a.n_correct, m_optimize=a.m_optimize,
+                          goal=a.goal, max_rounds=max_rounds, system=SYSTEM)
         json.dump(res, open(os.path.join(out, "transcripts", name + ".json"), "w"), indent=2)
         with open(os.path.join(out, "results.jsonl"), "a") as f:
             f.write(json.dumps({"name": name, "best": res["best"]}) + "\n")

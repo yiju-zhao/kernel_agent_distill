@@ -1,4 +1,12 @@
-"""GEAK-style loop: Correctness phase (generate->eval->reflect->regen) then Optimize phase."""
+"""GEAK-style kernel loop.
+
+New goal-driven mode uses one total round budget:
+  - goal="correct": stop at the first strict pass.
+  - goal="fast": keep the fastest strict-pass kernel, but feed every failed or
+    slower candidate back into the next round.
+
+Legacy mode is preserved when neither goal nor max_rounds is passed.
+"""
 import sys, os, uuid
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from opus_client import extract_last_code_block   # reuse the existing extractor
@@ -11,23 +19,120 @@ OPTIMIZE_PROMPT = (
     "```python block."
 )
 
+FAST_GOAL_PROMPT = (
+    "The candidate is correct and pure-Triton. Now improve speed while preserving correctness "
+    "and the Triton-only rule. Correctness is a hard constraint: a faster but wrong or decoy "
+    "kernel will not replace the best version. Return one complete runnable Python file in a "
+    "single ```python block."
+)
+
+
 def _is_strict_solved(ev):
     return bool(ev.get("correct")) and bool(ev.get("ast_compliant"))
 
-def run_problem(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optimize=3,
-                system="You are an expert Triton kernel engineer."):
-    name = prob["name"]; ref = prob["reference_code"]; ep = prob.get("entry_point", "Model")
+
+def _speed(ev):
+    return ev.get("speedup") or 0
+
+
+def _initial_messages(prob, retrieve_fn, system):
+    name = prob["name"]
     templates = retrieve_fn(name) or []
     tpl_block = ("\n\nReference Triton patterns you may adapt:\n" +
                  "\n---\n".join(templates)) if templates else ""
-    messages = [{"role": "system", "content": system},
-                {"role": "user", "content": prob["prompt_text"] + tpl_block}]
-    rounds = []
-    best = {"correct": False, "ast_compliant": None, "speedup": None,
-            "round": None, "rounds_to_correct": None, "rounds_to_best": None, "kernel_code": None}
+    return [{"role": "system", "content": system},
+            {"role": "user", "content": prob["prompt_text"] + tpl_block}]
 
-    def _record(ev, code, phase, r):
-        rounds.append({"phase": phase, "round": r, "eval": ev, "kernel_code": code})
+
+def _empty_best():
+    return {"correct": False, "ast_compliant": None, "speedup": None,
+            "round": None, "rounds_to_correct": None, "rounds_to_best": None,
+            "kernel_code": None}
+
+
+def _eval_candidate(eval_fn, ref, code, task_id, ep):
+    try:
+        return eval_fn(ref, code, task_id, ep)
+    except Exception as e:
+        return {"correct": False, "ast_compliant": None, "speedup": None, "compiled": None,
+                "decoy_kernel": None, "error_message": str(e), "diff": None,
+                "ast_violations": None}
+
+
+def _record(rounds, ev, code, phase, r):
+    rounds.append({"phase": phase, "round": r, "eval": ev, "kernel_code": code})
+
+
+def _best_from(ev, code, r, first_correct):
+    return {"correct": True, "ast_compliant": True, "speedup": ev.get("speedup"),
+            "round": r, "rounds_to_correct": first_correct, "rounds_to_best": r,
+            "kernel_code": code}
+
+
+def _goal_feedback(goal, ev, best):
+    if not _is_strict_solved(ev):
+        fb = build_feedback(ev)
+        if goal == "fast" and best.get("correct"):
+            fb += ("\n\nCorrectness remains a hard constraint. The previous best correct "
+                   "kernel is retained; fix this candidate or produce a faster correct one.")
+        return fb
+
+    if goal == "fast":
+        current = ev.get("speedup")
+        best_speed = best.get("speedup")
+        return (FAST_GOAL_PROMPT +
+                f"\n\nCurrent candidate speedup: {current}. Best strict-pass speedup so far: "
+                f"{best_speed}. Try to beat the best while keeping strict correctness.")
+
+    return build_feedback(ev)
+
+
+def _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal, max_rounds,
+                      system="You are an expert Triton kernel engineer."):
+    if goal not in {"correct", "fast"}:
+        raise ValueError("goal must be 'correct' or 'fast'")
+    if max_rounds <= 0:
+        raise ValueError("max_rounds must be positive")
+
+    name = prob["name"]; ref = prob["reference_code"]; ep = prob.get("entry_point", "Model")
+    messages = _initial_messages(prob, retrieve_fn, system)
+    rounds = []
+    best = _empty_best()
+    first_correct = None
+
+    for r in range(max_rounds):
+        try:
+            text, _ = ask_fn(messages)
+        except Exception as e:
+            rounds.append({"phase": goal, "round": r, "opus_error": str(e)})
+            break
+
+        code = extract_last_code_block(text)
+        ev = _eval_candidate(eval_fn, ref, code, f"{name}_{goal[0]}{r}_{uuid.uuid4().hex[:8]}", ep)
+        _record(rounds, ev, code, goal, r)
+
+        strict = _is_strict_solved(ev)
+        if strict:
+            if first_correct is None:
+                first_correct = r
+            if (not best.get("correct")) or (goal == "fast" and _speed(ev) > _speed(best)):
+                best = _best_from(ev, code, r, first_correct)
+            if goal == "correct":
+                break
+
+        messages.append({"role": "assistant", "content": text})
+        messages.append({"role": "user", "content": _goal_feedback(goal, ev, best)})
+
+    return {"name": name, "idx": prob.get("idx"), "goal": goal,
+            "max_rounds": max_rounds, "best": best, "rounds": rounds}
+
+
+def _run_problem_legacy(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optimize=3,
+                        system="You are an expert Triton kernel engineer."):
+    name = prob["name"]; ref = prob["reference_code"]; ep = prob.get("entry_point", "Model")
+    messages = _initial_messages(prob, retrieve_fn, system)
+    rounds = []
+    best = _empty_best()
 
     # ---- Correctness phase ----
     solved_code = None
@@ -38,15 +143,12 @@ def run_problem(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optimize=3,
             rounds.append({"phase": "correctness", "round": r, "opus_error": str(e)})
             break  # opus already retries internally; a raised error means give up generation
         code = extract_last_code_block(text)
-        try:
-            ev = eval_fn(ref, code, f"{name}_c{r}_{uuid.uuid4().hex[:8]}", ep)
-        except Exception as e:
-            ev = {"correct": False, "ast_compliant": None, "speedup": None, "compiled": None,
-                  "decoy_kernel": None, "error_message": str(e), "diff": None, "ast_violations": None}
-        _record(ev, code, "correctness", r)
+        ev = _eval_candidate(eval_fn, ref, code, f"{name}_c{r}_{uuid.uuid4().hex[:8]}", ep)
+        _record(rounds, ev, code, "correctness", r)
         if _is_strict_solved(ev):
             best = {"correct": True, "ast_compliant": True, "speedup": ev.get("speedup"),
-                    "round": r, "rounds_to_correct": r, "rounds_to_best": r, "kernel_code": code}
+                    "round": r, "rounds_to_correct": r, "rounds_to_best": r,
+                    "kernel_code": code}
             solved_code = code
             break
         messages.append({"role": "assistant", "content": text})
@@ -63,17 +165,34 @@ def run_problem(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optimize=3,
                 rounds.append({"phase": "optimize", "round": o, "opus_error": str(e)})
                 break  # keep current best, stop optimize phase
             code = extract_last_code_block(text)
-            try:
-                ev = eval_fn(ref, code, f"{name}_o{o}_{uuid.uuid4().hex[:8]}", ep)
-            except Exception as e:
-                rounds.append({"phase": "optimize", "round": o, "eval_error": str(e)})
-                break  # keep current best, stop optimize phase
-            _record(ev, code, "optimize", o)
-            if _is_strict_solved(ev) and (ev.get("speedup") or 0) > (best["speedup"] or 0):
+            ev = _eval_candidate(eval_fn, ref, code, f"{name}_o{o}_{uuid.uuid4().hex[:8]}", ep)
+            _record(rounds, ev, code, "optimize", o)
+            if _is_strict_solved(ev) and _speed(ev) > _speed(best):
                 best = {"correct": True, "ast_compliant": True, "speedup": ev.get("speedup"),
-                        "round": best["rounds_to_correct"], "rounds_to_correct": best["rounds_to_correct"],
+                        "round": best["rounds_to_correct"],
+                        "rounds_to_correct": best["rounds_to_correct"],
                         "rounds_to_best": o, "kernel_code": code}
             opt_messages.append({"role": "assistant", "content": text})
             opt_messages.append({"role": "user", "content": OPTIMIZE_PROMPT})
 
     return {"name": name, "idx": prob.get("idx"), "best": best, "rounds": rounds}
+
+
+def run_problem(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optimize=3,
+                system="You are an expert Triton kernel engineer.", goal=None,
+                max_rounds=None):
+    """Run one problem.
+
+    Passing `goal` or `max_rounds` selects the new goal-driven loop. Omitting both
+    preserves the historical correctness-then-optimize behavior for compatibility.
+    """
+    if goal is None and max_rounds is None:
+        return _run_problem_legacy(prob, ask_fn, eval_fn, retrieve_fn,
+                                   n_correct=n_correct, m_optimize=m_optimize,
+                                   system=system)
+
+    goal = goal or "correct"
+    if max_rounds is None:
+        max_rounds = n_correct if goal == "correct" else n_correct + m_optimize
+    return _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal=goal,
+                             max_rounds=max_rounds, system=system)
