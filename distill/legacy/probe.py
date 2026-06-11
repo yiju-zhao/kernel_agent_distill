@@ -15,8 +15,10 @@ import json
 import os
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__))   # distill/legacy/
+EXP = os.path.dirname(HERE)                          # distill/
+sys.path.insert(0, EXP)   # opus_client lives at distill/ top
+sys.path.insert(0, HERE)  # kernelgym_eval is a legacy/ sibling
 from opus_client import ask_opus, extract_last_code_block  # noqa: E402
 from kernelgym_eval import evaluate, health  # noqa: E402
 
@@ -148,7 +150,7 @@ def load_results(run_dir: str) -> list:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-rounds", type=int, default=5)
-    ap.add_argument("--problems", default=os.path.join(HERE, "problems.jsonl"))
+    ap.add_argument("--problems", default=os.path.join(EXP, "problems", "problems_sample.jsonl"))
     ap.add_argument("--out-dir", default=None,
                     help="results dir (default: results/<timestamp>); reuse + --skip-done to resume")
     ap.add_argument("--skip-done", action="store_true",
@@ -161,10 +163,10 @@ def main():
     print(f"[probe] {len(problems)} problems, max_rounds={args.max_rounds}")
 
     if args.out_dir:
-        run_dir = args.out_dir if os.path.isabs(args.out_dir) else os.path.join(HERE, args.out_dir)
+        run_dir = args.out_dir if os.path.isabs(args.out_dir) else os.path.join(EXP, args.out_dir)
     else:
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        run_dir = os.path.join(HERE, "results", stamp)
+        run_dir = os.path.join(EXP, "results", stamp)
     tdir = os.path.join(run_dir, "transcripts")
     os.makedirs(tdir, exist_ok=True)
 

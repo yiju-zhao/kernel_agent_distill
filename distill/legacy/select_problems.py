@@ -16,7 +16,7 @@ import os
 import pandas as pd
 
 PARQUET = "/home/yubaifeng/e84381970/third_party/KernelGYM/drkernel/data/hkust-nlp/validation_data_thinking.parquet"
-DEFAULT_OUT = os.path.join(os.path.dirname(__file__), "problems.jsonl")
+DEFAULT_OUT = os.path.join(os.path.dirname(os.path.dirname(__file__)), "problems", "problems.jsonl")
 
 # Substrings matched against extra_info["name"]; first match wins. Mixed difficulty,
 # >=1 hard op. Edit this list to change the probe set.

@@ -1,0 +1,8 @@
+# Regenerable / transient — keep distill/ clean (added in the 2026-06-10 restructure)
+__pycache__/
+*.pyc
+.pytest_cache/
+*.pid
+
+# Run logs live in logs/ but are reproducible output, not source
+logs/*.log

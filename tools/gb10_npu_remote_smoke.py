@@ -56,7 +56,7 @@ def _verdict_summary(item: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", default=str(REPO))
-    parser.add_argument("--problems", default="distill/problems_npu_conv.jsonl")
+    parser.add_argument("--problems", default="distill/problems/problems_npu_conv.jsonl")
     parser.add_argument("--index", type=int, default=0)
     parser.add_argument("--timeout", type=float, default=1800.0)
     parser.add_argument("--poll", type=float, default=2.0)

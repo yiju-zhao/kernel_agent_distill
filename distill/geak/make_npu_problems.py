@@ -8,7 +8,7 @@ Usage:
     PY=/home/yubaifeng/e84381970/envs/drkernel310/bin/python3.10
     $PY geak/make_npu_problems.py \
         --src ../data/drkernel_python_conv_not_pass \
-        --out ../problems_npu_conv.jsonl
+        --out ../problems/problems_npu_conv.jsonl
 """
 import argparse
 import json

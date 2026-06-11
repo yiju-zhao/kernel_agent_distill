@@ -72,7 +72,7 @@ if __name__ == "__main__":
     # because an identity module has no real Triton kernel (would be flagged decoy).
     import os
     print("[gateA] health:", json.dumps(health().get("status"), default=str))
-    problems_path = os.path.join(os.path.dirname(__file__), "problems.jsonl")
+    problems_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "problems", "problems_sample.jsonl")
     with open(problems_path) as f:
         prob = json.loads(f.readline())
     ref = prob["reference_code"]

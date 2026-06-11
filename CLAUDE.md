@@ -17,7 +17,7 @@ Restructured 2026-06-04 into the self-contained repo drkernel-lab/ — see MIGRA
 |---|---|
 | `sandbox/` | **GPU** KernelGYM new-standard eval server (:10908), CUDA/Triton on GB10 — `bash sandbox/start_gpu_newstd.sh`. Files sit flat here (has a `drkernel/` submodule). |
 | `sandbox/npu-kernelgym/` | **NPU** (Ascend/CANN) KernelGYM — sibling eval server for the China verifier (added 2026-06-08, moved from `~/NPU-kernelGym`). Separate `kernelgym/` package + `cann_atb_env.sh`. Verdict contract for the cross-site loop: see `docs/distributed-inference-verification.md`. |
-| `distill/` | Experiment harness, problem sets, **results/ (the evidence)**, progress/ logs |
+| `distill/` | Dynamic-distillation Stage-0. Sub-layout (restructured 2026-06-10, see `distill/README.md`): `geak/` harness · `problems/` (`problems_*.jsonl`) · **`results/` (the evidence)** · `progress/` logs · `logs/` (run logs) · `legacy/` (superseded probes) · `tools/` (monitors) · `report/`, `baseline_8b/`. Entry points `serve_opus.py`, `opus_client.py` stay at top. |
 | `serving/` | `claude-code-server.py` (OpenAI-compatible Opus proxy, :8001) + `qwen/` vLLM serving |
 | `rl-baseline/` | 8B RL launchers, `python_compat/`, legacy-sandbox pin+patches+bootstrap |
 | `setup/` | INSTALL + per-arch requirements |
@@ -72,8 +72,8 @@ cd $EXP && $PY geak/show.py
 
 # Launch a GEAK problem-set run (detached, resumable)
 OPUS_URL=http://127.0.0.1:8001 OPUS_MODEL=opus setsid nohup $PY $EXP/geak/run_set.py \
-  --problems $EXP/problems_conv_probe.jsonl --limit 4 --out-dir results/<name> \
-  >> $EXP/geak/<name>.log 2>&1 & disown
+  --problems $EXP/problems/problems_conv_probe.jsonl --limit 4 --out-dir results/<name> \
+  >> $EXP/logs/<name>.log 2>&1 & disown
 
 # Recover a kernel/verdict from Redis by task id
 envs/drkernel310/bin/redis-cli -p 6379 hget 'kernelgym_newstd:result:<task_id>' result

@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EXP = os.path.dirname(HERE)
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(EXP, "results", "geak_20")
 OUT = OUT if os.path.isabs(OUT) else os.path.join(EXP, OUT)
-LOG = os.path.join(HERE, "run_set.log")
+LOG = os.path.join(EXP, "logs", "run_set.log")
 
 # is the run alive?
 alive = subprocess.run(

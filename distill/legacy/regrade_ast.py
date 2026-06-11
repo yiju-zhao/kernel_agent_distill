@@ -12,8 +12,9 @@ def winning_code(t):
 
 def main():
     here=os.path.dirname(os.path.abspath(__file__))
+    exp=os.path.dirname(here)   # distill/ (results/ lives at top after 2026-06-10 restructure)
     rows=[]
-    for f in sorted(glob.glob(os.path.join(here,"results/all100/transcripts/*.json"))):
+    for f in sorted(glob.glob(os.path.join(exp,"results/all100/transcripts/*.json"))):
         t=json.load(open(f)); src=winning_code(t)
         r=R()
         try: fillKernelExecResult(r, src)
@@ -22,7 +23,7 @@ def main():
     compliant=sum(x["compliant"] for x in rows)
     json.dump({"total":len(rows),"compliant":compliant,
                "noncompliant":[x["name"] for x in rows if not x["compliant"]]},
-              open(os.path.join(here,"results/all100/ast_regrade.json"),"w"), indent=2)
+              open(os.path.join(exp,"results/all100/ast_regrade.json"),"w"), indent=2)
     print(json.dumps({"total":len(rows),"compliant":compliant}))
 
 if __name__=="__main__": main()

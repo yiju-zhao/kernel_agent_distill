@@ -20,8 +20,9 @@ import sys
 import uuid
 import urllib.request
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__))   # distill/legacy/
+EXP = os.path.dirname(HERE)                          # distill/
+sys.path.insert(0, EXP)   # opus_client lives at distill/ top
 from opus_client import ask_opus, extract_last_code_block  # noqa: E402
 
 # ── Config ─────────────────────────────────────────────────────────────────────
@@ -239,7 +240,7 @@ def load_results(run_dir: str) -> list:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-rounds", type=int, default=5)
-    ap.add_argument("--problems", default=os.path.join(HERE, "problems_all100.jsonl"))
+    ap.add_argument("--problems", default=os.path.join(EXP, "problems", "problems_L2_100.jsonl"))
     ap.add_argument("--out-dir", default=None,
                     help="results dir (default: results/newstd_<timestamp>); reuse + --skip-done to resume")
     ap.add_argument("--skip-done", action="store_true",
@@ -260,10 +261,10 @@ def main():
     print(f"[probe_newstd] {len(problems)} problems, max_rounds={args.max_rounds}, limit={args.limit}")
 
     if args.out_dir:
-        run_dir = args.out_dir if os.path.isabs(args.out_dir) else os.path.join(HERE, args.out_dir)
+        run_dir = args.out_dir if os.path.isabs(args.out_dir) else os.path.join(EXP, args.out_dir)
     else:
         stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        run_dir = os.path.join(HERE, "results", f"newstd_{stamp}")
+        run_dir = os.path.join(EXP, "results", f"newstd_{stamp}")
     tdir = os.path.join(run_dir, "transcripts")
     os.makedirs(tdir, exist_ok=True)
 

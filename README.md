@@ -13,7 +13,7 @@ Self-contained lab for two related efforts on CUDA/Triton kernel generation:
 | Component | What |
 |---|---|
 | `sandbox/`   | Vendored KernelGYM **new-standard** eval server (:10908). `bash sandbox/start_gpu_newstd.sh` |
-| `distill/`   | Experiment harness, problem sets, **results/ (the evidence)**, progress/ logs |
+| `distill/`   | Experiment harness (`geak/`), `problems/` sets, **`results/` (the evidence)**, `progress/` logs, `logs/`, `legacy/` (superseded probes), `tools/` — see `distill/README.md` |
 | `serving/`   | `claude-code-server.py` (OpenAI-compatible Opus proxy, :8001) + `qwen/` vLLM serving |
 | `rl-baseline/` | 8B RL launchers, `python_compat/`, legacy-sandbox pin+patches+bootstrap |
 | `setup/`     | INSTALL + per-arch requirements |
@@ -34,7 +34,7 @@ Prereqs: NVIDIA GPU, CUDA-capable PyTorch + Triton (see `setup/`), `claude` CLI 
      setsid nohup python3.10 <repo>/distill/serve_opus.py >> serve_opus.log 2>&1 & disown`
 5. Smoke test (no GPU needed): `cd distill && python3.10 -m pytest geak/tests -q`
 6. Run a probe: `OPUS_URL=http://127.0.0.1:8001 OPUS_MODEL=opus python3.10 distill/geak/run_set.py \
-     --problems distill/problems_conv_probe.jsonl --limit 4 --out-dir results/<name>`
+     --problems distill/problems/problems_conv_probe.jsonl --limit 4 --out-dir results/<name>`
 
 Monitor: `python3.10 distill/geak/show.py` · Eval verdicts also persist in Redis
 (`kernelgym_newstd:{task,result}:<task_id>` hashes — lost outputs are recoverable).

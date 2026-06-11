@@ -1,4 +1,4 @@
-"""Select the 8-problem GEMM/Matmul fast set from problems_all100.jsonl."""
+"""Select the 8-problem GEMM/Matmul fast set from problems/problems_L2_100.jsonl."""
 import json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXP = os.path.dirname(HERE)
@@ -10,7 +10,7 @@ WANT = [
     "30_Gemm_GroupNorm_Hardtanh", "59_Matmul_Swish_Scaling", "62_Matmul_GroupNorm_LeakyReLU_Sum",
 ]
 def main():
-    src = os.path.join(EXP, "problems_all100.jsonl")
+    src = os.path.join(EXP, "problems", "problems_L2_100.jsonl")
     by_name = {json.loads(l)["name"]: json.loads(l) for l in open(src) if l.strip()}
     missing = [w for w in WANT if w not in by_name]
     if missing:
