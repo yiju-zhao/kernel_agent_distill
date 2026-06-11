@@ -12,3 +12,9 @@ This tree is a working CUDA port of the **new KernelGYM evaluation standard**:
 - Known gate gaps (next rev): `../distill/results/geak_conv_probe_xhigh/hack_probe/REPORT.md`
   ("Gate note" — Rule-B wrapper scanning).
 Not a git repo of its own; versioned as part of drkernel-lab.
+
+2026-06-11: the `drkernel/` subtree (RL training codebase that rode along with the
+deployment clone; never imported by the :10908 eval server, which uses only
+`kernelgym/`) was removed from this repo. A superset copy (incl. verl's `.git` and
+data dirs) lives at workspace `archive/drkernel-paper/KernelGYM-upstream-sync-ncu/drkernel/`;
+the source-only copy remains in git history (commits ≤ `094ce5c`).

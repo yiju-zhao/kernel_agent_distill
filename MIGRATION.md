@@ -22,6 +22,6 @@ workspace paths. They are append-only and intentionally NOT rewritten. Translate
 
 | Tree | Role |
 |---|---|
-| drkernel-lab/sandbox/ (was baseline/KernelGYM-gpu-newstd) | NEW-standard eval sandbox (:10908): AST gate validate_triton_impl.py, dtype-aware tol, randomized inputs, diff-feedback correctness.py |
+| drkernel-lab/sandbox/ (was baseline/KernelGYM-gpu-newstd) | NEW-standard eval sandbox (:10908): AST gate validate_triton_impl.py, dtype-aware tol, randomized inputs, diff-feedback correctness.py. (Its unused vendored `drkernel/` RL-training subtree was removed 2026-06-11 — superset in the PARKED legacy tree below, or git history ≤ `094ce5c`.) |
 | archive/drkernel-paper/KernelGYM-upstream-sync-ncu (workspace, PARKED 2026-06-04)   | LEGACY :10907 runtime — public clone @ ffd55e9; repo carries pin+patches in rl-baseline/ |
 | archive/drkernel-paper/third_party/KernelGYM (workspace, PARKED 2026-06-04)                  | H100-transfer data carrier (training parquet), NOT a sandbox |
