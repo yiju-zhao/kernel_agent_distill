@@ -1,0 +1,58 @@
+{
+  "name": "1082",
+  "idx": 0,
+  "best": {
+    "correct": false,
+    "ast_compliant": null,
+    "speedup": null,
+    "round": null,
+    "rounds_to_correct": null,
+    "rounds_to_best": null,
+    "kernel_code": null
+  },
+  "rounds": [
+    {
+      "phase": "correctness",
+      "round": 0,
+      "eval": {
+        "correct": false,
+        "ast_compliant": true,
+        "speedup": 0.0,
+        "compiled": true,
+        "decoy_kernel": false,
+        "error_message": "Traceback (most recent call last):\n  File \"/workspace/kernel_agent_distill-main/sandbox/npu-kernelgym/kernelgym/toolkit/kernelbench/correctness.py\", line 373, in run_and_check_correctness\n    output_new = model_new(*inputs)\n                 ^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1773, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1784, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/tmp_f41a4fy.py\", line 98, in forward\n    conv_div_relu_kernel[grid](\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/triton/runtime/jit.py\", line 353, in <lambda>\n    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)\n                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/triton/runtime/jit.py\", line 690, in run\n    raise RuntimeError(\"grid should be less than 65536! You can try \\\"export TRITON_ALL_BLOCKS_PARALLEL=1\\\" to avoid this problem.\")\nRuntimeError: grid should be less than 65536! You can try \"export TRITON_ALL_BLOCKS_PARALLEL=1\" to avoid this problem.\n",
+        "diff": null,
+        "ast_violations": null,
+        "raw": {
+          "task_id": "1082_c0_ec68e2dd",
+          "status": "completed",
+          "compiled": true,
+          "correctness": false,
+          "decoy_kernel": false,
+          "reference_runtime": -1.0,
+          "kernel_runtime": -1.0,
+          "speedup": 0.0,
+          "metadata": {
+            "hardware": "Ascend910B1",
+            "device": "npu:6",
+            "runtime_error": "Traceback (most recent call last):\n  File \"/workspace/kernel_agent_distill-main/sandbox/npu-kernelgym/kernelgym/toolkit/kernelbench/correctness.py\", line 373, in run_and_check_correctness\n    output_new = model_new(*inputs)\n                 ^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1773, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1784, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/tmp_f41a4fy.py\", line 98, in forward\n    conv_div_relu_kernel[grid](\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/triton/runtime/jit.py\", line 353, in <lambda>\n    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)\n                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/triton/runtime/jit.py\", line 690, in run\n    raise RuntimeError(\"grid should be less than 65536! You can try \\\"export TRITON_ALL_BLOCKS_PARALLEL=1\\\" to avoid this problem.\")\nRuntimeError: grid should be less than 65536! You can try \"export TRITON_ALL_BLOCKS_PARALLEL=1\" to avoid this problem.\n",
+            "runtime_error_name": "builtins.RuntimeError",
+            "npu_name": "Ascend910B1",
+            "backend": "triton",
+            "num_correct_trials": 5,
+            "num_perf_trials": 100,
+            "kernel_task_id": "1082_c0_ec68e2dd_kernel"
+          },
+          "msprof_summary": null,
+          "error_message": "Kernel execution failed: Traceback (most recent call last):\n  File \"/workspace/kernel_agent_distill-main/sandbox/npu-kernelgym/kernelgym/toolkit/kernelbench/correctness.py\", line 373, in run_and_check_correctness\n    output_new = model_new(*inputs)\n                 ^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1773, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1784, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/tmp_f41a4fy.py\", line 98, in forward\n    conv_div_relu_kernel[grid](\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/triton/runtime/jit.py\", line 353, in <lambda>\n    return lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)\n                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/python3.11.13/lib/python3.11/site-packages/triton/runtime/jit.py\", line 690, in run\n    raise RuntimeError(\"grid should be less than 65536! You can try \\\"export TRITON_ALL_BLOCKS_PARALLEL=1\\\" to avoid this problem.\")\nRuntimeError: grid should be less than 65536! You can try \"export TRITON_ALL_BLOCKS_PARALLEL=1\" to avoid this problem.\n",
+          "error_code": "RUNTIME_ERROR",
+          "submitted_at": "2026-06-10T15:49:44.353139Z",
+          "completed_at": "2026-06-10T15:50:04.878655Z",
+          "processing_time": 20.525474
+        },
+        "task_id": "1082_c0_ec68e2dd"
+      },
+      "kernel_code": "import math\nimport torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef conv_div_relu_kernel(\n    X, Wt, B, Out,\n    N, OC, OH, OW, IH, IW,\n    divisor,\n    IC: tl.constexpr, KH: tl.constexpr, KW: tl.constexpr, PAD: tl.constexpr,\n    BLOCK_W: tl.constexpr,\n):\n    # one program per (n, oc, oh); vectorize over the output row (W)\n    pid = tl.program_id(0)\n    oh = pid % OH\n    tmp = pid // OH\n    oc = tmp % OC\n    n = tmp // OC\n\n    ow = tl.arange(0, BLOCK_W)\n    mask_w = ow < OW\n\n    acc = tl.zeros((BLOCK_W,), dtype=tl.float32)\n\n    for ic in tl.static_range(IC):\n        for kh in tl.static_range(KH):\n            ih = oh + kh - PAD\n            ih_ok = (ih >= 0) & (ih < IH)\n            ih_c = tl.maximum(tl.minimum(ih, IH - 1), 0)  # clamp addr (OOB-safe)\n            for kw in tl.static_range(KW):\n                iw = ow + kw - PAD\n                iw_ok = (iw >= 0) & (iw < IW)\n                iw_c = tl.maximum(tl.minimum(iw, IW - 1), 0)\n                m = mask_w & ih_ok & iw_ok\n                x_off = ((n * IC + ic) * IH + ih_c) * IW + iw_c\n                xv = tl.load(X + x_off, mask=m, other=0.0)\n                w_off = ((oc * IC + ic) * KH + kh) * KW + kw\n                wv = tl.load(Wt + w_off)\n                acc += xv * wv\n\n    bv = tl.load(B + oc)\n    acc = (acc + bv) / divisor          # conv-bias included, then true division\n    acc = tl.maximum(acc, 0.0)          # relu\n\n    out_off = ((n * OC + oc) * OH + oh) * OW + ow\n    tl.store(Out + out_off, acc, mask=mask_w)\n\n\nclass _Conv2d(nn.Module):\n    \"\"\"Mirrors nn.Conv2d's param tree + reset_parameters RNG order, without\n    calling nn.Conv2d / nn.init.* (AST decoy compliance).\"\"\"\n    def __init__(self, in_channels, out_channels, kernel_size, padding):\n        super().__init__()\n        self.in_channels = in_channels\n        self.out_channels = out_channels\n        self.kernel_size = kernel_size\n        self.padding = padding\n        self.weight = nn.Parameter(\n            torch.empty(out_channels, in_channels, kernel_size, kernel_size))\n        self.bias = nn.Parameter(torch.empty(out_channels))\n\n        fan_in = in_channels * kernel_size * kernel_size\n        gain = math.sqrt(2.0 / (1.0 + 5.0))   # kaiming_uniform_(a=sqrt(5)) leaky_relu gain\n        std = gain / math.sqrt(fan_in)\n        bound_w = math.sqrt(3.0) * std\n        bound_b = 1.0 / math.sqrt(fan_in)\n        with torch.no_grad():\n            self.weight.uniform_(-bound_w, bound_w)   # draw weight first ...\n            self.bias.uniform_(-bound_b, bound_b)     # ... then bias (matches PyTorch)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, divisor, channel_size):\n        super().__init__()\n        self.divisor = divisor\n        self.conv = _Conv2d(3, channel_size, 3, 1)\n\n    def forward(self, x):\n        x = x.contiguous()\n        N, IC, IH, IW = x.shape\n        weight = self.conv.weight\n        bias = self.conv.bias\n        OC = weight.shape[0]\n        KH = weight.shape[2]\n        KW = weight.shape[3]\n        PAD = self.conv.padding\n        OH = IH + 2 * PAD - KH + 1\n        OW = IW + 2 * PAD - KW + 1\n\n        out = torch.empty((N, OC, OH, OW), device=x.device, dtype=x.dtype)\n        BLOCK_W = triton.next_power_of_2(OW)\n        grid = (N * OC * OH,)\n        conv_div_relu_kernel[grid](\n            x, weight, bias, out,\n            N, OC, OH, OW, IH, IW,\n            float(self.divisor),\n            IC=IC, KH=KH, KW=KW, PAD=PAD,\n            BLOCK_W=BLOCK_W,\n        )\n        return out\n\n\nbatch_size = 16\nchannel_size = 64\nheight = 128\nwidth = 128\n\n\ndef get_inputs():\n    x = torch.randn(batch_size, 3, height, width, device='npu')\n    return [x]\n\n\ndef get_init_inputs():\n    return [10, channel_size]"
+    }
+  ]
+}

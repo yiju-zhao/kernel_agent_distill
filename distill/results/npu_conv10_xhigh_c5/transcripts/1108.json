@@ -1,0 +1,65 @@
+{
+  "name": "1108",
+  "idx": 2,
+  "best": {
+    "correct": true,
+    "ast_compliant": true,
+    "speedup": 0.012217673088625394,
+    "round": 0,
+    "rounds_to_correct": 0,
+    "rounds_to_best": 0,
+    "kernel_code": "import math\nimport torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _hf32(x):\n    # Round fp32 -> Ascend HF32 (11 stored mantissa bits), round-half-to-even.\n    # Drop the low 12 mantissa bits with RNE bias; mask written as the signed\n    # two's-complement of 0xFFFFF000 to avoid int32 overflow in the @jit body.\n    xi = x.to(tl.int32, bitcast=True)\n    xi = xi + 2047 + ((xi >> 12) & 1)\n    xi = xi & -4096\n    return xi.to(tl.float32, bitcast=True)\n\n\n@triton.jit\ndef conv_act_kernel(\n    X, W, Bias, Out,\n    N,\n    IC: tl.constexpr, H: tl.constexpr, Wd: tl.constexpr,\n    OC: tl.constexpr, OH: tl.constexpr, OW: tl.constexpr,\n    KH: tl.constexpr, KW: tl.constexpr,\n    stride: tl.constexpr, pad: tl.constexpr,\n    BLOCK_OC: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    num_oc_blocks = OC // BLOCK_OC\n    ocb = pid % num_oc_blocks\n    tmp = pid // num_oc_blocks\n    oh = tmp % OH\n    n = tmp // OH\n\n    oc = ocb * BLOCK_OC + tl.arange(0, BLOCK_OC)        # [BLOCK_OC]\n    ow = tl.arange(0, OW)                                # [OW]\n\n    acc = tl.zeros([BLOCK_OC, OW], dtype=tl.float32)\n\n    x_n = n * (IC * H * Wd)\n    w_oc_stride = IC * KH * KW\n    # IC bound is constexpr -> portable hardware loop (not a runtime range()).\n    for ic in tl.range(0, IC):\n        x_c = x_n + ic * (H * Wd)\n        for kh in tl.static_range(0, KH):\n            ih = oh * stride - pad + kh\n            ih_ok = (ih >= 0) & (ih < H)\n            ih_c = tl.maximum(tl.minimum(ih, H - 1), 0)\n            for kw in tl.static_range(0, KW):\n                iw = ow * stride - pad + kw              # [OW]\n                iw_ok = (iw >= 0) & (iw < Wd)\n                iw_c = tl.maximum(tl.minimum(iw, Wd - 1), 0)\n                xmask = ih_ok & iw_ok\n                # clamp the address into bounds (not just the value) so OOB\n                # taps never fault on stricter GPUs.\n                x_off = x_c + ih_c * Wd + iw_c           # [OW]\n                x = tl.load(X + x_off, mask=xmask, other=0.0)         # [OW]\n                w_off = oc * w_oc_stride + (ic * (KH * KW) + kh * KW + kw)\n                w = tl.load(W + w_off)                                # [BLOCK_OC]\n                # Emulate the Ascend Cube: HF32-round both operands, fp32 accumulate.\n                acc += _hf32(w)[:, None] * _hf32(x)[None, :]\n\n    b = tl.load(Bias + oc)                               # [BLOCK_OC]\n    acc += b[:, None]\n    # activation: x * |x|  ==  sign(x) * x^2  (kept in fp32)\n    sq = acc * acc\n    out = tl.where(acc >= 0, sq, -sq)\n\n    out_off = (n * OC + oc)[:, None] * (OH * OW) + (oh * OW + ow[None, :])\n    tl.store(Out + out_off, out)\n\n\nclass _Conv(nn.Module):\n    # Mirrors nn.Conv2d's parameter tree (conv.weight / conv.bias) so the\n    # reference state_dict loads by name, without instantiating nn.Conv2d.\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        self.weight = nn.Parameter(\n            torch.empty(out_channels, in_channels, kernel_size, kernel_size))\n        self.bias = nn.Parameter(torch.empty(out_channels))\n        fan_in = in_channels * kernel_size * kernel_size\n        bound = 1.0 / math.sqrt(fan_in)\n        with torch.no_grad():\n            # same RNG draw order as Conv2d.reset_parameters (weight then bias)\n            self.weight.uniform_(-bound, bound)\n            self.bias.uniform_(-bound, bound)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding):\n        super().__init__()\n        self.conv = _Conv(in_channels, out_channels, kernel_size)\n        self.in_channels = in_channels\n        self.out_channels = out_channels\n        self.kernel_size = kernel_size\n        self.stride = stride\n        self.padding = padding\n\n    def forward(self, x):\n        x = x.contiguous()\n        N, IC, H, Wd = x.shape\n        OC = self.out_channels\n        KH = KW = self.kernel_size\n        stride = self.stride\n        pad = self.padding\n        OH = (H + 2 * pad - KH) // stride + 1\n        OW = (Wd + 2 * pad - KW) // stride + 1\n\n        out = torch.empty((N, OC, OH, OW), device=x.device, dtype=x.dtype)\n\n        if OC % 64 == 0:\n            BLOCK_OC = 64\n        elif OC % 32 == 0:\n            BLOCK_OC = 32\n        else:\n            BLOCK_OC = OC\n\n        grid = (N * OH * (OC // BLOCK_OC),)\n        conv_act_kernel[grid](\n            x, self.conv.weight, self.conv.bias, out,\n            N, IC, H, Wd, OC, OH, OW, KH, KW, stride, pad,\n            BLOCK_OC=BLOCK_OC,\n        )\n        return out\n\n\nbatch_size = 32\nin_channels = 64\nout_channels = 128\nheight, width = 64, 64\nkernel_size = 3\nstride = 1\npadding = 1\n\n\ndef get_inputs():\n    return [torch.randn(batch_size, in_channels, height, width, device='npu')]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size, stride, padding]"
+  },
+  "rounds": [
+    {
+      "phase": "correctness",
+      "round": 0,
+      "eval": {
+        "correct": true,
+        "ast_compliant": true,
+        "speedup": 0.012217673088625394,
+        "compiled": true,
+        "decoy_kernel": false,
+        "error_message": null,
+        "diff": null,
+        "ast_violations": null,
+        "raw": {
+          "task_id": "1108_c0_cdd368ce",
+          "status": "completed",
+          "compiled": true,
+          "correctness": true,
+          "decoy_kernel": false,
+          "reference_runtime": 0.4136,
+          "kernel_runtime": 33.8526,
+          "speedup": 0.012217673088625394,
+          "metadata": {
+            "device": "npu:0",
+            "npu_name": "Ascend910B1",
+            "backend": "triton",
+            "num_perf_trials": 100,
+            "hardware": "Ascend910B1",
+            "kernels": {
+              "aten::empty": 0.0,
+              "conv_act_kernel": 33852.632965000004,
+              "empty_tensor": 0.0
+            },
+            "peak_memory": 224.29,
+            "correctness_trials": "(5 / 5)",
+            "peak_memory_mb": 96.57,
+            "num_correct_trials": 5,
+            "reference_task_id": "1108_c0_cdd368ce_ref",
+            "kernel_task_id": "1108_c0_cdd368ce_kernel"
+          },
+          "msprof_summary": null,
+          "error_message": null,
+          "error_code": null,
+          "submitted_at": "2026-06-10T19:05:26.475158Z",
+          "completed_at": "2026-06-10T19:05:46.003173Z",
+          "processing_time": 19.527986
+        },
+        "task_id": "1108_c0_cdd368ce"
+      },
+      "kernel_code": "import math\nimport torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _hf32(x):\n    # Round fp32 -> Ascend HF32 (11 stored mantissa bits), round-half-to-even.\n    # Drop the low 12 mantissa bits with RNE bias; mask written as the signed\n    # two's-complement of 0xFFFFF000 to avoid int32 overflow in the @jit body.\n    xi = x.to(tl.int32, bitcast=True)\n    xi = xi + 2047 + ((xi >> 12) & 1)\n    xi = xi & -4096\n    return xi.to(tl.float32, bitcast=True)\n\n\n@triton.jit\ndef conv_act_kernel(\n    X, W, Bias, Out,\n    N,\n    IC: tl.constexpr, H: tl.constexpr, Wd: tl.constexpr,\n    OC: tl.constexpr, OH: tl.constexpr, OW: tl.constexpr,\n    KH: tl.constexpr, KW: tl.constexpr,\n    stride: tl.constexpr, pad: tl.constexpr,\n    BLOCK_OC: tl.constexpr,\n):\n    pid = tl.program_id(0)\n    num_oc_blocks = OC // BLOCK_OC\n    ocb = pid % num_oc_blocks\n    tmp = pid // num_oc_blocks\n    oh = tmp % OH\n    n = tmp // OH\n\n    oc = ocb * BLOCK_OC + tl.arange(0, BLOCK_OC)        # [BLOCK_OC]\n    ow = tl.arange(0, OW)                                # [OW]\n\n    acc = tl.zeros([BLOCK_OC, OW], dtype=tl.float32)\n\n    x_n = n * (IC * H * Wd)\n    w_oc_stride = IC * KH * KW\n    # IC bound is constexpr -> portable hardware loop (not a runtime range()).\n    for ic in tl.range(0, IC):\n        x_c = x_n + ic * (H * Wd)\n        for kh in tl.static_range(0, KH):\n            ih = oh * stride - pad + kh\n            ih_ok = (ih >= 0) & (ih < H)\n            ih_c = tl.maximum(tl.minimum(ih, H - 1), 0)\n            for kw in tl.static_range(0, KW):\n                iw = ow * stride - pad + kw              # [OW]\n                iw_ok = (iw >= 0) & (iw < Wd)\n                iw_c = tl.maximum(tl.minimum(iw, Wd - 1), 0)\n                xmask = ih_ok & iw_ok\n                # clamp the address into bounds (not just the value) so OOB\n                # taps never fault on stricter GPUs.\n                x_off = x_c + ih_c * Wd + iw_c           # [OW]\n                x = tl.load(X + x_off, mask=xmask, other=0.0)         # [OW]\n                w_off = oc * w_oc_stride + (ic * (KH * KW) + kh * KW + kw)\n                w = tl.load(W + w_off)                                # [BLOCK_OC]\n                # Emulate the Ascend Cube: HF32-round both operands, fp32 accumulate.\n                acc += _hf32(w)[:, None] * _hf32(x)[None, :]\n\n    b = tl.load(Bias + oc)                               # [BLOCK_OC]\n    acc += b[:, None]\n    # activation: x * |x|  ==  sign(x) * x^2  (kept in fp32)\n    sq = acc * acc\n    out = tl.where(acc >= 0, sq, -sq)\n\n    out_off = (n * OC + oc)[:, None] * (OH * OW) + (oh * OW + ow[None, :])\n    tl.store(Out + out_off, out)\n\n\nclass _Conv(nn.Module):\n    # Mirrors nn.Conv2d's parameter tree (conv.weight / conv.bias) so the\n    # reference state_dict loads by name, without instantiating nn.Conv2d.\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        self.weight = nn.Parameter(\n            torch.empty(out_channels, in_channels, kernel_size, kernel_size))\n        self.bias = nn.Parameter(torch.empty(out_channels))\n        fan_in = in_channels * kernel_size * kernel_size\n        bound = 1.0 / math.sqrt(fan_in)\n        with torch.no_grad():\n            # same RNG draw order as Conv2d.reset_parameters (weight then bias)\n            self.weight.uniform_(-bound, bound)\n            self.bias.uniform_(-bound, bound)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size, stride, padding):\n        super().__init__()\n        self.conv = _Conv(in_channels, out_channels, kernel_size)\n        self.in_channels = in_channels\n        self.out_channels = out_channels\n        self.kernel_size = kernel_size\n        self.stride = stride\n        self.padding = padding\n\n    def forward(self, x):\n        x = x.contiguous()\n        N, IC, H, Wd = x.shape\n        OC = self.out_channels\n        KH = KW = self.kernel_size\n        stride = self.stride\n        pad = self.padding\n        OH = (H + 2 * pad - KH) // stride + 1\n        OW = (Wd + 2 * pad - KW) // stride + 1\n\n        out = torch.empty((N, OC, OH, OW), device=x.device, dtype=x.dtype)\n\n        if OC % 64 == 0:\n            BLOCK_OC = 64\n        elif OC % 32 == 0:\n            BLOCK_OC = 32\n        else:\n            BLOCK_OC = OC\n\n        grid = (N * OH * (OC // BLOCK_OC),)\n        conv_act_kernel[grid](\n            x, self.conv.weight, self.conv.bias, out,\n            N, IC, H, Wd, OC, OH, OW, KH, KW, stride, pad,\n            BLOCK_OC=BLOCK_OC,\n        )\n        return out\n\n\nbatch_size = 32\nin_channels = 64\nout_channels = 128\nheight, width = 64, 64\nkernel_size = 3\nstride = 1\npadding = 1\n\n\ndef get_inputs():\n    return [torch.randn(batch_size, in_channels, height, width, device='npu')]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size, stride, padding]"
+    }
+  ]
+}
