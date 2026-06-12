@@ -12,7 +12,7 @@ Self-contained lab for two related efforts on CUDA/Triton kernel generation:
 
 | Component | What |
 |---|---|
-| `sandbox/`   | Vendored KernelGYM **new-standard** eval server (:10908). `bash sandbox/start_gpu_newstd.sh` |
+| `sandbox/`   | Three sibling KernelGYM eval-server variants (GPU :10908 / NPU / NPU-torchtriton) — see `sandbox/README.md`. `bash sandbox/gpu-kernelgym/start_gpu_newstd.sh` |
 | `distill/`   | Experiment harness (`geak/`), `problems/` sets, **`results/` (the evidence)**, `progress/` logs, `logs/`, `legacy/` (superseded probes), `tools/` — see `distill/README.md` |
 | `serving/`   | `claude-code-server.py` (OpenAI-compatible Opus proxy, :8001) + `qwen/` vLLM serving |
 | `rl-baseline/` | 8B RL launchers, `python_compat/`, legacy-sandbox pin+patches+bootstrap |
@@ -30,7 +30,7 @@ Prereqs: NVIDIA GPU, CUDA-capable PyTorch + Triton (see `setup/`), `claude` CLI 
 1. Python env: install from `setup/requirements-aarch64.txt` (GB10/aarch64) or
    `setup/drkernel310-requirements.txt` (x86 reference). Env must provide `redis-server`/`redis-cli`.
 2. Redis: `redis-server --port 6379 --daemonize yes --dir <state-dir>`
-3. Eval sandbox: `bash sandbox/start_gpu_newstd.sh` → `curl http://127.0.0.1:10908/health`
+3. Eval sandbox: `bash sandbox/gpu-kernelgym/start_gpu_newstd.sh` → `curl http://127.0.0.1:10908/health`
 4. Opus proxy: `cd <scratch> && env -u CLAUDE_EFFORT OPUS_EFFORT=xhigh OPUS_HOST=127.0.0.1 OPUS_PORT=8001 \
      setsid nohup python3.10 <repo>/distill/serve_opus.py >> serve_opus.log 2>&1 & disown`
 5. Smoke test (no GPU needed): `cd distill && python3.10 -m pytest geak/tests -q`

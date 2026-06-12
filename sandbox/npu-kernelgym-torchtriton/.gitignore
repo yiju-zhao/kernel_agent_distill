@@ -1,0 +1,24 @@
+# Machine-specific config (contains REDIS_PASSWORD, NODE_ID, GPU_DEVICES, ports).
+# Use scripts/auto_configure.sh to regenerate on each host.
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Runtime / logs / locks
+logs/
+*.log
+*.pid
+*.lock
+
+# Transient torch_npu.profiler output dirs created during eval
+*_profile_case_*/
+OPPROF_*/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
