@@ -23,6 +23,7 @@ from npu_verify.mapper import map_evaluation_result
 NUM_CORRECT = int(os.environ.get("NPU_NUM_CORRECT", "5"))
 NUM_PERF = int(os.environ.get("NPU_NUM_PERF", "100"))
 RELAY_DEQUEUE_WAIT = float(os.environ.get("RELAY_DEQUEUE_WAIT", "25"))
+RELAY_STREAM_RETRY = float(os.environ.get("RELAY_STREAM_RETRY", "5"))
 
 
 def _read_env_api_port(env_path):
@@ -97,14 +98,31 @@ def process_one(relay, task, eval_on_sandbox=eval_on_sandbox):
     return verdict
 
 
-def main():
-    from relay_client import Relay  # PYTHONPATH=$HOME/eason
-    proxy = relay_proxy_from_env()
-    relay = Relay(os.environ["RELAY_URL"], os.environ["RELAY_TOKEN"],
-                  proxy=proxy)
-    print(f"[npu-worker] up; sandbox={SANDBOX_URL}; relay={os.environ['RELAY_URL']} "
-          f"proxy={_redact_proxy(proxy)}; long-polling code_queue "
-          f"wait={RELAY_DEQUEUE_WAIT:g}s", flush=True)
+def _env_flag(name, default=False):
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def handle_stream_event(relay, event, process_one_fn=process_one):
+    if event.get("type") == "heartbeat":
+        return False
+    if event.get("type") != "item":
+        raise ValueError(f"unknown stream event type: {event.get('type')!r}")
+    task = event.get("item")
+    if not isinstance(task, dict):
+        raise ValueError("stream item event missing object item")
+    process_one_fn(relay, task)
+    return True
+
+
+def run_stream(relay, process_one_fn=process_one):
+    for event in relay.stream_dequeue("code_queue"):
+        handle_stream_event(relay, event, process_one_fn=process_one_fn)
+
+
+def run_poll_loop(relay):
     while True:
         try:
             task = relay.dequeue("code_queue", wait=RELAY_DEQUEUE_WAIT)
@@ -121,6 +139,31 @@ def main():
             # result enqueue failed (relay down mid-task); GB10 will time out and move on
             print(f"[npu-worker] could not return result for {task.get('task_id')}: {e}", flush=True)
             time.sleep(5)
+
+
+def main():
+    from relay_client import Relay  # PYTHONPATH=$HOME/eason
+    proxy = relay_proxy_from_env()
+    relay = Relay(os.environ["RELAY_URL"], os.environ["RELAY_TOKEN"],
+                  proxy=proxy)
+
+    if _env_flag("RELAY_STREAM", default=False):
+        print(f"[npu-worker] up; sandbox={SANDBOX_URL}; relay={os.environ['RELAY_URL']} "
+              f"proxy={_redact_proxy(proxy)}; streaming code_queue "
+              f"retry={RELAY_STREAM_RETRY:g}s", flush=True)
+        while True:
+            try:
+                run_stream(relay)
+            except Exception as e:
+                print(f"[npu-worker] relay stream error, retry in "
+                      f"{RELAY_STREAM_RETRY:g}s: {e}", flush=True)
+                time.sleep(RELAY_STREAM_RETRY)
+        return
+
+    print(f"[npu-worker] up; sandbox={SANDBOX_URL}; relay={os.environ['RELAY_URL']} "
+          f"proxy={_redact_proxy(proxy)}; long-polling code_queue "
+          f"wait={RELAY_DEQUEUE_WAIT:g}s", flush=True)
+    run_poll_loop(relay)
 
 
 if __name__ == "__main__":

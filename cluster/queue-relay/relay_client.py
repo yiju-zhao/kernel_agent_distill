@@ -19,6 +19,7 @@ CLI:
     RELAY_TOKEN=... python relay_client.py stats
     RELAY_TOKEN=... python relay_client.py enqueue code_queue '{"task_id":1}'
     RELAY_TOKEN=... python relay_client.py dequeue code_queue [wait_seconds]
+    RELAY_TOKEN=... python relay_client.py stream-dequeue [code_queue]
 """
 import os, sys, json, ssl, urllib.request
 
@@ -62,6 +63,21 @@ class Relay:
         finally:
             self.timeout = old_timeout
 
+    def stream_dequeue(self, q):
+        req = urllib.request.Request(
+            self.url + "/stream_dequeue",
+            data=json.dumps({"queue": q}).encode(),
+            method="POST",
+        )
+        req.add_header("Authorization", "Bearer " + self.token)
+        req.add_header("Content-Type", "application/json")
+        with self._op.open(req, timeout=self.timeout) as r:
+            for raw in r:
+                line = raw.strip()
+                if not line:
+                    continue
+                yield json.loads(line)
+
 
 def _cli():
     url = os.environ.get("RELAY_URL", "https://47.76.103.20.nip.io")
@@ -78,8 +94,12 @@ def _cli():
     elif cmd == "dequeue":
         wait = float(sys.argv[3]) if len(sys.argv) > 3 else 0
         print(json.dumps(r.dequeue(sys.argv[2], wait=wait)))
+    elif cmd == "stream-dequeue":
+        q = sys.argv[2] if len(sys.argv) > 2 else "code_queue"
+        for event in r.stream_dequeue(q):
+            print(json.dumps(event), flush=True)
     else:
-        print("usage: relay_client.py {health|stats|enqueue Q JSON|dequeue Q [WAIT]}", file=sys.stderr)
+        print("usage: relay_client.py {health|stats|enqueue Q JSON|dequeue Q [WAIT]|stream-dequeue [Q]}", file=sys.stderr)
         sys.exit(2)
 
 

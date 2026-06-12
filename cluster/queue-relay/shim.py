@@ -26,6 +26,11 @@ PORT = 443
 _lock = threading.Lock()
 _cv = threading.Condition(_lock)
 MAX_DEQUEUE_WAIT = 55.0
+TLS_HANDSHAKE_TIMEOUT = float(os.environ.get("RELAY_TLS_HANDSHAKE_TIMEOUT", "10"))
+HTTP_REQUEST_TIMEOUT = float(os.environ.get("RELAY_HTTP_REQUEST_TIMEOUT", "70"))
+LISTEN_BACKLOG = int(os.environ.get("RELAY_LISTEN_BACKLOG", "128"))
+STREAM_HEARTBEAT = float(os.environ.get("RELAY_STREAM_HEARTBEAT", "20"))
+_queue_versions = {q: 0 for q in ALLOWED_QUEUES}
 
 
 def _db():
@@ -48,6 +53,7 @@ def enqueue(qname, item):
         c.commit()
         rid = cur.lastrowid
         c.close()
+        _queue_versions[qname] = _queue_versions.get(qname, 0) + 1
         _cv.notify_all()
     return rid
 
@@ -95,11 +101,63 @@ class H(http.server.BaseHTTPRequestHandler):
 
     def _send(self, code, obj):
         b = json.dumps(obj).encode()
+        self.close_connection = True
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(b)))
+        self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(b)
+
+    def _send_stream_headers(self):
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.send_header("Connection", "keep-alive")
+        self.end_headers()
+
+    def _write_stream_event(self, obj):
+        payload = (json.dumps(obj) + "\n").encode()
+        chunk = ("%x\r\n" % len(payload)).encode() + payload + b"\r\n"
+        try:
+            self.wfile.write(chunk)
+            self.wfile.flush()
+            return True
+        except (BrokenPipeError, ConnectionResetError, ssl.SSLError, OSError):
+            return False
+
+    def _stream_dequeue(self, qname):
+        self._send_stream_headers()
+        ack_qname = "result_queue" if qname == "code_queue" else None
+        pending_ack_version = None
+        while True:
+            with _cv:
+                if ack_qname and pending_ack_version is not None:
+                    _cv.wait(timeout=STREAM_HEARTBEAT)
+                    if _queue_versions.get(ack_qname, 0) == pending_ack_version:
+                        event = {"type": "heartbeat", "ts": time.time()}
+                    else:
+                        pending_ack_version = None
+                        item = _dequeue_unlocked(qname)
+                        if item is None:
+                            event = {"type": "heartbeat", "ts": time.time()}
+                        else:
+                            event = {"type": "item", "item": item}
+                            pending_ack_version = _queue_versions.get(ack_qname, 0)
+                else:
+                    item = _dequeue_unlocked(qname)
+                    if item is None:
+                        _cv.wait(timeout=STREAM_HEARTBEAT)
+                        item = _dequeue_unlocked(qname)
+                    if item is None:
+                        event = {"type": "heartbeat", "ts": time.time()}
+                    else:
+                        event = {"type": "item", "item": item}
+                        if ack_qname:
+                            pending_ack_version = _queue_versions.get(ack_qname, 0)
+            if not self._write_stream_event(event):
+                return
 
     def _auth(self):
         return hmac.compare_digest(
@@ -136,6 +194,8 @@ class H(http.server.BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "id": enqueue(q, item)})
         if self.path == "/dequeue":
             return self._send(200, {"item": dequeue_wait(q, body.get("wait", 0))})
+        if self.path == "/stream_dequeue":
+            return self._stream_dequeue(q)
         return self._send(404, {"error": "not found"})
 
     def log_message(self, *a):
@@ -145,14 +205,39 @@ class H(http.server.BaseHTTPRequestHandler):
 class TS(http.server.ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = LISTEN_BACKLOG
+
+    def __init__(self, server_address, handler_cls, tls_context):
+        self.tls_context = tls_context
+        super().__init__(server_address, handler_cls)
+
+    def process_request_thread(self, request, client_address):
+        wrapped = request
+        try:
+            request.settimeout(TLS_HANDSHAKE_TIMEOUT)
+            wrapped = self.tls_context.wrap_socket(request, server_side=True)
+            wrapped.settimeout(HTTP_REQUEST_TIMEOUT)
+            self.finish_request(wrapped, client_address)
+        except (ssl.SSLError, TimeoutError, OSError):
+            pass
+        except Exception:
+            self.handle_error(wrapped, client_address)
+        finally:
+            self.shutdown_request(wrapped)
+
+
+def build_server(address=("0.0.0.0", PORT), tls_context=None):
+    if tls_context is None:
+        tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls_context.load_cert_chain(
+            os.path.join(BASE, "cert.pem"), os.path.join(BASE, "key.pem")
+        )
+    return TS(address, H, tls_context)
 
 
 def main():
     _db().close()
-    srv = TS(("0.0.0.0", PORT), H)
-    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    ctx.load_cert_chain(os.path.join(BASE, "cert.pem"), os.path.join(BASE, "key.pem"))
-    srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+    srv = build_server(("0.0.0.0", PORT))
     srv.serve_forever()
 
 

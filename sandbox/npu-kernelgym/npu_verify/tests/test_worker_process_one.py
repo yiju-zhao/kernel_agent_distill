@@ -65,3 +65,60 @@ def test_resolve_url_from_env_api_port(tmp_path, monkeypatch):
 def test_resolve_url_default_when_no_env(tmp_path, monkeypatch):
     monkeypatch.delenv("NPU_SANDBOX_URL", raising=False)
     assert w.resolve_sandbox_url(str(tmp_path / "nope.env")) == "http://localhost:10907"
+
+
+def test_env_flag_true_values(monkeypatch):
+    monkeypatch.setenv("RELAY_STREAM", "1")
+    assert w._env_flag("RELAY_STREAM") is True
+    monkeypatch.setenv("RELAY_STREAM", "true")
+    assert w._env_flag("RELAY_STREAM") is True
+    monkeypatch.setenv("RELAY_STREAM", "yes")
+    assert w._env_flag("RELAY_STREAM") is True
+
+
+def test_env_flag_false_values(monkeypatch):
+    monkeypatch.delenv("RELAY_STREAM", raising=False)
+    assert w._env_flag("RELAY_STREAM") is False
+    monkeypatch.setenv("RELAY_STREAM", "0")
+    assert w._env_flag("RELAY_STREAM") is False
+    monkeypatch.setenv("RELAY_STREAM", "false")
+    assert w._env_flag("RELAY_STREAM") is False
+
+
+def test_handle_stream_event_ignores_heartbeat():
+    calls = []
+    handled = w.handle_stream_event(
+        FakeRelay(),
+        {"type": "heartbeat", "ts": 1.0},
+        process_one_fn=lambda relay, task: calls.append(task),
+    )
+    assert handled is False
+    assert calls == []
+
+
+def test_handle_stream_event_processes_item():
+    calls = []
+    task = {"task_id": "T-stream"}
+    handled = w.handle_stream_event(
+        FakeRelay(),
+        {"type": "item", "item": task},
+        process_one_fn=lambda relay, task: calls.append(task),
+    )
+    assert handled is True
+    assert calls == [task]
+
+
+def test_run_stream_consumes_events():
+    class StreamRelay(FakeRelay):
+        def stream_dequeue(self, q):
+            assert q == "code_queue"
+            yield {"type": "heartbeat", "ts": 1.0}
+            yield {"type": "item", "item": {"task_id": "T1"}}
+
+    calls = []
+    w.run_stream(
+        StreamRelay(),
+        process_one_fn=lambda relay, task: calls.append(task["task_id"]),
+    )
+
+    assert calls == ["T1"]
