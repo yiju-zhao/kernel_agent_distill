@@ -11,6 +11,7 @@ Run on the China server, after the sandbox is up on :10907:
 """
 import json
 import os
+import shlex
 import sys
 import time
 import urllib.request
@@ -24,6 +25,28 @@ NUM_CORRECT = int(os.environ.get("NPU_NUM_CORRECT", "5"))
 NUM_PERF = int(os.environ.get("NPU_NUM_PERF", "100"))
 RELAY_DEQUEUE_WAIT = float(os.environ.get("RELAY_DEQUEUE_WAIT", "25"))
 RELAY_STREAM_RETRY = float(os.environ.get("RELAY_STREAM_RETRY", "5"))
+PENDING_DIR = os.environ.get(
+    "NPU_WORKER_PENDING_DIR",
+    os.path.join(HERE, ".npu_worker_pending_results"),
+)
+
+
+def _env_int(name, default):
+    try:
+        return int(os.environ.get(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _env_float(name, default):
+    try:
+        return float(os.environ.get(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def default_pending_dir():
+    return os.environ.get("NPU_WORKER_PENDING_DIR", PENDING_DIR)
 
 
 def _read_env_api_port(env_path):
@@ -63,6 +86,88 @@ def _redact_proxy(proxy):
     return "<set>" if proxy else "<none>"
 
 
+def load_env_file(path):
+    """Load simple KEY=VALUE or export KEY=VALUE lines into os.environ.
+
+    This intentionally supports the small shell subset used by .relay.env so a
+    long-running worker can pick up refreshed proxy values without restarting.
+    """
+    if not path:
+        return
+    try:
+        with open(path) as fh:
+            lines = fh.readlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].strip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not key:
+            continue
+        try:
+            parts = shlex.split(value, comments=False, posix=True)
+            value = parts[0] if parts else ""
+        except ValueError:
+            value = value.strip().strip("'\"")
+        os.environ[key] = value
+
+
+def _safe_task_id(task_id):
+    raw = str(task_id or "unknown")
+    return "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in raw)
+
+
+def _pending_path(pending_dir, task_id):
+    return os.path.join(pending_dir, _safe_task_id(task_id) + ".json")
+
+
+def save_pending_result(pending_dir, item):
+    os.makedirs(pending_dir, exist_ok=True)
+    task_id = item.get("task_id", "unknown")
+    path = _pending_path(pending_dir, task_id)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(item, fh)
+    os.replace(tmp, path)
+    return path
+
+
+def _iter_pending_paths(pending_dir):
+    try:
+        names = sorted(n for n in os.listdir(pending_dir) if n.endswith(".json"))
+    except OSError:
+        return []
+    return [os.path.join(pending_dir, n) for n in names]
+
+
+def flush_pending_results(relay, pending_dir=PENDING_DIR):
+    if pending_dir is None:
+        pending_dir = default_pending_dir()
+    sent = 0
+    for path in _iter_pending_paths(pending_dir):
+        with open(path) as fh:
+            item = json.load(fh)
+        relay.enqueue("result_queue", item)
+        os.unlink(path)
+        sent += 1
+        print(f"[npu-worker] flushed pending result {item.get('task_id')}", flush=True)
+    return sent
+
+
+def make_relay_from_env():
+    from relay_client import Relay
+    load_env_file(os.environ.get("RELAY_ENV_FILE"))
+    return Relay(os.environ["RELAY_URL"], os.environ["RELAY_TOKEN"],
+                 proxy=relay_proxy_from_env())
+
+
 def eval_on_sandbox(task, timeout=1800):
     body = json.dumps({
         "task_id": task["task_id"],
@@ -70,8 +175,8 @@ def eval_on_sandbox(task, timeout=1800):
         "kernel_code": task["kernel_code"],
         "entry_point": task.get("entry_point", "Model"),
         "backend": task.get("backend", "triton"),
-        "num_correct_trials": NUM_CORRECT,
-        "num_perf_trials": NUM_PERF,
+        "num_correct_trials": _env_int("NPU_NUM_CORRECT", NUM_CORRECT),
+        "num_perf_trials": _env_int("NPU_NUM_PERF", NUM_PERF),
     }).encode()
     req = urllib.request.Request(f"{SANDBOX_URL}/evaluate", data=body,
                                  headers={"Content-Type": "application/json"}, method="POST")
@@ -82,7 +187,9 @@ def eval_on_sandbox(task, timeout=1800):
     return resp
 
 
-def process_one(relay, task, eval_on_sandbox=eval_on_sandbox):
+def process_one(relay, task, eval_on_sandbox=eval_on_sandbox, pending_dir=PENDING_DIR):
+    if pending_dir is None:
+        pending_dir = default_pending_dir()
     tid = task.get("task_id", "?")
     try:
         ev = eval_on_sandbox(task)
@@ -92,7 +199,13 @@ def process_one(relay, task, eval_on_sandbox=eval_on_sandbox):
                    "compiled": False, "decoy_kernel": None,
                    "error_message": f"sandbox error: {e}", "diff": None,
                    "ast_violations": None, "raw": None}
-    relay.enqueue("result_queue", {**verdict, "task_id": tid})
+    item = {**verdict, "task_id": tid}
+    pending_path = save_pending_result(pending_dir, item)
+    relay.enqueue("result_queue", item)
+    try:
+        os.unlink(pending_path)
+    except FileNotFoundError:
+        pass
     print(f"[npu-worker] {tid} compiled={verdict.get('compiled')} "
           f"correct={verdict.get('correct')} speedup={verdict.get('speedup')}", flush=True)
     return verdict
@@ -122,47 +235,63 @@ def run_stream(relay, process_one_fn=process_one):
         handle_stream_event(relay, event, process_one_fn=process_one_fn)
 
 
-def run_poll_loop(relay):
+def run_poll_once(relay, pending_dir=PENDING_DIR, wait=None,
+                  process_one_fn=process_one):
+    flush_pending_results(relay, pending_dir)
+    if wait is None:
+        wait = _env_float("RELAY_DEQUEUE_WAIT", RELAY_DEQUEUE_WAIT)
+    task = relay.dequeue("code_queue", wait=wait)
+    if task is None:
+        return False
+    if process_one_fn is process_one:
+        process_one_fn(relay, task, pending_dir=pending_dir)
+    else:
+        process_one_fn(relay, task)
+    return True
+
+
+def run_poll_loop(relay, relay_factory=make_relay_from_env, pending_dir=PENDING_DIR):
     while True:
         try:
-            task = relay.dequeue("code_queue", wait=RELAY_DEQUEUE_WAIT)
+            run_poll_once(relay, pending_dir=pending_dir)
         except Exception as e:
-            # relay/proxy blip (504, timeout, reset) — don't die, just retry
-            print(f"[npu-worker] relay error, retry in 5s: {e}", flush=True)
+            # relay/proxy blip (407, 504, timeout, reset) — reload env and rebuild
+            # the client before retrying. Pending results are flushed before new work.
+            print(f"[npu-worker] relay error, reload env and retry in 5s: {e}", flush=True)
             time.sleep(5)
+            try:
+                relay = relay_factory()
+            except Exception as refresh_error:
+                print(f"[npu-worker] relay rebuild failed: {refresh_error}", flush=True)
             continue
-        if task is None:
-            continue
-        try:
-            process_one(relay, task)
-        except Exception as e:
-            # result enqueue failed (relay down mid-task); GB10 will time out and move on
-            print(f"[npu-worker] could not return result for {task.get('task_id')}: {e}", flush=True)
-            time.sleep(5)
 
 
 def main():
-    from relay_client import Relay  # PYTHONPATH=$HOME/eason
+    relay = make_relay_from_env()
     proxy = relay_proxy_from_env()
-    relay = Relay(os.environ["RELAY_URL"], os.environ["RELAY_TOKEN"],
-                  proxy=proxy)
 
     if _env_flag("RELAY_STREAM", default=False):
         print(f"[npu-worker] up; sandbox={SANDBOX_URL}; relay={os.environ['RELAY_URL']} "
               f"proxy={_redact_proxy(proxy)}; streaming code_queue "
-              f"retry={RELAY_STREAM_RETRY:g}s", flush=True)
+              f"retry={_env_float('RELAY_STREAM_RETRY', RELAY_STREAM_RETRY):g}s", flush=True)
         while True:
             try:
+                flush_pending_results(relay)
                 run_stream(relay)
             except Exception as e:
+                retry = _env_float("RELAY_STREAM_RETRY", RELAY_STREAM_RETRY)
                 print(f"[npu-worker] relay stream error, retry in "
-                      f"{RELAY_STREAM_RETRY:g}s: {e}", flush=True)
-                time.sleep(RELAY_STREAM_RETRY)
+                      f"{retry:g}s: {e}", flush=True)
+                time.sleep(retry)
+                try:
+                    relay = make_relay_from_env()
+                except Exception as refresh_error:
+                    print(f"[npu-worker] relay rebuild failed: {refresh_error}", flush=True)
         return
 
     print(f"[npu-worker] up; sandbox={SANDBOX_URL}; relay={os.environ['RELAY_URL']} "
           f"proxy={_redact_proxy(proxy)}; long-polling code_queue "
-          f"wait={RELAY_DEQUEUE_WAIT:g}s", flush=True)
+          f"wait={_env_float('RELAY_DEQUEUE_WAIT', RELAY_DEQUEUE_WAIT):g}s", flush=True)
     run_poll_loop(relay)
 
 

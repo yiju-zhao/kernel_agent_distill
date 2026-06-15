@@ -32,9 +32,11 @@ if [[ -z "${RELAY_URL:-}" || -z "${RELAY_TOKEN:-}" ]]; then
 fi
 
 RELAY_STREAM="${RELAY_STREAM:-1}"
+RELAY_ENV_FILE="${RELAY_ENV_FILE:-$RELAY_DIR/.relay.env}"
 
 export NPU_SANDBOX_URL
 export RELAY_STREAM
+export RELAY_ENV_FILE
 export PYTHONPATH="$SANDBOX_DIR:$RELAY_DIR${PYTHONPATH:+:$PYTHONPATH}"
 
 echo "[run-npu-worker] relay_dir=$RELAY_DIR"
@@ -42,6 +44,7 @@ echo "[run-npu-worker] sandbox_dir=$SANDBOX_DIR"
 echo "[run-npu-worker] sandbox=$NPU_SANDBOX_URL"
 echo "[run-npu-worker] relay=$RELAY_URL"
 echo "[run-npu-worker] relay_stream=$RELAY_STREAM"
+echo "[run-npu-worker] relay_env_file=$RELAY_ENV_FILE"
 
 cd "$SANDBOX_DIR"
 exec "$PY" npu_verify_worker.py
