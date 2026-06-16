@@ -21,6 +21,16 @@ def test_numerical_diff_surfaced():
     assert "0.0312" in msg or "3.12e-02" in msg or "max_abs_err" in msg
     assert "7" in msg
 
+
+def test_numerical_diff_only_failure_uses_output_mismatch_category():
+    ev = {"compiled": True, "correct": False, "decoy_kernel": False, "speedup": None,
+          "ast_violations": None,
+          "diff": {"max_abs_err": 0.0312, "n_mismatch": 41, "frac_mismatch": 0.04, "first_bad_index": 7},
+          "error_message": None}
+    msg = build_feedback(ev)
+    assert "failure_category: output_mismatch" in msg
+    assert "0.0312" in msg or "max_abs_err" in msg
+
 def test_compile_error_surfaced():
     ev = {"compiled": False, "correct": None, "decoy_kernel": None,
           "ast_violations": None, "diff": None,

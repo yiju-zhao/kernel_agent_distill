@@ -9,11 +9,10 @@ def _error(ev):
 def classify_verdict(ev):
     err = _error(ev)
     low = err.lower()
+    if ev.get("decoy_kernel") or ev.get("ast_compliant") is False:
+        return "static_decoy"
     if ev.get("correct") and not ev.get("decoy_kernel") and ev.get("ast_compliant") is not False:
         return "pass"
-    if ev.get("decoy_kernel") or ev.get("ast_compliant") is False:
-        if ev.get("ast_violations") or "static preflight" in low:
-            return "static_decoy"
     if (("remote" in low and ("timed out" in low or "timeout" in low or "closed" in low))
             or "tunnel connection failed" in low):
         return "remote_timeout_or_disconnect"
@@ -23,7 +22,7 @@ def classify_verdict(ev):
         return "grid_limit"
     if "ub overflow" in low:
         return "ub_overflow"
-    if "output mismatch" in low:
+    if "output mismatch" in low or (ev.get("correct") is False and ev.get("diff")):
         return "output_mismatch"
     if ev.get("compiled") is False:
         return "compile_error"
@@ -54,6 +53,10 @@ def extract_error_details(ev):
     mean_abs = _search(r"mean_abs_err=([0-9.eE+-]+)", err)
     if mean_abs:
         details["mean_abs_err"] = mean_abs
+    diff = ev.get("diff") or {}
+    for key in ("max_abs_err", "n_mismatch", "frac_mismatch", "first_bad_index"):
+        if key in diff:
+            details[key] = diff[key]
     return details
 
 
