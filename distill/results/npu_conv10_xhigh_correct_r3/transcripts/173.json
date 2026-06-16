@@ -1,0 +1,62 @@
+{
+  "name": "173",
+  "idx": 9,
+  "goal": "correct",
+  "max_rounds": 3,
+  "best": {
+    "correct": false,
+    "ast_compliant": null,
+    "speedup": null,
+    "round": null,
+    "rounds_to_correct": null,
+    "rounds_to_best": null,
+    "kernel_code": null
+  },
+  "rounds": [
+    {
+      "phase": "correct",
+      "round": 0,
+      "eval": {
+        "correct": false,
+        "ast_compliant": null,
+        "speedup": null,
+        "compiled": null,
+        "decoy_kernel": null,
+        "error_message": "remote eval timed out after 1800s",
+        "diff": null,
+        "ast_violations": null
+      },
+      "kernel_code": "import torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef conv1d_relu_kernel(\n    X, W, B, Out,\n    N, C_in, W_in, C_out, K, W_out,\n    BLOCK_W: tl.constexpr,\n    C_IN: tl.constexpr, K_SIZE: tl.constexpr,\n):\n    # program_id(0) indexes a (batch, out_channel) pair\n    # program_id(1) indexes a block of output positions\n    pid = tl.program_id(0)\n    pid_w = tl.program_id(1)\n    n = pid // C_out\n    co = pid % C_out\n\n    w_offs = pid_w * BLOCK_W + tl.arange(0, BLOCK_W)\n    w_mask = w_offs < W_out\n\n    acc = tl.zeros((BLOCK_W,), dtype=tl.float32)\n\n    x_base = n * (C_in * W_in)\n    w_base = co * (C_in * K_SIZE)\n\n    # reduction over input channels and kernel taps (fully unrolled, both constexpr)\n    for ci in range(C_IN):\n        x_row = x_base + ci * W_in\n        w_row = w_base + ci * K_SIZE\n        for k in range(K_SIZE):\n            # for valid w_offs < W_out, (w_offs + k) < W_in always holds (no pad)\n            x_idx = x_row + (w_offs + k)\n            x_val = tl.load(X + x_idx, mask=w_mask, other=0.0)\n            x_val = tl.maximum(x_val, 0.0)          # fused ReLU on the input\n            w_val = tl.load(W + w_row + k)           # scalar weight\n            acc += x_val * w_val\n\n    acc += tl.load(B + co)                            # bias add\n\n    out_idx = n * (C_out * W_out) + co * W_out + w_offs\n    tl.store(Out + out_idx, acc, mask=w_mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        # Parameter container only \u2014 never invoked; ensures matching state_dict / init.\n        self.conv1d = nn.Conv1d(in_channels, out_channels, kernel_size)\n\n    def forward(self, x):\n        N, C_in, W_in = x.shape\n        weight = self.conv1d.weight\n        bias = self.conv1d.bias\n        C_out, _, K = weight.shape\n        W_out = W_in - K + 1\n\n        x = x.contiguous()\n        weight = weight.contiguous()\n        bias = bias.contiguous()\n\n        out = torch.empty((N, C_out, W_out), device=x.device, dtype=x.dtype)\n\n        BLOCK_W = 256\n        grid = (N * C_out, triton.cdiv(W_out, BLOCK_W))\n        conv1d_relu_kernel[grid](\n            x, weight, bias, out,\n            N, C_in, W_in, C_out, K, W_out,\n            BLOCK_W=BLOCK_W,\n            C_IN=C_in, K_SIZE=K,\n        )\n        return out\n\n\nbatch_size = 16\nin_channels = 3\nout_channels = 64\nkernel_size = 3\nwidth = 256\n\n\ndef get_inputs():\n    x = torch.randn(batch_size, in_channels, width, device='npu')\n    return [x]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size]"
+    },
+    {
+      "phase": "correct",
+      "round": 1,
+      "eval": {
+        "correct": false,
+        "ast_compliant": null,
+        "speedup": null,
+        "compiled": null,
+        "decoy_kernel": null,
+        "error_message": "remote eval timed out after 1800s",
+        "diff": null,
+        "ast_violations": null
+      },
+      "kernel_code": "import torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef conv1d_relu_kernel(\n    X, W, B, Out,\n    C_in, W_in, C_out, W_out,\n    BLOCK_W: tl.constexpr,\n    C_IN: tl.constexpr, K_SIZE: tl.constexpr,\n):\n    # One program per (batch n, output channel co) pair.\n    pid = tl.program_id(0)\n    n = pid // C_out\n    co = pid % C_out\n\n    w_offs = tl.arange(0, BLOCK_W)          # output positions for this row\n    w_mask = w_offs < W_out\n\n    acc = tl.zeros((BLOCK_W,), dtype=tl.float32)\n\n    x_base = n * C_in * W_in\n    w_base = co * C_IN * K_SIZE\n\n    # Small, fully-unrolled reduction over input channels and kernel taps.\n    for ci in range(C_IN):\n        x_row = x_base + ci * W_in\n        w_row = w_base + ci * K_SIZE\n        for k in range(K_SIZE):\n            x_val = tl.load(X + x_row + w_offs + k, mask=w_mask, other=0.0)\n            x_val = tl.maximum(x_val, 0.0)          # fused ReLU on the input\n            w_val = tl.load(W + w_row + k)          # scalar weight, broadcast\n            acc += x_val * w_val\n\n    acc += tl.load(B + co)                          # bias add\n\n    out_idx = n * C_out * W_out + co * W_out + w_offs\n    tl.store(Out + out_idx, acc, mask=w_mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        # Parameter container only \u2014 never invoked; keeps state_dict / init identical.\n        self.conv1d = nn.Conv1d(in_channels, out_channels, kernel_size)\n\n    def forward(self, x):\n        N, C_in, W_in = x.shape\n        weight = self.conv1d.weight\n        bias = self.conv1d.bias\n        C_out, _, K = weight.shape\n        W_out = W_in - K + 1\n\n        x = x.contiguous()\n        weight = weight.contiguous()\n        bias = bias.contiguous()\n\n        out = torch.empty((N, C_out, W_out), device=x.device, dtype=x.dtype)\n\n        # BLOCK_W covers the whole output width in a single tile (power of two >= W_out).\n        BLOCK_W = triton.next_power_of_2(W_out)\n        grid = (N * C_out,)\n        conv1d_relu_kernel[grid](\n            x, weight, bias, out,\n            C_in, W_in, C_out, W_out,\n            BLOCK_W=BLOCK_W,\n            C_IN=C_in, K_SIZE=K,\n        )\n        return out\n\n\nbatch_size = 16\nin_channels = 3\nout_channels = 64\nkernel_size = 3\nwidth = 256\n\n\ndef get_inputs():\n    x = torch.randn(batch_size, in_channels, width, device='npu')\n    return [x]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size]"
+    },
+    {
+      "phase": "correct",
+      "round": 2,
+      "eval": {
+        "correct": false,
+        "ast_compliant": null,
+        "speedup": null,
+        "compiled": null,
+        "decoy_kernel": null,
+        "error_message": "remote eval timed out after 1800s",
+        "diff": null,
+        "ast_violations": null
+      },
+      "kernel_code": "import torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef conv1d_relu_kernel(\n    X, WmT, Bias, Out,\n    C_in, W_in, C_out, W_out,\n    BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,\n    C_IN: tl.constexpr, K_SIZE: tl.constexpr,\n):\n    # One program computes a (C_out x BLOCK_N) output tile for one batch.\n    pid_b = tl.program_id(0)                         # batch index\n    pid_n = tl.program_id(1)                         # block of output positions\n\n    offs_m = tl.arange(0, BLOCK_M)                   # output channels\n    j = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)      # output positions\n    m_mask = offs_m < C_out\n    j_mask = j < W_out\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n\n    x_batch = pid_b * C_in * W_in\n    # Fully-unrolled reduction over (in-channel, kernel-tap) as rank-1 outer products.\n    for ci in range(C_IN):\n        for k in range(K_SIZE):\n            c = ci * K_SIZE + k\n            # weight column over output channels (contiguous vector load, no scalar load)\n            a_col = tl.load(WmT + c * C_out + offs_m, mask=m_mask, other=0.0)   # (BLOCK_M,)\n            # input row over output positions (contiguous vector load) + fused ReLU\n            x_ptr = X + x_batch + ci * W_in + j + k\n            b_row = tl.load(x_ptr, mask=j_mask, other=0.0)                      # (BLOCK_N,)\n            b_row = tl.maximum(b_row, 0.0)\n            acc += a_col[:, None] * b_row[None, :]\n\n    bias = tl.load(Bias + offs_m, mask=m_mask, other=0.0)\n    acc += bias[:, None]\n\n    o_ptr = Out + pid_b * C_out * W_out + offs_m[:, None] * W_out + j[None, :]\n    tl.store(o_ptr, acc, mask=m_mask[:, None] & j_mask[None, :])\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels, out_channels, kernel_size):\n        super().__init__()\n        # Parameter container only \u2014 never invoked; keeps state_dict / init identical.\n        self.conv1d = nn.Conv1d(in_channels, out_channels, kernel_size)\n\n    def forward(self, x):\n        x = x.contiguous()\n        N, C_in, W_in = x.shape\n        weight = self.conv1d.weight\n        bias = self.conv1d.bias.contiguous()\n        C_out, _, K = weight.shape\n        W_out = W_in - K + 1\n\n        # Plumbing only (layout, no compute): (C_out, C_in, K) -> (C_in*K, C_out)\n        # so the per-tap weight column is a contiguous vector load in the kernel.\n        WmT = weight.permute(1, 2, 0).contiguous().reshape(C_in * K, C_out)\n\n        out = torch.empty((N, C_out, W_out), device=x.device, dtype=x.dtype)\n\n        BLOCK_M = triton.next_power_of_2(C_out)\n        BLOCK_N = 64\n        grid = (N, triton.cdiv(W_out, BLOCK_N))\n        conv1d_relu_kernel[grid](\n            x, WmT, bias, out,\n            C_in, W_in, C_out, W_out,\n            BLOCK_M=BLOCK_M, BLOCK_N=BLOCK_N,\n            C_IN=C_in, K_SIZE=K,\n        )\n        return out\n\n\nbatch_size = 16\nin_channels = 3\nout_channels = 64\nkernel_size = 3\nwidth = 256\n\n\ndef get_inputs():\n    x = torch.randn(batch_size, in_channels, width, device='npu')\n    return [x]\n\n\ndef get_init_inputs():\n    return [in_channels, out_channels, kernel_size]"
+    }
+  ]
+}

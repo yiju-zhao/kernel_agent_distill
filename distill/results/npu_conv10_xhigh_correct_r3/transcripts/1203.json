@@ -1,0 +1,98 @@
+{
+  "name": "1203",
+  "idx": 3,
+  "goal": "correct",
+  "max_rounds": 3,
+  "best": {
+    "correct": false,
+    "ast_compliant": null,
+    "speedup": null,
+    "round": null,
+    "rounds_to_correct": null,
+    "rounds_to_best": null,
+    "kernel_code": null
+  },
+  "rounds": [
+    {
+      "phase": "correct",
+      "round": 0,
+      "eval": {
+        "correct": false,
+        "ast_compliant": true,
+        "speedup": 0.0,
+        "compiled": true,
+        "decoy_kernel": false,
+        "error_message": "Validation failed: output mismatch:\n  dtype=torch.float32\n  numel=129024000\n  allclose_ok=False\n  pass_rate=47.619700%\n  failed_close_count=67583158/129024000\n\nThreshold Configuration:\n  rtol=1.220703125000e-04\n  atol=1.000000000000e-05\n  rel_denom_floor=atol/rtol=8.192000000000e-02  # For relative error in logs only\n\nError Statistics:\n  max_abs_err=3.177039325237e-04\n  mean_abs_err=3.922977703041e-05\n  max_rel_err=3.878221847117e-03  # For logs only\n  mean_rel_err=2.769840066321e-04  # For logs only\n  max_allowed_err=1.876269961940e-04\n  mean_allowed_err=3.338110036566e-05\n\nFirst 10 allclose failure points:\n  Position [0]: golden=1.077859848738e-01, actual=1.077323630452e-01, abs_err=5.362182855606e-05, allowed=2.315746860404e-05, rel_err=4.974842304364e-04\n  Position [1]: golden=-2.789570689201e-01, actual=-2.790033221245e-01, abs_err=4.625320434570e-05, allowed=4.405237632454e-05, rel_err=1.658076071180e-04\n  Position [3]: golden=2.196261659265e-02, actual=2.193276211619e-02, abs_err=2.985447645187e-05, allowed=1.268098276341e-05, rel_err=3.644345270004e-04\n  Position [4]: golden=-8.035816997290e-02, actual=-8.030758798122e-02, abs_err=5.058199167252e-05, allowed=1.980934757739e-05, rel_err=6.174559821375e-04\n  Position [5]: golden=-2.032874226570e-01, actual=-2.032451033592e-01, abs_err=4.231929779053e-05, allowed=3.481535895844e-05, rel_err=2.081746933982e-04\n  Position [6]: golden=6.368413567543e-02, actual=6.365186721087e-02, abs_err=3.226846456528e-05, allowed=1.777394209057e-05, rel_err=3.939021553379e-04\n  Position [7]: golden=-2.043904960155e-01, actual=-2.043221741915e-01, abs_err=6.832182407379e-05, allowed=3.495001146803e-05, rel_err=3.342710551806e-04\n  Position [9]: golden=-8.233095705509e-02, actual=-8.229853957891e-02, abs_err=3.241747617722e-05, allowed=2.005016540352e-05, rel_err=3.937458968721e-04\n  Position [10]: golden=-3.501963242888e-02, actual=-3.508323803544e-02, abs_err=6.360560655594e-05, allowed=1.427485767636e-05, rel_err=7.76435656007",
+        "diff": {
+          "max_abs_err": 0.000318
+        },
+        "ast_violations": null,
+        "raw": {
+          "task_id": "1203_c0_7b6ac8ec",
+          "status": "completed",
+          "compiled": true,
+          "correctness": false,
+          "decoy_kernel": false,
+          "reference_runtime": -1.0,
+          "kernel_runtime": -1.0,
+          "speedup": 0.0,
+          "metadata": {
+            "hardware": "Ascend910_9362",
+            "device": "npu:0",
+            "max_difference": [
+              "0.000318"
+            ],
+            "avg_difference": [
+              "0.000039"
+            ],
+            "correctness_issue": "Output mismatch",
+            "correctness_detail": "Validation failed: output mismatch:\n  dtype=torch.float32\n  numel=129024000\n  allclose_ok=False\n  pass_rate=47.619700%\n  failed_close_count=67583158/129024000\n\nThreshold Configuration:\n  rtol=1.220703125000e-04\n  atol=1.000000000000e-05\n  rel_denom_floor=atol/rtol=8.192000000000e-02  # For relative error in logs only\n\nError Statistics:\n  max_abs_err=3.177039325237e-04\n  mean_abs_err=3.922977703041e-05\n  max_rel_err=3.878221847117e-03  # For logs only\n  mean_rel_err=2.769840066321e-04  # For logs only\n  max_allowed_err=1.876269961940e-04\n  mean_allowed_err=3.338110036566e-05\n\nFirst 10 allclose failure points:\n  Position [0]: golden=1.077859848738e-01, actual=1.077323630452e-01, abs_err=5.362182855606e-05, allowed=2.315746860404e-05, rel_err=4.974842304364e-04\n  Position [1]: golden=-2.789570689201e-01, actual=-2.790033221245e-01, abs_err=4.625320434570e-05, allowed=4.405237632454e-05, rel_err=1.658076071180e-04\n  Position [3]: golden=2.196261659265e-02, actual=2.193276211619e-02, abs_err=2.985447645187e-05, allowed=1.268098276341e-05, rel_err=3.644345270004e-04\n  Position [4]: golden=-8.035816997290e-02, actual=-8.030758798122e-02, abs_err=5.058199167252e-05, allowed=1.980934757739e-05, rel_err=6.174559821375e-04\n  Position [5]: golden=-2.032874226570e-01, actual=-2.032451033592e-01, abs_err=4.231929779053e-05, allowed=3.481535895844e-05, rel_err=2.081746933982e-04\n  Position [6]: golden=6.368413567543e-02, actual=6.365186721087e-02, abs_err=3.226846456528e-05, allowed=1.777394209057e-05, rel_err=3.939021553379e-04\n  Position [7]: golden=-2.043904960155e-01, actual=-2.043221741915e-01, abs_err=6.832182407379e-05, allowed=3.495001146803e-05, rel_err=3.342710551806e-04\n  Position [9]: golden=-8.233095705509e-02, actual=-8.229853957891e-02, abs_err=3.241747617722e-05, allowed=2.005016540352e-05, rel_err=3.937458968721e-04\n  Position [10]: golden=-3.501963242888e-02, actual=-3.508323803544e-02, abs_err=6.360560655594e-05, allowed=1.427485767636e-05, rel_err=7.76435656007",
+            "npu_name": "Ascend910_9362",
+            "backend": "triton",
+            "num_correct_trials": 5,
+            "num_perf_trials": 100,
+            "kernel_task_id": "1203_c0_7b6ac8ec_kernel"
+          },
+          "msprof_summary": null,
+          "error_message": "Kernel produced incorrect results",
+          "error_code": "CORRECTNESS_ERROR",
+          "submitted_at": "2026-06-12T20:34:55.684467Z",
+          "completed_at": "2026-06-12T20:35:08.706130Z",
+          "processing_time": 13.02164
+        },
+        "task_id": "1203_c0_7b6ac8ec"
+      },
+      "kernel_code": "import torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef conv2d_implicit_gemm_kernel(\n    X, W, B, Out,\n    N, C_in, H, Wid,\n    C_out, KH, KW,\n    H_out, W_out,\n    stride_xn, stride_xc, stride_xh, stride_xw,\n    stride_wco, stride_wk,\n    stride_on, stride_oc, stride_oh, stride_ow,\n    APPLY_RELU: tl.constexpr,\n    BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr, BLOCK_K: tl.constexpr,\n):\n    # Implicit GEMM:\n    #   M = N * H_out * W_out   (output spatial positions, flattened)\n    #   columns = C_out\n    #   K = C_in * KH * KW       (contraction over input channels + kernel)\n    pid_m = tl.program_id(0)\n    pid_n = tl.program_id(1)\n\n    HW_out = H_out * W_out\n    M = N * HW_out\n    K = C_in * KH * KW\n    KHW = KH * KW\n\n    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)   # output positions\n    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)   # output channels\n\n    m_mask = offs_m < M\n    n_mask = offs_n < C_out\n\n    # Decode flat output position -> (n, ho, wo)\n    n_idx = offs_m // HW_out\n    rem = offs_m % HW_out\n    ho = rem // W_out\n    wo = rem % W_out\n\n    acc = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)\n\n    for k0 in range(0, K, BLOCK_K):\n        offs_k = k0 + tl.arange(0, BLOCK_K)\n        k_mask = offs_k < K\n\n        # Decode contraction index -> (ci, kh, kw)\n        ci = offs_k // KHW\n        krem = offs_k % KHW\n        kh = krem // KW\n        kw = krem % KW\n\n        # Input patch gather: X[n, ci, ho+kh, wo+kw]  -> (BLOCK_M, BLOCK_K)\n        ih = ho[:, None] + kh[None, :]\n        iw = wo[:, None] + kw[None, :]\n        x_ptr = (X\n                 + n_idx[:, None] * stride_xn\n                 + ci[None, :] * stride_xc\n                 + ih * stride_xh\n                 + iw * stride_xw)\n        x_mask = m_mask[:, None] & k_mask[None, :]\n        x = tl.load(x_ptr, mask=x_mask, other=0.0)\n\n        # Weight tile: W[co, k] viewed as (C_out, K) -> (BLOCK_K, BLOCK_N)\n        w_ptr = W + offs_k[:, None] * stride_wk + offs_n[None, :] * stride_wco\n        w_mask = k_mask[:, None] & n_mask[None, :]\n        w = tl.load(w_ptr, mask=w_mask, other=0.0)\n\n        acc += tl.dot(x, w)\n\n    # Bias\n    b = tl.load(B + offs_n, mask=n_mask, other=0.0)\n    acc += b[None, :]\n\n    if APPLY_RELU:\n        acc = tl.maximum(acc, 0.0)\n\n    out_ptr = (Out\n               + n_idx[:, None] * stride_on\n               + offs_n[None, :] * stride_oc\n               + ho[:, None] * stride_oh\n               + wo[:, None] * stride_ow)\n    out_mask = m_mask[:, None] & n_mask[None, :]\n    tl.store(out_ptr, acc, mask=out_mask)\n\n\ndef conv2d_triton(x, weight, bias, apply_relu):\n    N, C_in, H, Wid = x.shape\n    C_out, _, KH, KW = weight.shape\n    H_out = H - KH + 1\n    W_out = Wid - KW + 1\n    K = C_in * KH * KW\n    M = N * H_out * W_out\n\n    x = x.contiguous()\n    w2d = weight.contiguous().view(C_out, K)\n    bias = bias.contiguous()\n    out = torch.empty((N, C_out, H_out, W_out), device=x.device, dtype=x.dtype)\n\n    BLOCK_M = 128\n    BLOCK_N = max(16, triton.next_power_of_2(C_out))\n    BLOCK_K = 32\n\n    grid = (triton.cdiv(M, BLOCK_M), triton.cdiv(C_out, BLOCK_N))\n    conv2d_implicit_gemm_kernel[grid](\n        x, w2d, bias, out,\n        N, C_in, H, Wid,\n        C_out, KH, KW,\n        H_out, W_out,\n        x.stride(0), x.stride(1), x.stride(2), x.stride(3),\n        w2d.stride(0), w2d.stride(1),\n        out.stride(0), out.stride(1), out.stride(2), out.stride(3),\n        APPLY_RELU=apply_relu,\n        BLOCK_M=BLOCK_M, BLOCK_N=BLOCK_N, BLOCK_K=BLOCK_K,\n    )\n    return out\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels1, out_channels1, kernel_size1,\n                 in_channels2, out_channels2, kernel_size2):\n        super().__init__()\n        # nn.Conv2d used ONLY as a parameter container (never called in forward).\n        self.conv1 = nn.Conv2d(in_channels1, out_channels1, kernel_size1)\n        self.conv2 = nn.Conv2d(in_channels2, out_channels2, kernel_size2)\n\n    def forward(self, x):\n        # conv1 + fused ReLU\n        x = conv2d_triton(x, self.conv1.weight, self.conv1.bias, apply_relu=True)\n        # conv2 (no activation)\n        x = conv2d_triton(x, self.conv2.weight, self.conv2.bias, apply_relu=False)\n        return x\n\n\nbatch_size = 64\nin_channels1 = 3\nout_channels1 = 64\nkernel_size1 = (3, 5)\nin_channels2 = 64\nout_channels2 = 32\nkernel_size2 = (3, 3)\nwidth = 256\nheight = 256\n\n\ndef get_inputs():\n    x = torch.randn(batch_size, in_channels1, height, width, device='npu')\n    return [x]\n\n\ndef get_init_inputs():\n    return [in_channels1, out_channels1, kernel_size1, in_channels2, out_channels2, kernel_size2]"
+    },
+    {
+      "phase": "correct",
+      "round": 1,
+      "eval": {
+        "correct": false,
+        "ast_compliant": null,
+        "speedup": null,
+        "compiled": null,
+        "decoy_kernel": null,
+        "error_message": "remote eval timed out after 1800s",
+        "diff": null,
+        "ast_violations": null
+      },
+      "kernel_code": "import torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef conv2d_direct_kernel(\n    X, W, B, Out,\n    C_in, H, Wid, C_out, H_out, W_out,\n    sxn, sxc, sxh, sxw,\n    swco, swci, swkh, swkw,\n    son, soc, soh, sow,\n    KH: tl.constexpr, KW: tl.constexpr,\n    APPLY_RELU: tl.constexpr, BLOCK_W: tl.constexpr,\n):\n    # One program computes a row of output: fixed (n, co, ho), vector over wo.\n    # Accumulation is done in pure float32 (vector unit) -> matches PyTorch fp32 conv.\n    pid = tl.program_id(0)\n    ho = pid % H_out\n    nc = pid // H_out\n    co = nc % C_out\n    n = nc // C_out\n\n    wo = tl.arange(0, BLOCK_W)\n    wmask = wo < W_out\n\n    acc = tl.zeros((BLOCK_W,), dtype=tl.float32)\n\n    # Contraction over input channels (runtime loop) and kernel window (unrolled).\n    for ci in range(0, C_in):\n        for kh in tl.static_range(KH):\n            ih = ho + kh\n            xrow = X + n * sxn + ci * sxc + ih * sxh\n            for kw in tl.static_range(KW):\n                iw = wo + kw\n                x = tl.load(xrow + iw * sxw, mask=wmask, other=0.0)\n                wv = tl.load(W + co * swco + ci * swci + kh * swkh + kw * swkw)\n                acc += x * wv\n\n    # Fused bias add (+ optional ReLU).\n    b = tl.load(B + co)\n    acc += b\n    if APPLY_RELU:\n        acc = tl.maximum(acc, 0.0)\n\n    orow = Out + n * son + co * soc + ho * soh\n    tl.store(orow + wo * sow, acc, mask=wmask)\n\n\ndef conv2d_triton(x, weight, bias, apply_relu):\n    N, C_in, H, Wid = x.shape\n    C_out, _, KH, KW = weight.shape\n    H_out = H - KH + 1\n    W_out = Wid - KW + 1\n\n    x = x.contiguous()\n    weight = weight.contiguous()\n    bias = bias.contiguous()\n    out = torch.empty((N, C_out, H_out, W_out), device=x.device, dtype=x.dtype)\n\n    BLOCK_W = triton.next_power_of_2(W_out)\n    grid = (N * C_out * H_out,)\n\n    conv2d_direct_kernel[grid](\n        x, weight, bias, out,\n        C_in, H, Wid, C_out, H_out, W_out,\n        x.stride(0), x.stride(1), x.stride(2), x.stride(3),\n        weight.stride(0), weight.stride(1), weight.stride(2), weight.stride(3),\n        out.stride(0), out.stride(1), out.stride(2), out.stride(3),\n        KH=KH, KW=KW,\n        APPLY_RELU=apply_relu, BLOCK_W=BLOCK_W,\n    )\n    return out\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels1, out_channels1, kernel_size1,\n                 in_channels2, out_channels2, kernel_size2):\n        super().__init__()\n        # nn.Conv2d used ONLY as parameter containers (never called in forward).\n        self.conv1 = nn.Conv2d(in_channels1, out_channels1, kernel_size1)\n        self.conv2 = nn.Conv2d(in_channels2, out_channels2, kernel_size2)\n\n    def forward(self, x):\n        # conv1 with fused ReLU, then conv2 (no activation).\n        x = conv2d_triton(x, self.conv1.weight, self.conv1.bias, apply_relu=True)\n        x = conv2d_triton(x, self.conv2.weight, self.conv2.bias, apply_relu=False)\n        return x\n\n\nbatch_size = 64\nin_channels1 = 3\nout_channels1 = 64\nkernel_size1 = (3, 5)\nin_channels2 = 64\nout_channels2 = 32\nkernel_size2 = (3, 3)\nwidth = 256\nheight = 256\n\n\ndef get_inputs():\n    x = torch.randn(batch_size, in_channels1, height, width, device='npu')\n    return [x]\n\n\ndef get_init_inputs():\n    return [in_channels1, out_channels1, kernel_size1, in_channels2, out_channels2, kernel_size2]"
+    },
+    {
+      "phase": "correct",
+      "round": 2,
+      "eval": {
+        "correct": false,
+        "ast_compliant": null,
+        "speedup": null,
+        "compiled": null,
+        "decoy_kernel": null,
+        "error_message": "Remote end closed connection without response",
+        "diff": null,
+        "ast_violations": null
+      },
+      "kernel_code": "import torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef conv2d_outer_kernel(\n    X, W, B, Out,\n    N, C_in, H, Wid, C_out, H_out, W_out,\n    sxn, sxc, sxh, sxw,\n    swco, swci, swkh, swkw,\n    son, soc, soh, sow,\n    KH: tl.constexpr, KW: tl.constexpr,\n    APPLY_RELU: tl.constexpr,\n    BLOCK_CO: tl.constexpr, BLOCK_W: tl.constexpr,\n):\n    # One program -> output row (n, ho) for a block of output channels.\n    # Vectorized over wo (BLOCK_W). Contraction accumulated as an OUTER PRODUCT\n    # in pure float32 (vector unit) -> matches PyTorch's fp32 conv exactly.\n    pid0 = tl.program_id(0)      # n * H_out + ho\n    pid1 = tl.program_id(1)      # output-channel block\n\n    ho = pid0 % H_out\n    n = pid0 // H_out\n\n    co = pid1 * BLOCK_CO + tl.arange(0, BLOCK_CO)     # (BLOCK_CO,)\n    co_mask = co < C_out\n\n    wo = tl.arange(0, BLOCK_W)                         # (BLOCK_W,)\n    w_mask = wo < W_out\n\n    acc = tl.zeros((BLOCK_CO, BLOCK_W), dtype=tl.float32)\n\n    x_base = X + n * sxn\n    # Cross-correlation: Out[n,co,ho,wo] = sum_{ci,kh,kw} X[n,ci,ho+kh,wo+kw]*W[co,ci,kh,kw]\n    for ci in range(0, C_in):                          # runtime loop\n        for kh in tl.static_range(KH):                 # unrolled\n            ih = ho + kh\n            xrow = x_base + ci * sxc + ih * sxh\n            for kw in tl.static_range(KW):             # unrolled\n                iw = wo + kw\n                x = tl.load(xrow + iw * sxw, mask=w_mask, other=0.0)        # (BLOCK_W,) coalesced\n                wv = tl.load(W + co * swco + ci * swci + kh * swkh + kw * swkw,\n                             mask=co_mask, other=0.0)                        # (BLOCK_CO,)\n                acc += wv[:, None] * x[None, :]        # outer product, fp32 FMA\n\n    b = tl.load(B + co, mask=co_mask, other=0.0)\n    acc += b[:, None]\n    if APPLY_RELU:\n        acc = tl.maximum(acc, 0.0)\n\n    out_ptr = Out + n * son + co[:, None] * soc + ho * soh + wo[None, :] * sow\n    tl.store(out_ptr, acc, mask=co_mask[:, None] & w_mask[None, :])\n\n\ndef conv2d_triton(x, weight, bias, apply_relu):\n    N, C_in, H, Wid = x.shape\n    C_out, _, KH, KW = weight.shape\n    H_out = H - KH + 1\n    W_out = Wid - KW + 1\n\n    x = x.contiguous()\n    weight = weight.contiguous()\n    bias = bias.contiguous()\n    out = torch.empty((N, C_out, H_out, W_out), device=x.device, dtype=x.dtype)\n\n    BLOCK_CO = 32\n    BLOCK_W = triton.next_power_of_2(W_out)\n    grid = (N * H_out, triton.cdiv(C_out, BLOCK_CO))\n\n    conv2d_outer_kernel[grid](\n        x, weight, bias, out,\n        N, C_in, H, Wid, C_out, H_out, W_out,\n        x.stride(0), x.stride(1), x.stride(2), x.stride(3),\n        weight.stride(0), weight.stride(1), weight.stride(2), weight.stride(3),\n        out.stride(0), out.stride(1), out.stride(2), out.stride(3),\n        KH=KH, KW=KW,\n        APPLY_RELU=apply_relu,\n        BLOCK_CO=BLOCK_CO, BLOCK_W=BLOCK_W,\n    )\n    return out\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, in_channels1, out_channels1, kernel_size1,\n                 in_channels2, out_channels2, kernel_size2):\n        super().__init__()\n        # nn.Conv2d kept ONLY as parameter containers (never called in forward).\n        self.conv1 = nn.Conv2d(in_channels1, out_channels1, kernel_size1)\n        self.conv2 = nn.Conv2d(in_channels2, out_channels2, kernel_size2)\n\n    def forward(self, x):\n        # conv1 + fused ReLU, then conv2 (no activation).\n        x = conv2d_triton(x, self.conv1.weight, self.conv1.bias, apply_relu=True)\n        x = conv2d_triton(x, self.conv2.weight, self.conv2.bias, apply_relu=False)\n        return x\n\n\nbatch_size = 64\nin_channels1 = 3\nout_channels1 = 64\nkernel_size1 = (3, 5)\nin_channels2 = 64\nout_channels2 = 32\nkernel_size2 = (3, 3)\nwidth = 256\nheight = 256\n\n\ndef get_inputs():\n    x = torch.randn(batch_size, in_channels1, height, width, device='npu')\n    return [x]\n\n\ndef get_init_inputs():\n    return [in_channels1, out_channels1, kernel_size1, in_channels2, out_channels2, kernel_size2]"
+    }
+  ]
+}

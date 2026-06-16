@@ -1,0 +1,170 @@
+{
+  "name": "1532",
+  "idx": 6,
+  "goal": "correct",
+  "max_rounds": 3,
+  "best": {
+    "correct": false,
+    "ast_compliant": null,
+    "speedup": null,
+    "round": null,
+    "rounds_to_correct": null,
+    "rounds_to_best": null,
+    "kernel_code": null
+  },
+  "rounds": [
+    {
+      "phase": "correct",
+      "round": 0,
+      "eval": {
+        "correct": false,
+        "ast_compliant": false,
+        "speedup": 0.0,
+        "compiled": true,
+        "decoy_kernel": true,
+        "error_message": "Validation failed: output mismatch:\n  dtype=torch.float32\n  numel=1048576\n  allclose_ok=False\n  pass_rate=53.072166%\n  failed_close_count=492074/1048576\n\nThreshold Configuration:\n  rtol=1.220703125000e-04\n  atol=1.000000000000e-05\n  rel_denom_floor=atol/rtol=8.192000000000e-02  # For relative error in logs only\n\nError Statistics:\n  max_abs_err=3.405809402466e-04\n  mean_abs_err=6.370893243002e-05\n  max_rel_err=3.711465978995e-03  # For logs only\n  mean_rel_err=2.627937647048e-04  # For logs only\n  max_allowed_err=2.968953922391e-04\n  mean_allowed_err=6.619995838264e-05\n\nFirst 10 allclose failure points:\n  Position [1]: golden=1.054318428040e+00, actual=1.054073572159e+00, abs_err=2.448558807373e-04, allowed=1.387009833707e-04, rel_err=2.322409127373e-04\n  Position [2]: golden=8.040484189987e-01, actual=8.038644194603e-01, abs_err=1.839995384216e-04, allowed=1.081504451577e-04, rel_err=2.288413670612e-04\n  Position [4]: golden=3.188853710890e-02, actual=3.169200196862e-02, abs_err=1.965351402760e-04, allowed=1.389264343743e-05, rel_err=2.399110700935e-03\n  Position [6]: golden=-1.673872023821e-01, actual=-1.675003916025e-01, abs_err=1.131892204285e-04, allowed=3.043300785066e-05, rel_err=6.762119010091e-04\n  Position [7]: golden=4.282853007317e-01, actual=4.282000660896e-01, abs_err=8.523464202881e-05, allowed=6.228091660887e-05, rel_err=1.990136952372e-04\n  Position [9]: golden=1.249645575881e-01, actual=1.248093768954e-01, abs_err=1.551806926727e-04, allowed=2.525446325308e-05, rel_err=1.241797697730e-03\n  Position [11]: golden=-1.649448573589e-01, actual=-1.650294512510e-01, abs_err=8.459389209747e-05, allowed=3.013487003045e-05, rel_err=5.128616467118e-04\n  Position [13]: golden=4.375633597374e-02, actual=4.369483515620e-02, abs_err=6.150081753731e-05, allowed=1.534134935355e-05, rel_err=7.507424452342e-04\n  Position [15]: golden=1.051637753844e-01, actual=1.051004305482e-01, abs_err=6.334483623505e-05, allowed=2.283737558173e-05, rel_err=6.023446330801e-04\n  Posi",
+        "diff": {
+          "max_abs_err": 0.000341
+        },
+        "ast_violations": null,
+        "raw": {
+          "task_id": "1532_c0_d213bc0c",
+          "status": "completed",
+          "compiled": true,
+          "correctness": false,
+          "decoy_kernel": true,
+          "reference_runtime": -1.0,
+          "kernel_runtime": -1.0,
+          "speedup": 0.0,
+          "metadata": {
+            "hardware": "Ascend910_9362",
+            "device": "npu:3",
+            "max_difference": [
+              "0.000341"
+            ],
+            "avg_difference": [
+              "0.000064"
+            ],
+            "correctness_issue": "Output mismatch",
+            "correctness_detail": "Validation failed: output mismatch:\n  dtype=torch.float32\n  numel=1048576\n  allclose_ok=False\n  pass_rate=53.072166%\n  failed_close_count=492074/1048576\n\nThreshold Configuration:\n  rtol=1.220703125000e-04\n  atol=1.000000000000e-05\n  rel_denom_floor=atol/rtol=8.192000000000e-02  # For relative error in logs only\n\nError Statistics:\n  max_abs_err=3.405809402466e-04\n  mean_abs_err=6.370893243002e-05\n  max_rel_err=3.711465978995e-03  # For logs only\n  mean_rel_err=2.627937647048e-04  # For logs only\n  max_allowed_err=2.968953922391e-04\n  mean_allowed_err=6.619995838264e-05\n\nFirst 10 allclose failure points:\n  Position [1]: golden=1.054318428040e+00, actual=1.054073572159e+00, abs_err=2.448558807373e-04, allowed=1.387009833707e-04, rel_err=2.322409127373e-04\n  Position [2]: golden=8.040484189987e-01, actual=8.038644194603e-01, abs_err=1.839995384216e-04, allowed=1.081504451577e-04, rel_err=2.288413670612e-04\n  Position [4]: golden=3.188853710890e-02, actual=3.169200196862e-02, abs_err=1.965351402760e-04, allowed=1.389264343743e-05, rel_err=2.399110700935e-03\n  Position [6]: golden=-1.673872023821e-01, actual=-1.675003916025e-01, abs_err=1.131892204285e-04, allowed=3.043300785066e-05, rel_err=6.762119010091e-04\n  Position [7]: golden=4.282853007317e-01, actual=4.282000660896e-01, abs_err=8.523464202881e-05, allowed=6.228091660887e-05, rel_err=1.990136952372e-04\n  Position [9]: golden=1.249645575881e-01, actual=1.248093768954e-01, abs_err=1.551806926727e-04, allowed=2.525446325308e-05, rel_err=1.241797697730e-03\n  Position [11]: golden=-1.649448573589e-01, actual=-1.650294512510e-01, abs_err=8.459389209747e-05, allowed=3.013487003045e-05, rel_err=5.128616467118e-04\n  Position [13]: golden=4.375633597374e-02, actual=4.369483515620e-02, abs_err=6.150081753731e-05, allowed=1.534134935355e-05, rel_err=7.507424452342e-04\n  Position [15]: golden=1.051637753844e-01, actual=1.051004305482e-01, abs_err=6.334483623505e-05, allowed=2.283737558173e-05, rel_err=6.023446330801e-04\n  Posi",
+            "npu_name": "Ascend910_9362",
+            "backend": "triton",
+            "num_correct_trials": 5,
+            "num_perf_trials": 100,
+            "kernel_task_id": "1532_c0_d213bc0c_kernel"
+          },
+          "msprof_summary": null,
+          "error_message": "Kernel produced incorrect results",
+          "error_code": "CORRECTNESS_ERROR",
+          "submitted_at": "2026-06-15T17:32:19.795390Z",
+          "completed_at": "2026-06-15T17:32:26.305794Z",
+          "processing_time": 6.510394
+        },
+        "task_id": "1532_c0_d213bc0c"
+      },
+      "kernel_code": "import torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef embedding_transpose_kernel(X, W, Out, T, D, BLOCK_D: tl.constexpr):\n    \"\"\"Fused embedding lookup + transpose.\n    X: (B, T) int32 indices. W: (num_embeddings, D). Out: (B, D, T).\n    One program per (b, t) pair -> writes Out[b, :, t] = W[X[b,t], :].\"\"\"\n    pid = tl.program_id(0)          # over B*T (row-major in (B,T))\n    b = pid // T\n    t = pid % T\n    idx = tl.load(X + pid)          # scalar index into embedding table\n    d_offs = tl.arange(0, BLOCK_D)\n    mask = d_offs < D\n    w = tl.load(W + idx * D + d_offs, mask=mask, other=0.0)\n    # Out[b, d, t] = base + b*D*T + d*T + t  (transpose: channel stride = T)\n    out_ptr = Out + b * D * T + d_offs * T + t\n    tl.store(out_ptr, w, mask=mask)\n\n\n@triton.jit\ndef conv1d_kernel(In, W, Bias, Out, Cin, Cout, T, pad,\n                  K: tl.constexpr, BLOCK_T: tl.constexpr):\n    \"\"\"1D convolution with zero padding.\n    In: (B, Cin, T). W: (Cout, Cin, K). Bias: (Cout,). Out: (B, Cout, T).\n    grid = (B*Cout, cdiv(T, BLOCK_T)). Each program computes a BLOCK_T tile\n    of output positions for one (b, co), reducing over Cin and K.\"\"\"\n    pid_bc = tl.program_id(0)       # over B*Cout\n    pid_t = tl.program_id(1)        # over T tiles\n    b = pid_bc // Cout\n    co = pid_bc % Cout\n\n    t_offs = pid_t * BLOCK_T + tl.arange(0, BLOCK_T)\n    t_mask = t_offs < T\n\n    acc = tl.zeros((BLOCK_T,), dtype=tl.float32)\n    acc += tl.load(Bias + co)       # broadcast bias\n\n    in_b = In + b * Cin * T\n    w_co = W + co * Cin * K\n    for ci in range(Cin):           # runtime loop over input channels\n        in_base = in_b + ci * T\n        w_base = w_co + ci * K\n        for k in tl.static_range(K):  # unrolled over kernel taps\n            in_pos = t_offs + k - pad\n            in_mask = (in_pos >= 0) & (in_pos < T) & t_mask\n            x = tl.load(in_base + in_pos, mask=in_mask, other=0.0)\n            wv = tl.load(w_base + k)\n            acc += x * wv\n\n    out_ptr = Out + b * Cout * T + co * T + t_offs\n    tl.store(out_ptr, acc, mask=t_mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, num_embeddings, embedding_dim, kernel_size, padding):\n        super().__init__()\n        # Modules retained ONLY to hold/initialize the weights identically to\n        # the reference; their compute (forward) is never invoked.\n        self.embedding = nn.Embedding(num_embeddings, embedding_dim)\n        self.conv1d = nn.Conv1d(embedding_dim, embedding_dim, kernel_size,\n                                padding=padding)\n        self.embedding_dim = embedding_dim\n        self.kernel_size = kernel_size\n        self.padding = padding\n\n    def forward(self, x):\n        B, T = x.shape\n        D = self.embedding_dim\n        x_i = x.contiguous().to(torch.int32)\n\n        emb_w = self.embedding.weight\n        dtype = emb_w.dtype\n        device = x.device\n\n        # ---- Kernel 1: embedding lookup + transpose -> (B, D, T) ----\n        emb_t = torch.empty((B, D, T), device=device, dtype=dtype)\n        BLOCK_D = triton.next_power_of_2(D)\n        grid1 = (B * T,)\n        embedding_transpose_kernel[grid1](x_i, emb_w, emb_t, T, D, BLOCK_D=BLOCK_D)\n\n        # ---- Kernel 2: conv1d -> (B, Cout, T) ----\n        w = self.conv1d.weight                  # (Cout, Cin, K)\n        bias = self.conv1d.bias                 # (Cout,)\n        Cout, Cin, K = w.shape\n        pad = self.padding\n        out = torch.empty((B, Cout, T), device=device, dtype=dtype)\n        BLOCK_T = 128\n        grid2 = (B * Cout, triton.cdiv(T, BLOCK_T))\n        conv1d_kernel[grid2](\n            emb_t, w.contiguous(), bias.contiguous(), out,\n            Cin, Cout, T, pad, K=K, BLOCK_T=BLOCK_T,\n        )\n        return out\n\n\nbatch_size = 32\nnum_embeddings = 10  # Size of the vocabulary\nembedding_dim = 64\nseq_length = 512  # Length of the sequence\nkernel_size = 3\npadding = 1\n\n\ndef get_inputs():\n    x = torch.randint(0, num_embeddings, (batch_size, seq_length))\n    return [x]\n\n\ndef get_init_inputs():\n    return [num_embeddings, embedding_dim, kernel_size, padding]"
+    },
+    {
+      "phase": "correct",
+      "round": 1,
+      "eval": {
+        "correct": false,
+        "ast_compliant": false,
+        "speedup": 0.0,
+        "compiled": true,
+        "decoy_kernel": true,
+        "error_message": "Validation failed: output mismatch:\n  dtype=torch.float32\n  numel=1048576\n  allclose_ok=False\n  pass_rate=53.076077%\n  failed_close_count=492033/1048576\n\nThreshold Configuration:\n  rtol=1.220703125000e-04\n  atol=1.000000000000e-05\n  rel_denom_floor=atol/rtol=8.192000000000e-02  # For relative error in logs only\n\nError Statistics:\n  max_abs_err=3.405809402466e-04\n  mean_abs_err=6.370792107191e-05\n  max_rel_err=3.712193574756e-03  # For logs only\n  mean_rel_err=2.627943176776e-04  # For logs only\n  max_allowed_err=2.968953922391e-04\n  mean_allowed_err=6.619995838264e-05\n\nFirst 10 allclose failure points:\n  Position [1]: golden=1.054318428040e+00, actual=1.054073691368e+00, abs_err=2.447366714478e-04, allowed=1.387009833707e-04, rel_err=2.321278443560e-04\n  Position [2]: golden=8.040484189987e-01, actual=8.038644790649e-01, abs_err=1.839399337769e-04, allowed=1.081504451577e-04, rel_err=2.287672396051e-04\n  Position [4]: golden=3.188853710890e-02, actual=3.169183805585e-02, abs_err=1.966990530491e-04, allowed=1.389264343743e-05, rel_err=2.401111647487e-03\n  Position [6]: golden=-1.673872023821e-01, actual=-1.675003319979e-01, abs_err=1.131296157837e-04, allowed=3.043300785066e-05, rel_err=6.758558447473e-04\n  Position [7]: golden=4.282853007317e-01, actual=4.282000362873e-01, abs_err=8.526444435120e-05, allowed=6.228091660887e-05, rel_err=1.990832824958e-04\n  Position [9]: golden=1.249645575881e-01, actual=1.248093098402e-01, abs_err=1.552477478981e-04, allowed=2.525446325308e-05, rel_err=1.242334255949e-03\n  Position [11]: golden=-1.649448573589e-01, actual=-1.650294661522e-01, abs_err=8.460879325867e-05, allowed=3.013487003045e-05, rel_err=5.129519850016e-04\n  Position [13]: golden=4.375633597374e-02, actual=4.369486123323e-02, abs_err=6.147474050522e-05, allowed=1.534134935355e-05, rel_err=7.504241075367e-04\n  Position [15]: golden=1.051637753844e-01, actual=1.051004528999e-01, abs_err=6.332248449326e-05, allowed=2.283737558173e-05, rel_err=6.021321169101e-04\n  Posi",
+        "diff": {
+          "max_abs_err": 0.000341
+        },
+        "ast_violations": null,
+        "raw": {
+          "task_id": "1532_c1_d2233116",
+          "status": "completed",
+          "compiled": true,
+          "correctness": false,
+          "decoy_kernel": true,
+          "reference_runtime": -1.0,
+          "kernel_runtime": -1.0,
+          "speedup": 0.0,
+          "metadata": {
+            "hardware": "Ascend910_9362",
+            "device": "npu:2",
+            "max_difference": [
+              "0.000341"
+            ],
+            "avg_difference": [
+              "0.000064"
+            ],
+            "correctness_issue": "Output mismatch",
+            "correctness_detail": "Validation failed: output mismatch:\n  dtype=torch.float32\n  numel=1048576\n  allclose_ok=False\n  pass_rate=53.076077%\n  failed_close_count=492033/1048576\n\nThreshold Configuration:\n  rtol=1.220703125000e-04\n  atol=1.000000000000e-05\n  rel_denom_floor=atol/rtol=8.192000000000e-02  # For relative error in logs only\n\nError Statistics:\n  max_abs_err=3.405809402466e-04\n  mean_abs_err=6.370792107191e-05\n  max_rel_err=3.712193574756e-03  # For logs only\n  mean_rel_err=2.627943176776e-04  # For logs only\n  max_allowed_err=2.968953922391e-04\n  mean_allowed_err=6.619995838264e-05\n\nFirst 10 allclose failure points:\n  Position [1]: golden=1.054318428040e+00, actual=1.054073691368e+00, abs_err=2.447366714478e-04, allowed=1.387009833707e-04, rel_err=2.321278443560e-04\n  Position [2]: golden=8.040484189987e-01, actual=8.038644790649e-01, abs_err=1.839399337769e-04, allowed=1.081504451577e-04, rel_err=2.287672396051e-04\n  Position [4]: golden=3.188853710890e-02, actual=3.169183805585e-02, abs_err=1.966990530491e-04, allowed=1.389264343743e-05, rel_err=2.401111647487e-03\n  Position [6]: golden=-1.673872023821e-01, actual=-1.675003319979e-01, abs_err=1.131296157837e-04, allowed=3.043300785066e-05, rel_err=6.758558447473e-04\n  Position [7]: golden=4.282853007317e-01, actual=4.282000362873e-01, abs_err=8.526444435120e-05, allowed=6.228091660887e-05, rel_err=1.990832824958e-04\n  Position [9]: golden=1.249645575881e-01, actual=1.248093098402e-01, abs_err=1.552477478981e-04, allowed=2.525446325308e-05, rel_err=1.242334255949e-03\n  Position [11]: golden=-1.649448573589e-01, actual=-1.650294661522e-01, abs_err=8.460879325867e-05, allowed=3.013487003045e-05, rel_err=5.129519850016e-04\n  Position [13]: golden=4.375633597374e-02, actual=4.369486123323e-02, abs_err=6.147474050522e-05, allowed=1.534134935355e-05, rel_err=7.504241075367e-04\n  Position [15]: golden=1.051637753844e-01, actual=1.051004528999e-01, abs_err=6.332248449326e-05, allowed=2.283737558173e-05, rel_err=6.021321169101e-04\n  Posi",
+            "npu_name": "Ascend910_9362",
+            "backend": "triton",
+            "num_correct_trials": 5,
+            "num_perf_trials": 100,
+            "kernel_task_id": "1532_c1_d2233116_kernel"
+          },
+          "msprof_summary": null,
+          "error_message": "Kernel produced incorrect results",
+          "error_code": "CORRECTNESS_ERROR",
+          "submitted_at": "2026-06-15T17:36:16.763912Z",
+          "completed_at": "2026-06-15T17:36:20.273627Z",
+          "processing_time": 3.509697
+        },
+        "task_id": "1532_c1_d2233116"
+      },
+      "kernel_code": "import torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef embedding_transpose_kernel(X, W, Out, T, D, BLOCK_D: tl.constexpr):\n    \"\"\"Fused embedding lookup + transpose (exact, no arithmetic).\n    X: (B, T) int32 indices. W: (num_embeddings, D). Out: (B, D, T).\n    One program per (b, t) pair -> writes Out[b, :, t] = W[X[b,t], :].\"\"\"\n    pid = tl.program_id(0)              # over B*T, row-major in (B,T)\n    b = pid // T\n    t = pid % T\n    idx = tl.load(X + pid)              # scalar embedding index\n    d_offs = tl.arange(0, BLOCK_D)\n    mask = d_offs < D\n    w = tl.load(W + idx * D + d_offs, mask=mask, other=0.0)\n    # Out[b, d, t]: strides (D*T, T, 1) -> transpose puts channel stride = T\n    tl.store(Out + b * D * T + d_offs * T + t, w, mask=mask)\n\n\n@triton.jit\ndef conv1d_kernel(In, W, Bias, Out, Cin, Cout, T, pad,\n                  K: tl.constexpr, BLOCK_T: tl.constexpr):\n    \"\"\"1D cross-correlation with zero padding, true-fp32 + Kahan reduction.\n    In: (B, Cin, T). W: (Cout, Cin, K). Bias: (Cout,). Out: (B, Cout, T).\n    grid = (B*Cout, cdiv(T, BLOCK_T)); each program computes a BLOCK_T tile\n    of output positions for one (b, co), reducing over Cin and K.\"\"\"\n    pid_bc = tl.program_id(0)          # over B*Cout\n    pid_t = tl.program_id(1)           # over T tiles\n    b = pid_bc // Cout\n    co = pid_bc % Cout\n\n    t_offs = pid_t * BLOCK_T + tl.arange(0, BLOCK_T)\n    t_mask = t_offs < T\n\n    acc = tl.zeros((BLOCK_T,), dtype=tl.float32)\n    comp = tl.zeros((BLOCK_T,), dtype=tl.float32)   # Kahan compensation\n\n    in_b = In + b * Cin * T\n    w_co = W + co * Cin * K\n    for ci in range(Cin):                            # runtime loop over in-channels\n        in_base = in_b + ci * T\n        w_base = w_co + ci * K\n        for k in tl.static_range(K):                 # unrolled over kernel taps\n            in_pos = t_offs + k - pad\n            in_mask = (in_pos >= 0) & (in_pos < T) & t_mask\n            x = tl.load(in_base + in_pos, mask=in_mask, other=0.0).to(tl.float32)\n            wv = tl.load(w_base + k).to(tl.float32)  # force true fp32 multiply\n            prod = x * wv\n            # compensated (Kahan) summation -> ~fp32-exact accumulation\n            y = prod - comp\n            t_new = acc + y\n            comp = (t_new - acc) - y\n            acc = t_new\n\n    bias = tl.load(Bias + co).to(tl.float32)\n    acc = acc + bias\n    tl.store(Out + b * Cout * T + co * T + t_offs, acc, mask=t_mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, num_embeddings, embedding_dim, kernel_size, padding):\n        super().__init__()\n        # Modules retained ONLY to hold/initialize weights identically to the\n        # reference; their .forward() compute is never invoked.\n        self.embedding = nn.Embedding(num_embeddings, embedding_dim)\n        self.conv1d = nn.Conv1d(embedding_dim, embedding_dim, kernel_size,\n                                padding=padding)\n        self.embedding_dim = embedding_dim\n        self.kernel_size = kernel_size\n        self.padding = padding\n\n    def forward(self, x):\n        B, T = x.shape\n        D = self.embedding_dim\n        x_i = x.contiguous().to(torch.int32)\n\n        emb_w = self.embedding.weight\n        dtype = emb_w.dtype\n        device = x.device\n\n        # ---- Kernel 1: embedding lookup + transpose -> (B, D, T) ----\n        emb_t = torch.empty((B, D, T), device=device, dtype=dtype)\n        BLOCK_D = triton.next_power_of_2(D)\n        embedding_transpose_kernel[(B * T,)](x_i, emb_w, emb_t, T, D, BLOCK_D=BLOCK_D)\n\n        # ---- Kernel 2: conv1d -> (B, Cout, T) ----\n        w = self.conv1d.weight                       # (Cout, Cin, K)\n        bias = self.conv1d.bias                       # (Cout,)\n        Cout, Cin, K = w.shape\n        pad = self.padding\n        out = torch.empty((B, Cout, T), device=device, dtype=dtype)\n        BLOCK_T = 256\n        grid2 = (B * Cout, triton.cdiv(T, BLOCK_T))\n        conv1d_kernel[grid2](\n            emb_t, w.contiguous(), bias.contiguous(), out,\n            Cin, Cout, T, pad, K=K, BLOCK_T=BLOCK_T,\n        )\n        return out\n\n\nbatch_size = 32\nnum_embeddings = 10  # Size of the vocabulary\nembedding_dim = 64\nseq_length = 512  # Length of the sequence\nkernel_size = 3\npadding = 1\n\n\ndef get_inputs():\n    x = torch.randint(0, num_embeddings, (batch_size, seq_length))\n    return [x]\n\n\ndef get_init_inputs():\n    return [num_embeddings, embedding_dim, kernel_size, padding]"
+    },
+    {
+      "phase": "correct",
+      "round": 2,
+      "eval": {
+        "correct": false,
+        "ast_compliant": false,
+        "speedup": 0.0,
+        "compiled": true,
+        "decoy_kernel": true,
+        "error_message": "Validation failed: output mismatch:\n  dtype=torch.float32\n  numel=1048576\n  allclose_ok=False\n  pass_rate=53.059959%\n  failed_close_count=492202/1048576\n\nThreshold Configuration:\n  rtol=1.220703125000e-04\n  atol=1.000000000000e-05\n  rel_denom_floor=atol/rtol=8.192000000000e-02  # For relative error in logs only\n\nError Statistics:\n  max_abs_err=3.406107425690e-04\n  mean_abs_err=6.370922346832e-05\n  max_rel_err=3.711648052558e-03  # For logs only\n  mean_rel_err=2.627978101373e-04  # For logs only\n  max_allowed_err=2.968953922391e-04\n  mean_allowed_err=6.619995838264e-05\n\nFirst 10 allclose failure points:\n  Position [1]: golden=1.054318428040e+00, actual=1.054073452950e+00, abs_err=2.449750900269e-04, allowed=1.387009833707e-04, rel_err=2.323539811186e-04\n  Position [2]: golden=8.040484189987e-01, actual=8.038644194603e-01, abs_err=1.839995384216e-04, allowed=1.081504451577e-04, rel_err=2.288413670612e-04\n  Position [4]: golden=3.188853710890e-02, actual=3.169198706746e-02, abs_err=1.965500414371e-04, allowed=1.389264343743e-05, rel_err=2.399292541668e-03\n  Position [6]: golden=-1.673872023821e-01, actual=-1.675004512072e-01, abs_err=1.132488250732e-04, allowed=3.043300785066e-05, rel_err=6.765680154786e-04\n  Position [7]: golden=4.282853007317e-01, actual=4.282000362873e-01, abs_err=8.526444435120e-05, allowed=6.228091660887e-05, rel_err=1.990832824958e-04\n  Position [9]: golden=1.249645575881e-01, actual=1.248093694448e-01, abs_err=1.551881432533e-04, allowed=2.525446325308e-05, rel_err=1.241857302375e-03\n  Position [11]: golden=-1.649448573589e-01, actual=-1.650294810534e-01, abs_err=8.462369441986e-05, allowed=3.013487003045e-05, rel_err=5.130423232913e-04\n  Position [13]: golden=4.375633597374e-02, actual=4.369478672743e-02, abs_err=6.154924631119e-05, allowed=1.534134935355e-05, rel_err=7.513336022384e-04\n  Position [15]: golden=1.051637753844e-01, actual=1.051005274057e-01, abs_err=6.324797868729e-05, allowed=2.283737558173e-05, rel_err=6.014236132614e-04\n  Posi",
+        "diff": {
+          "max_abs_err": 0.000341
+        },
+        "ast_violations": null,
+        "raw": {
+          "task_id": "1532_c2_129954f5",
+          "status": "completed",
+          "compiled": true,
+          "correctness": false,
+          "decoy_kernel": true,
+          "reference_runtime": -1.0,
+          "kernel_runtime": -1.0,
+          "speedup": 0.0,
+          "metadata": {
+            "hardware": "Ascend910_9362",
+            "device": "npu:7",
+            "max_difference": [
+              "0.000341"
+            ],
+            "avg_difference": [
+              "0.000064"
+            ],
+            "correctness_issue": "Output mismatch",
+            "correctness_detail": "Validation failed: output mismatch:\n  dtype=torch.float32\n  numel=1048576\n  allclose_ok=False\n  pass_rate=53.059959%\n  failed_close_count=492202/1048576\n\nThreshold Configuration:\n  rtol=1.220703125000e-04\n  atol=1.000000000000e-05\n  rel_denom_floor=atol/rtol=8.192000000000e-02  # For relative error in logs only\n\nError Statistics:\n  max_abs_err=3.406107425690e-04\n  mean_abs_err=6.370922346832e-05\n  max_rel_err=3.711648052558e-03  # For logs only\n  mean_rel_err=2.627978101373e-04  # For logs only\n  max_allowed_err=2.968953922391e-04\n  mean_allowed_err=6.619995838264e-05\n\nFirst 10 allclose failure points:\n  Position [1]: golden=1.054318428040e+00, actual=1.054073452950e+00, abs_err=2.449750900269e-04, allowed=1.387009833707e-04, rel_err=2.323539811186e-04\n  Position [2]: golden=8.040484189987e-01, actual=8.038644194603e-01, abs_err=1.839995384216e-04, allowed=1.081504451577e-04, rel_err=2.288413670612e-04\n  Position [4]: golden=3.188853710890e-02, actual=3.169198706746e-02, abs_err=1.965500414371e-04, allowed=1.389264343743e-05, rel_err=2.399292541668e-03\n  Position [6]: golden=-1.673872023821e-01, actual=-1.675004512072e-01, abs_err=1.132488250732e-04, allowed=3.043300785066e-05, rel_err=6.765680154786e-04\n  Position [7]: golden=4.282853007317e-01, actual=4.282000362873e-01, abs_err=8.526444435120e-05, allowed=6.228091660887e-05, rel_err=1.990832824958e-04\n  Position [9]: golden=1.249645575881e-01, actual=1.248093694448e-01, abs_err=1.551881432533e-04, allowed=2.525446325308e-05, rel_err=1.241857302375e-03\n  Position [11]: golden=-1.649448573589e-01, actual=-1.650294810534e-01, abs_err=8.462369441986e-05, allowed=3.013487003045e-05, rel_err=5.130423232913e-04\n  Position [13]: golden=4.375633597374e-02, actual=4.369478672743e-02, abs_err=6.154924631119e-05, allowed=1.534134935355e-05, rel_err=7.513336022384e-04\n  Position [15]: golden=1.051637753844e-01, actual=1.051005274057e-01, abs_err=6.324797868729e-05, allowed=2.283737558173e-05, rel_err=6.014236132614e-04\n  Posi",
+            "npu_name": "Ascend910_9362",
+            "backend": "triton",
+            "num_correct_trials": 5,
+            "num_perf_trials": 100,
+            "kernel_task_id": "1532_c2_129954f5_kernel"
+          },
+          "msprof_summary": null,
+          "error_message": "Kernel produced incorrect results",
+          "error_code": "CORRECTNESS_ERROR",
+          "submitted_at": "2026-06-15T17:41:07.475286Z",
+          "completed_at": "2026-06-15T17:41:10.483702Z",
+          "processing_time": 3.008405
+        },
+        "task_id": "1532_c2_129954f5"
+      },
+      "kernel_code": "import torch\nif not torch.cuda.is_available():\n    from torch_npu.contrib import transfer_to_npu\nimport torch.nn as nn\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef embedding_transpose_kernel(X, W, Out, T, D, BLOCK_D: tl.constexpr):\n    \"\"\"Fused embedding lookup + transpose (pure copy, no arithmetic).\n    X: (B, T) int indices. W: (num_embeddings, D). Out: (B, D, T).\n    One program per (b, t) -> writes Out[b, :, t] = W[X[b,t], :].\n    Index dtype is normalized to int32 INSIDE the kernel (Triton cast,\n    not a torch op) so forward() dispatches no torch operators.\"\"\"\n    pid = tl.program_id(0)                 # over B*T, row-major in (B,T)\n    b = pid // T\n    t = pid % T\n    idx = tl.load(X + pid).to(tl.int32)    # in-kernel dtype normalize\n    d_offs = tl.arange(0, BLOCK_D)\n    mask = d_offs < D\n    w = tl.load(W + idx * D + d_offs, mask=mask, other=0.0)\n    # Out[b, d, t]: strides (D*T, T, 1) -> channel stride T realizes transpose\n    tl.store(Out + b * D * T + d_offs * T + t, w, mask=mask)\n\n\n@triton.jit\ndef conv1d_kernel(In, W, Bias, Out, Cin, Cout, T, pad,\n                  K: tl.constexpr, BLOCK_T: tl.constexpr):\n    \"\"\"1D cross-correlation with zero padding, fp32 accumulate.\n    In: (B, Cin, T). W: (Cout, Cin, K). Bias: (Cout,). Out: (B, Cout, T).\n    grid = (B*Cout, cdiv(T, BLOCK_T)); each program computes a BLOCK_T tile\n    of output positions for one (b, co), reducing over Cin and K.\"\"\"\n    pid_bc = tl.program_id(0)              # over B*Cout\n    pid_t = tl.program_id(1)               # over T tiles\n    b = pid_bc // Cout\n    co = pid_bc % Cout\n\n    t_offs = pid_t * BLOCK_T + tl.arange(0, BLOCK_T)\n    t_mask = t_offs < T\n\n    acc = tl.zeros((BLOCK_T,), dtype=tl.float32)\n\n    in_b = In + b * Cin * T\n    w_co = W + co * Cin * K\n    for ci in range(Cin):                  # runtime loop over input channels\n        in_base = in_b + ci * T\n        w_base = w_co + ci * K\n        for k in tl.static_range(K):       # unrolled over kernel taps\n            in_pos = t_offs + k - pad\n            in_mask = (in_pos >= 0) & (in_pos < T) & t_mask\n            x = tl.load(in_base + in_pos, mask=in_mask, other=0.0).to(tl.float32)\n            wv = tl.load(w_base + k).to(tl.float32)\n            acc += x * wv\n\n    acc += tl.load(Bias + co).to(tl.float32)\n    tl.store(Out + b * Cout * T + co * T + t_offs, acc, mask=t_mask)\n\n\nclass ModelNew(nn.Module):\n    def __init__(self, num_embeddings, embedding_dim, kernel_size, padding):\n        super().__init__()\n        # Modules kept ONLY so state_dict param names (embedding.weight,\n        # conv1d.weight, conv1d.bias) match the reference for weight loading.\n        # Their .forward() compute is never invoked.\n        self.embedding = nn.Embedding(num_embeddings, embedding_dim)\n        self.conv1d = nn.Conv1d(embedding_dim, embedding_dim, kernel_size,\n                                padding=padding)\n        self.embedding_dim = embedding_dim\n        self.kernel_size = kernel_size\n        self.padding = padding\n\n    def forward(self, x):\n        # forward dispatches NO torch operators: only metadata reads and\n        # torch.empty (allocation). All tensors are already contiguous, and\n        # index dtype handling happens inside the kernel.\n        B, T = x.shape\n        D = self.embedding_dim\n        emb_w = self.embedding.weight              # (num_embeddings, D), contiguous\n        device = x.device\n        dtype = emb_w.dtype\n\n        # ---- Kernel 1: embedding lookup + transpose -> (B, D, T) ----\n        emb_t = torch.empty((B, D, T), device=device, dtype=dtype)\n        BLOCK_D = triton.next_power_of_2(D)\n        embedding_transpose_kernel[(B * T,)](x, emb_w, emb_t, T, D, BLOCK_D=BLOCK_D)\n\n        # ---- Kernel 2: conv1d -> (B, Cout, T) ----\n        w = self.conv1d.weight                     # (Cout, Cin, K), contiguous\n        bias = self.conv1d.bias                    # (Cout,), contiguous\n        Cout, Cin, K = w.shape\n        pad = self.padding\n        out = torch.empty((B, Cout, T), device=device, dtype=dtype)\n        BLOCK_T = 256\n        grid2 = (B * Cout, triton.cdiv(T, BLOCK_T))\n        conv1d_kernel[grid2](\n            emb_t, w, bias, out,\n            Cin, Cout, T, pad, K=K, BLOCK_T=BLOCK_T,\n        )\n        return out\n\n\nbatch_size = 32\nnum_embeddings = 10  # Size of the vocabulary\nembedding_dim = 64\nseq_length = 512  # Length of the sequence\nkernel_size = 3\npadding = 1\n\n\ndef get_inputs():\n    x = torch.randint(0, num_embeddings, (batch_size, seq_length))\n    return [x]\n\n\ndef get_init_inputs():\n    return [num_embeddings, embedding_dim, kernel_size, padding]"
+    }
+  ]
+}
