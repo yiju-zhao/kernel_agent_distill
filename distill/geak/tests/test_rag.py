@@ -15,6 +15,14 @@ def test_reference_code_without_known_ops_falls_back_to_name_templates():
     out = retrieve("63_Gemm_ReLU_Divide", reference_code="class Model: pass")
     assert any("tl.dot" in t for t in out)
 
+def test_reference_code_templates_merge_with_name_templates():
+    out = retrieve(
+        "63_Gemm_ReLU_Divide",
+        reference_code="import torch.nn.functional as F\ny = torch.matmul(x, w)\nreturn F.relu(y).div(2.0)",
+    )
+    assert any("tl.dot" in t for t in out)
+    assert any("elementwise" in t.lower() for t in out)
+
 def test_matmul_retrieves_matmul_template():
     out = retrieve("29_Matmul_Mish_Mish")
     assert any("tl.dot" in t for t in out)

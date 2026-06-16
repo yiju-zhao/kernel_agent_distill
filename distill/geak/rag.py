@@ -60,6 +60,14 @@ def _retrieve_by_name(problem_name: str, max_templates: int = 2) -> list:
     out = [_load(fn) for fn in files[:max_templates]]
     return [t for t in out if t]
 
+def _dedupe_texts(texts):
+    out, seen = [], set()
+    for text in texts:
+        if text and text not in seen:
+            seen.add(text)
+            out.append(text)
+    return out
+
 def retrieve(problem_name: str, reference_code: str = None, max_templates: int = 4) -> list:
     if isinstance(reference_code, int) and max_templates == 4:
         max_templates = reference_code
@@ -79,14 +87,10 @@ def retrieve(problem_name: str, reference_code: str = None, max_templates: int =
         for op in ops:
             files.extend(op_files.get(op, []))
         loaded = [_load_skill_file("gotchas.md")]
-        template_texts = []
         for fn in files[:max_templates]:
             p = os.path.join(ASCEND_TPL_DIR, fn)
             if os.path.exists(p):
-                template_texts.append(open(p).read())
-        if not template_texts:
-            loaded.extend(_retrieve_by_name(problem_name, max_templates=max_templates))
-            return [t for t in loaded if t]
-        loaded.extend(template_texts)
-        return [t for t in loaded if t]
+                loaded.append(open(p).read())
+        loaded.extend(_retrieve_by_name(problem_name, max_templates=max_templates))
+        return _dedupe_texts(loaded)
     return _retrieve_by_name(problem_name, max_templates=max_templates)
