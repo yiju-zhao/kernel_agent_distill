@@ -5,3 +5,4 @@ dump.rdb
 logs/
 nohup.out
 .live_preview.lock
+.worktrees/
