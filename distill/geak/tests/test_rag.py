@@ -45,6 +45,16 @@ def test_numeric_conv1d_problem_uses_reference_code():
     joined = "\n".join(out)
     assert "Conv1d template" in joined
     assert "Ascend Triton gotchas" in joined
+    assert "oc_block" in joined
+    assert "DILATION" in joined
+
+
+def test_conv2d_template_includes_dilation_formula():
+    ref = "import torch.nn.functional as F\nreturn F.conv2d(x, w, padding=1, dilation=2)\n"
+    joined = "\n".join(retrieve("17_Conv2d_InstanceNorm_Divide", reference_code=ref))
+    assert "DH" in joined and "DW" in joined
+    assert "eff_kh" in joined and "eff_kw" in joined
+    assert "kw * DW" in joined
 
 
 def test_embedding_problem_uses_embedding_template():

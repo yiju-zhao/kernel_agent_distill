@@ -130,6 +130,16 @@ class _Visitor(ast.NodeVisitor):
             self.violations.append(_violation(node, _call_text(node)))
         self.generic_visit(node)
 
+    def visit_BinOp(self, node):
+        if isinstance(node.op, ast.MatMult):
+            self.violations.append(_violation(node, _call_text(node)))
+        self.generic_visit(node)
+
+    def visit_AugAssign(self, node):
+        if isinstance(node.op, ast.MatMult):
+            self.violations.append(_violation(node, _call_text(node)))
+        self.generic_visit(node)
+
 
 def check_kernel_code(kernel_code):
     try:

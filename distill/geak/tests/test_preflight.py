@@ -189,6 +189,21 @@ class ModelNew:
     assert any(".mean" in t for t in texts)
 
 
+def test_rejects_matmul_operator_and_augassign():
+    code = '''
+class ModelNew:
+    def forward(self, x, w):
+        y = x @ w
+        y @= w
+        return y
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("x @ w" in t for t in texts)
+    assert any("y @= w" in t for t in texts)
+
+
 def test_rejects_functional_and_tensor_compute_methods():
     code = '''
 import torch
