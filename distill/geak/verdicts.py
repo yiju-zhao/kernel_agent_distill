@@ -9,12 +9,13 @@ def _error(ev):
 def classify_verdict(ev):
     err = _error(ev)
     low = err.lower()
-    if ev.get("correct") and ev.get("ast_compliant"):
+    if ev.get("correct") and not ev.get("decoy_kernel") and ev.get("ast_compliant") is not False:
         return "pass"
     if ev.get("decoy_kernel") or ev.get("ast_compliant") is False:
         if ev.get("ast_violations") or "static preflight" in low:
             return "static_decoy"
-    if "remote eval timed out" in low or "remote end closed" in low or "tunnel connection failed" in low:
+    if (("remote" in low and ("timed out" in low or "timeout" in low or "closed" in low))
+            or "tunnel connection failed" in low):
         return "remote_timeout_or_disconnect"
     if "no module named 'tbe'" in low or "geinitialize failed" in low or "aclsetcompileopt" in low:
         return "cann_env_runtime"

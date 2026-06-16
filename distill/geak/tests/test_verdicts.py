@@ -11,6 +11,11 @@ def test_classifies_static_decoy():
     assert classify_verdict(ev) == "static_decoy"
 
 
+def test_classifies_pass_without_ast_compliant_key():
+    ev = {"compiled": True, "correct": True, "decoy_kernel": False}
+    assert classify_verdict(ev) == "pass"
+
+
 def test_classifies_output_mismatch_and_extracts_pass_rate():
     ev = {
         "compiled": True,
@@ -32,6 +37,12 @@ def test_classifies_grid_limit_and_ub_overflow():
 def test_classifies_infra_errors():
     assert classify_verdict({"compiled": None, "error_message": "remote eval timed out after 1800s"}) == "remote_timeout_or_disconnect"
     assert classify_verdict({"compiled": None, "error_message": "Remote end closed connection without response"}) == "remote_timeout_or_disconnect"
+
+
+def test_classifies_remote_infra_variants():
+    assert classify_verdict({"compiled": None, "error_message": "remote timeout after 600s"}) == "remote_timeout_or_disconnect"
+    assert classify_verdict({"compiled": None, "error_message": "remote closed connection"}) == "remote_timeout_or_disconnect"
+    assert classify_verdict({"compiled": None, "error_message": "tunnel connection failed: connect refused"}) == "remote_timeout_or_disconnect"
 
 
 def test_classifies_cann_env_error():

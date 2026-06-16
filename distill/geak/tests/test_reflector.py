@@ -61,3 +61,12 @@ def test_reflector_gives_decoy_forbidden_calls():
     assert "self.conv" in msg
     assert "torch.relu" in msg
     assert "@triton.jit" in msg
+
+
+def test_reflector_surfaces_unknown_error_when_correct_not_false():
+    ev = {"compiled": True, "correct": None, "decoy_kernel": False,
+          "error_message": "unexpected evaluator status payload"}
+    msg = build_feedback(ev)
+    assert "failure_category: unknown" in msg
+    assert "ERROR:" in msg
+    assert "unexpected evaluator status payload" in msg

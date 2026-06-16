@@ -53,7 +53,7 @@ def build_feedback(ev: dict) -> str:
                      f"n_mismatch={d.get('n_mismatch')} (frac {d.get('frac_mismatch')}), "
                      f"first_bad_index={d.get('first_bad_index')}. Your kernel computes the wrong "
                      "values — check indexing/masking/accumulation around that region.")
-    elif ev.get("correct") is False and ev.get("error_message"):
+    elif ev.get("error_message"):
         lines.append(f"\nERROR: {ev['error_message'][:1200]}")
 
     lines.append(f"\nReturn a corrected, complete `class ModelNew` in one ```python block. {HARD_RULE}")
