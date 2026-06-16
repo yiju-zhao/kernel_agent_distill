@@ -20,7 +20,7 @@ TORCH_COMPUTE_FUNCS = {
 }
 NN_ALLOWED_CLASSES = {"Module", "Parameter"}
 TORCH_ALLOWED_FUNCS = {"empty", "empty_like", "zeros", "zeros_like", "randn", "randint"}
-NON_TENSOR_METHOD_ROOTS = {"tl", "math"}
+NON_TENSOR_METHOD_ROOTS = {"tl", "math", "triton"}
 
 
 def _attr_path(node):
@@ -65,10 +65,37 @@ class _Visitor(ast.NodeVisitor):
         self.violations = []
         self._in_forward = False
         self._module_attrs = set()
+        self._aliases = {}
+
+    def _resolve_alias(self, path):
+        if not path:
+            return path
+        root, _, rest = path.partition(".")
+        alias = self._aliases.get(root)
+        if not alias:
+            return path
+        return alias + ("." + rest if rest else "")
+
+    def visit_Import(self, node):
+        for alias in node.names:
+            local = alias.asname or alias.name.split(".")[0]
+            self._aliases[local] = alias.name
+        self.generic_visit(node)
+
+    def visit_ImportFrom(self, node):
+        if not node.module:
+            self.generic_visit(node)
+            return
+        for alias in node.names:
+            if alias.name == "*":
+                continue
+            local = alias.asname or alias.name
+            self._aliases[local] = node.module + "." + alias.name
+        self.generic_visit(node)
 
     def visit_Assign(self, node):
         if isinstance(node.value, ast.Call):
-            path = _attr_path(node.value.func)
+            path = self._resolve_alias(_attr_path(node.value.func))
             if _is_forbidden_nn_path(path):
                 for target in node.targets:
                     if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name):
@@ -83,11 +110,11 @@ class _Visitor(ast.NodeVisitor):
         self._in_forward = old
 
     def visit_Call(self, node):
-        path = _attr_path(node.func)
+        path = self._resolve_alias(_attr_path(node.func))
         name = path.split(".")[-1] if path else ""
         if _is_forbidden_nn_path(path):
             self.violations.append(_violation(node, _call_text(node)))
-        elif path.startswith("F."):
+        elif path.startswith("F.") or path.startswith("torch.nn.functional."):
             self.violations.append(_violation(node, _call_text(node)))
         elif path.startswith("torch.") and name in TORCH_COMPUTE_FUNCS and name not in TORCH_ALLOWED_FUNCS:
             self.violations.append(_violation(node, _call_text(node)))
@@ -115,6 +142,8 @@ def check_kernel_code(kernel_code):
 
 
 def make_preflight_verdict(result):
+    if result.get("status") != "failed":
+        raise ValueError("make_preflight_verdict requires a failed preflight result")
     violations = [f"line {v.get('line', 0)}: {v.get('text', '')}" for v in result.get("violations", [])]
     return {
         "correct": False,

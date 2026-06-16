@@ -1,5 +1,6 @@
 import os
 import sys
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
@@ -39,6 +40,48 @@ class ModelNew(nn.Module):
     assert result["status"] == "failed"
     assert any("self.embedding" in t for t in texts)
     assert any("torch.relu" in t for t in texts)
+
+
+def test_rejects_from_torch_imported_compute_func():
+    code = '''
+from torch import relu
+class ModelNew:
+    def forward(self, x):
+        return relu(x)
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("relu" in t for t in texts)
+
+
+def test_rejects_from_torch_nn_imported_constructor_alias():
+    code = '''
+from torch.nn import Conv1d as C
+class ModelNew:
+    def __init__(self):
+        self.conv = C(3, 4, 3)
+    def forward(self, x):
+        return self.conv(x)
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("C(" in t for t in texts)
+    assert any("self.conv" in t for t in texts)
+
+
+def test_rejects_from_torch_functional_imported_compute_alias():
+    code = '''
+from torch.nn.functional import conv1d as c
+class ModelNew:
+    def forward(self, x, w, b):
+        return c(x, w, b)
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("c(" in t for t in texts)
 
 
 def test_rejects_nn_normalization_and_activation_modules_in_forward():
@@ -249,3 +292,8 @@ def test_preflight_verdict_shape():
         "ast_violations": ["line 7: self.conv(x)"],
         "raw": None,
     }
+
+
+def test_preflight_verdict_requires_failed_result():
+    with pytest.raises(ValueError, match="requires a failed preflight result"):
+        make_preflight_verdict({"status": "passed", "violations": []})
