@@ -20,3 +20,23 @@ def test_conv_retrieves_conv_skeleton():
         out = retrieve(name)
         assert any("conv2d_kernel" in t for t in out), name      # conv skeleton present
         assert any("tl.dot" in t for t in out), name             # + matmul (im2col) reference
+
+
+def test_numeric_conv1d_problem_uses_reference_code():
+    ref = "import torch.nn as nn\nclass Model(nn.Module):\n    def __init__(self):\n        self.conv1d = nn.Conv1d(3, 64, 3)\n"
+    out = retrieve("173", reference_code=ref)
+    joined = "\n".join(out)
+    assert "Conv1d template" in joined
+    assert "Ascend Triton gotchas" in joined
+
+
+def test_embedding_problem_uses_embedding_template():
+    ref = "import torch.nn as nn\nclass Model(nn.Module):\n    def __init__(self):\n        self.embedding = nn.Embedding(10, 64)\n"
+    out = retrieve("1532", reference_code=ref)
+    assert any("embedding_gather_kernel" in t for t in out)
+
+
+def test_module_dict_problem_uses_unroll_template():
+    ref = "import torch.nn as nn\nclass Model(nn.Module):\n    def __init__(self, module_dict):\n        self.module_dict = nn.ModuleDict(module_dict)\n"
+    out = retrieve("1420", reference_code=ref)
+    assert any("ModuleDict unroll" in t for t in out)
