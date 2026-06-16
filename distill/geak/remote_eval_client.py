@@ -4,6 +4,7 @@ and same return-dict shape as eval_client.parse_response.
 
 GB10 env: RELAY_URL=https://47.76.103.20 (direct, no proxy), RELAY_TOKEN=<token>."""
 import os
+import re
 import sys
 import time
 
@@ -12,8 +13,18 @@ _RELAY_DIR = "/home/yubaifeng/e84381970/drkernel-lab/cluster/queue-relay"
 
 def _infra_error_message(exc):
     text = str(exc)
-    markers = ("Remote end closed", "Tunnel connection failed", "timed out", "407", "403", "504")
-    return text if any(m in text for m in markers) else None
+    lowered = text.lower()
+    markers = ("remote end closed", "tunnel connection failed", "timed out")
+    if any(m in lowered for m in markers) or re.search(r"\b(?:407|403|504)\b", text):
+        return text
+    return None
+
+
+def _synthetic_verdict(error_message, infra_failure):
+    return {"correct": False, "ast_compliant": None, "speedup": None,
+            "compiled": None, "decoy_kernel": None,
+            "error_message": error_message, "diff": None,
+            "ast_violations": None, "infra_failure": infra_failure}
 
 
 class RemoteEvalClient:
@@ -50,22 +61,25 @@ class RemoteEvalClient:
             except Exception as e:
                 msg = _infra_error_message(e)
                 if msg and infra_errors < self.infra_retries:
+                    now = time.time()
+                    if now >= deadline:
+                        return _synthetic_verdict(
+                            f"remote eval timed out after {self.timeout}s", True)
                     infra_errors += 1
                     if self.poll:
-                        time.sleep(self.poll)
+                        time.sleep(min(self.poll, max(0, deadline - now)))
                     continue
-                return {"correct": False, "ast_compliant": None, "speedup": None,
-                        "compiled": None, "decoy_kernel": None,
-                        "error_message": msg or str(e), "diff": None,
-                        "ast_violations": None, "infra_failure": bool(msg)}
+                return _synthetic_verdict(msg or str(e), bool(msg))
             if item is not None:
                 if item.get("task_id") == task_id:
                     return item
-                self.relay.enqueue(self.result_queue, item)  # not ours — put back
+                try:
+                    self.relay.enqueue(self.result_queue, item)  # not ours — put back
+                except Exception as e:
+                    msg = _infra_error_message(e)
+                    return _synthetic_verdict(msg or str(e), bool(msg))
             if time.time() >= deadline:
-                return {"correct": False, "ast_compliant": None, "speedup": None,
-                        "compiled": None, "decoy_kernel": None,
-                        "error_message": f"remote eval timed out after {self.timeout}s",
-                        "diff": None, "ast_violations": None, "infra_failure": True}
+                return _synthetic_verdict(
+                    f"remote eval timed out after {self.timeout}s", True)
             if self.poll:
                 time.sleep(self.poll)
