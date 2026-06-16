@@ -53,6 +53,10 @@ def _retrieve_by_name(problem_name: str, max_templates: int = 2) -> list:
     return [t for t in out if t]
 
 def retrieve(problem_name: str, reference_code: str = None, max_templates: int = 4) -> list:
+    if isinstance(reference_code, int) and max_templates == 4:
+        max_templates = reference_code
+        reference_code = None
+
     files = []
     if reference_code:
         ops = classify_reference_code(reference_code)

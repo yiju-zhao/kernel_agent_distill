@@ -6,6 +6,11 @@ def test_gemm_retrieves_matmul_template():
     out = retrieve("63_Gemm_ReLU_Divide")
     assert any("tl.dot" in t for t in out)          # matmul epilogue template present
 
+def test_gemm_positional_max_templates_stays_name_based():
+    out = retrieve("63_Gemm_ReLU_Divide", 1)
+    assert len(out) == 1
+    assert "tl.dot" in out[0]
+
 def test_matmul_retrieves_matmul_template():
     out = retrieve("29_Matmul_Mish_Mish")
     assert any("tl.dot" in t for t in out)
