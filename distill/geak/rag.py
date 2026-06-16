@@ -1,5 +1,5 @@
 """Tiny keyword-based RAG over a flat store of pure-Triton reference templates."""
-import os, glob
+import os, glob, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 TPL_DIR = os.path.join(HERE, "templates")
 SKILL_DIR = os.path.join(HERE, "skills", "triton_ascend")
@@ -21,14 +21,22 @@ def _load(fn):
 
 def classify_reference_code(reference_code: str) -> list:
     text = reference_code or ""
+    lower = text.lower()
     ops = []
+    elementwise_names = (
+        "relu", "abs", "clamp", "tanh", "sigmoid", "gelu", "silu",
+        "add", "mul", "div", "exp", "sqrt",
+    )
     checks = [
-        ("conv1d", "Conv1d" in text or "F.conv1d" in text),
-        ("conv2d", "Conv2d" in text or "F.conv2d" in text),
-        ("conv3d", "Conv3d" in text or "F.conv3d" in text),
-        ("embedding", "Embedding" in text),
-        ("module_dict", "ModuleDict" in text),
-        ("elementwise", any(s in text for s in ("torch.relu", "ReLU", "torch.abs", "torch.clamp", "Tanh"))),
+        ("conv1d", bool(re.search(r"(?:\b|\.)conv1d\s*\(", lower))),
+        ("conv2d", bool(re.search(r"(?:\b|\.)conv2d\s*\(", lower))),
+        ("conv3d", bool(re.search(r"(?:\b|\.)conv3d\s*\(", lower))),
+        ("embedding", bool(re.search(r"(?:\b|\.)embedding\s*\(", lower))),
+        ("module_dict", bool(re.search(r"(?:\b|\.)moduledict\s*\(", lower))),
+        ("elementwise", any(
+            re.search(r"(?:\b|\.)" + re.escape(name) + r"\s*\(", lower)
+            for name in elementwise_names
+        )),
     ]
     for op, present in checks:
         if present and op not in ops:
@@ -71,9 +79,14 @@ def retrieve(problem_name: str, reference_code: str = None, max_templates: int =
         for op in ops:
             files.extend(op_files.get(op, []))
         loaded = [_load_skill_file("gotchas.md")]
+        template_texts = []
         for fn in files[:max_templates]:
             p = os.path.join(ASCEND_TPL_DIR, fn)
             if os.path.exists(p):
-                loaded.append(open(p).read())
+                template_texts.append(open(p).read())
+        if not template_texts:
+            loaded.extend(_retrieve_by_name(problem_name, max_templates=max_templates))
+            return [t for t in loaded if t]
+        loaded.extend(template_texts)
         return [t for t in loaded if t]
     return _retrieve_by_name(problem_name, max_templates=max_templates)

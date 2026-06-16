@@ -1,11 +1,12 @@
 # Conv1d template: pure Triton, no nn.Conv1d call in forward.
-# Use a grid shaped as (N, ceil(OW / BLOCK_OW)) and keep each dimension below 65535.
+# Use a grid shaped as (N, ceil(OC / BLOCK_OC), ceil(OW / BLOCK_OW))
+# and keep each dimension below 65535.
 @triton.jit
 def conv1d_kernel(X, W, B, Y, W_IN, OW, IC: tl.constexpr, OC: tl.constexpr, KW: tl.constexpr, HAS_BIAS: tl.constexpr, BLOCK_OC: tl.constexpr, BLOCK_OW: tl.constexpr):
-    pid = tl.program_id(0)
-    n = pid // tl.cdiv(OW, BLOCK_OW)
-    ow_block = pid % tl.cdiv(OW, BLOCK_OW)
-    oc = tl.arange(0, BLOCK_OC)
+    n = tl.program_id(0)
+    oc_block = tl.program_id(1)
+    ow_block = tl.program_id(2)
+    oc = oc_block * BLOCK_OC + tl.arange(0, BLOCK_OC)
     ow = ow_block * BLOCK_OW + tl.arange(0, BLOCK_OW)
     acc = tl.zeros((BLOCK_OC, BLOCK_OW), dtype=tl.float32)
     for ic in tl.static_range(0, IC):

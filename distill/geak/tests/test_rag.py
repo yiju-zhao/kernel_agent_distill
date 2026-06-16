@@ -1,6 +1,6 @@
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from geak.rag import retrieve
+from geak.rag import classify_reference_code, retrieve
 
 def test_gemm_retrieves_matmul_template():
     out = retrieve("63_Gemm_ReLU_Divide")
@@ -10,6 +10,10 @@ def test_gemm_positional_max_templates_stays_name_based():
     out = retrieve("63_Gemm_ReLU_Divide", 1)
     assert len(out) == 1
     assert "tl.dot" in out[0]
+
+def test_reference_code_without_known_ops_falls_back_to_name_templates():
+    out = retrieve("63_Gemm_ReLU_Divide", reference_code="class Model: pass")
+    assert any("tl.dot" in t for t in out)
 
 def test_matmul_retrieves_matmul_template():
     out = retrieve("29_Matmul_Mish_Mish")
@@ -45,3 +49,28 @@ def test_module_dict_problem_uses_unroll_template():
     ref = "import torch.nn as nn\nclass Model(nn.Module):\n    def __init__(self, module_dict):\n        self.module_dict = nn.ModuleDict(module_dict)\n"
     out = retrieve("1420", reference_code=ref)
     assert any("ModuleDict unroll" in t for t in out)
+
+
+def test_classifier_detects_functional_relu_as_elementwise():
+    assert "elementwise" in classify_reference_code("import torch.nn.functional as F\nx = F.relu(x)")
+
+
+def test_classifier_detects_torch_nn_functional_conv2d():
+    ops = classify_reference_code("y = torch.nn.functional.conv2d(x, weight, bias)")
+    assert "conv2d" in ops
+
+
+def test_classifier_detects_tensor_relu_method_as_elementwise():
+    assert "elementwise" in classify_reference_code("return x.relu()")
+
+
+def test_classifier_detects_common_arithmetic_and_activation_elementwise():
+    refs = [
+        "return torch.sigmoid(x)",
+        "return F.gelu(x)",
+        "return torch.nn.functional.silu(x)",
+        "return x.add(y).mul(scale).div(2.0)",
+        "return torch.exp(x) + torch.sqrt(y)",
+    ]
+    for ref in refs:
+        assert "elementwise" in classify_reference_code(ref), ref
