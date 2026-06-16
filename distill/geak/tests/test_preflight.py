@@ -1,0 +1,83 @@
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+from geak.preflight import check_kernel_code, make_preflight_verdict
+
+
+def test_rejects_nn_conv_in_forward():
+    code = '''
+import torch
+import torch.nn as nn
+class ModelNew(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.conv = nn.Conv1d(3, 64, 3)
+    def forward(self, x):
+        return self.conv(x)
+'''
+    result = check_kernel_code(code)
+    assert result["status"] == "failed"
+    assert any("self.conv" in v["text"] for v in result["violations"])
+
+
+def test_rejects_embedding_and_torch_compute():
+    code = '''
+import torch
+import torch.nn as nn
+class ModelNew(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.embedding = nn.Embedding(10, 64)
+    def forward(self, x):
+        y = self.embedding(x)
+        return torch.relu(y)
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("self.embedding" in t for t in texts)
+    assert any("torch.relu" in t for t in texts)
+
+
+def test_rejects_functional_and_tensor_compute_methods():
+    code = '''
+import torch
+import torch.nn.functional as F
+class ModelNew:
+    def forward(self, x, w, b):
+        y = F.conv1d(x, w, b, padding=1)
+        return y.mean(dim=1)
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("F.conv1d" in t for t in texts)
+    assert any(".mean" in t for t in texts)
+
+
+def test_allows_parameter_allocation_and_shape_plumbing():
+    code = '''
+import torch
+import torch.nn as nn
+class ModelNew(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.weight = nn.Parameter(torch.empty(64, 3, 3))
+    def forward(self, x):
+        n, c, w = x.shape
+        out = torch.empty((n, 64, w - 2), device=x.device, dtype=x.dtype)
+        return out
+'''
+    result = check_kernel_code(code)
+    assert result == {"status": "passed", "violations": []}
+
+
+def test_preflight_verdict_shape():
+    result = {"status": "failed", "violations": [{"line": 7, "text": "self.conv(x)"}]}
+    verdict = make_preflight_verdict(result)
+    assert verdict["correct"] is False
+    assert verdict["ast_compliant"] is False
+    assert verdict["decoy_kernel"] is True
+    assert verdict["ast_violations"] == ["line 7: self.conv(x)"]
