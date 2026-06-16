@@ -149,6 +149,36 @@ class ModelNew(nn.Module):
     assert result == {"status": "passed", "violations": []}
 
 
+def test_allows_triton_compute_calls():
+    code = '''
+import triton
+import triton.language as tl
+@triton.jit
+def kernel(x, y):
+    values = tl.exp(x)
+    reduced = tl.max(values, axis=0)
+    summed = tl.sum(reduced, axis=0)
+    tl.store(y, summed)
+class ModelNew:
+    def forward(self, x):
+        return x
+'''
+    result = check_kernel_code(code)
+    assert result == {"status": "passed", "violations": []}
+
+
+def test_allows_math_utility_calls():
+    code = '''
+import math
+BLOCK = math.sqrt(64)
+class ModelNew:
+    def forward(self, x):
+        return x
+'''
+    result = check_kernel_code(code)
+    assert result == {"status": "passed", "violations": []}
+
+
 def test_preflight_verdict_shape():
     result = {"status": "failed", "violations": [{"line": 7, "text": "self.conv(x)"}]}
     verdict = make_preflight_verdict(result)

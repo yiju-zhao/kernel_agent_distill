@@ -14,6 +14,7 @@ TENSOR_COMPUTE_METHODS = {
 }
 NN_ALLOWED_CLASSES = {"Module", "Parameter"}
 TORCH_ALLOWED_FUNCS = {"empty", "empty_like", "zeros", "zeros_like", "randn", "randint"}
+NON_TENSOR_METHOD_ROOTS = {"tl", "math"}
 
 
 def _attr_path(node):
@@ -40,6 +41,10 @@ def _call_text(node):
 
 def _violation(node, text):
     return {"line": getattr(node, "lineno", 0), "text": text}
+
+
+def _attr_root(path):
+    return path.split(".", 1)[0] if path else ""
 
 
 class _Visitor(ast.NodeVisitor):
@@ -75,7 +80,11 @@ class _Visitor(ast.NodeVisitor):
             self.violations.append(_violation(node, _call_text(node)))
         elif self._in_forward and path.startswith("self.") and name in self._module_attrs:
             self.violations.append(_violation(node, _call_text(node)))
-        elif isinstance(node.func, ast.Attribute) and name in TENSOR_COMPUTE_METHODS:
+        elif (
+            isinstance(node.func, ast.Attribute)
+            and name in TENSOR_COMPUTE_METHODS
+            and _attr_root(path) not in NON_TENSOR_METHOD_ROOTS
+        ):
             self.violations.append(_violation(node, _call_text(node)))
         self.generic_visit(node)
 
