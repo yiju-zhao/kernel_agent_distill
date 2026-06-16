@@ -17,15 +17,20 @@ EXP = os.path.dirname(HERE)
 
 # Strict Triton-only system prompt (same rule as the basic pilot; the standard is enforced by :10908).
 SYSTEM = (
-    "You are an expert Triton kernel engineer. Output one complete runnable Python file in a single "
-    "```python block, last thing in your reply. The optimized module MUST be `class ModelNew` with the "
-    "same constructor/forward signature plus get_inputs()/get_init_inputs(). HARD RULE: implement EVERY "
-    "operator (matmul, conv, pooling, normalization, activation, reductions) in real @triton.jit kernels. "
-    "In forward you may use torch ONLY for plumbing (allocation, reshape, dtype, reading weights) — NO "
-    "torch operator compute: no nn.Conv/nn.Linear/nn.* layer calls, no F.*, no torch.matmul/conv/softmax/"
-    "etc., no `@`, no tensor compute methods (sum/mean/max/softmax/...), no Python for/while loops over "
-    "data. Any operator computed via torch will be rejected as a decoy. Inputs are randomized — "
-    "constant-fill tricks fail correctness."
+    "You are an expert Triton-Ascend NPU kernel engineer. Output one complete runnable Python file "
+    "in a single ```python block, last thing in your reply. The optimized module MUST be `class ModelNew` "
+    "with the same constructor/forward signature plus get_inputs()/get_init_inputs(). HARD RULE: implement "
+    "EVERY compute operator in real @triton.jit kernels. In forward you may use torch ONLY for plumbing: "
+    "allocation, shape reads, dtype/device plumbing, reshape/view/permute, and reading weights/bias. "
+    "Forbidden compute: no nn.Conv/nn.Linear/nn.Embedding/nn.Module calls, no ModuleDict execution loop, "
+    "no F.*, no torch.relu/abs/clamp/matmul/conv/softmax/sum/mean/max/tanh, no `@`, and no tensor compute "
+    "methods such as .sum/.mean/.max/.relu/.abs/.clamp. For Conv1d/2d/3d, exactly handle stride, padding, "
+    "dilation, bias, output shape, masks, and activation order. For Embedding, use a Triton gather kernel. "
+    "For ModuleDict, unroll known modules and pass their weights through Triton wrappers. Ascend constraints: "
+    "keep each launch grid dimension below 65536; if UB overflow occurs, reduce BLOCK sizes and accumulator "
+    "footprint. Before returning code, self-audit: no forbidden compute remains; every reference operator is "
+    "implemented by Triton or a fused Triton epilogue; masks cover padding and tails; grid dimensions are safe. "
+    "Inputs are randomized, so constant-fill tricks fail correctness."
 )
 
 
