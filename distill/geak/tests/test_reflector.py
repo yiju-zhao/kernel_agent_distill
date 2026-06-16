@@ -43,3 +43,21 @@ def test_reflector_consumes_eval_client_output():
     assert "self.conv_transpose" in msg, f"violation not surfaced; msg={msg!r}"
     assert "65" in msg, f"line number not surfaced; msg={msg!r}"
     assert "correctness: None" not in msg, "stale 'correctness' key leaked into output"
+
+
+def test_reflector_gives_grid_limit_hint():
+    ev = {"compiled": True, "correct": False, "decoy_kernel": False,
+          "error_message": 'RuntimeError: grid should be less than 65536!'}
+    msg = build_feedback(ev)
+    assert "65536" in msg
+    assert "split" in msg.lower() or "grid" in msg.lower()
+
+
+def test_reflector_gives_decoy_forbidden_calls():
+    ev = {"compiled": None, "correct": False, "decoy_kernel": True,
+          "ast_violations": ["line 9: self.conv(x)", "line 10: torch.relu(y)"],
+          "error_message": "Static preflight rejected forbidden compute"}
+    msg = build_feedback(ev)
+    assert "self.conv" in msg
+    assert "torch.relu" in msg
+    assert "@triton.jit" in msg
