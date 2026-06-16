@@ -179,6 +179,32 @@ class ModelNew:
     assert result == {"status": "passed", "violations": []}
 
 
+def test_allows_torch_cuda_utility_call():
+    code = '''
+import torch
+CUDA_AVAILABLE = torch.cuda.is_available()
+class ModelNew:
+    def forward(self, x):
+        return x
+'''
+    result = check_kernel_code(code)
+    assert result == {"status": "passed", "violations": []}
+
+
+def test_allows_torch_no_grad_utility_call():
+    code = '''
+import torch
+def helper(x):
+    with torch.no_grad():
+        return x
+class ModelNew:
+    def forward(self, x):
+        return helper(x)
+'''
+    result = check_kernel_code(code)
+    assert result == {"status": "passed", "violations": []}
+
+
 def test_preflight_verdict_shape():
     result = {"status": "failed", "violations": [{"line": 7, "text": "self.conv(x)"}]}
     verdict = make_preflight_verdict(result)

@@ -12,6 +12,12 @@ TENSOR_COMPUTE_METHODS = {
     "sin", "cos", "erf", "gelu", "silu", "mul", "add", "sub", "div",
     "conv1d", "conv2d", "conv3d",
 }
+TORCH_COMPUTE_FUNCS = {
+    "relu", "abs", "clamp", "matmul", "mm", "bmm", "sum", "mean", "max",
+    "min", "softmax", "tanh", "sigmoid", "conv1d", "conv2d", "conv3d",
+    "exp", "log", "sqrt", "rsqrt", "pow", "sin", "cos", "erf", "gelu",
+    "silu", "mul", "add", "sub", "div",
+}
 NN_ALLOWED_CLASSES = {"Module", "Parameter"}
 TORCH_ALLOWED_FUNCS = {"empty", "empty_like", "zeros", "zeros_like", "randn", "randint"}
 NON_TENSOR_METHOD_ROOTS = {"tl", "math"}
@@ -76,7 +82,7 @@ class _Visitor(ast.NodeVisitor):
             self.violations.append(_violation(node, _call_text(node)))
         elif path.startswith("F."):
             self.violations.append(_violation(node, _call_text(node)))
-        elif path.startswith("torch.") and name not in TORCH_ALLOWED_FUNCS:
+        elif path.startswith("torch.") and name in TORCH_COMPUTE_FUNCS and name not in TORCH_ALLOWED_FUNCS:
             self.violations.append(_violation(node, _call_text(node)))
         elif self._in_forward and path.startswith("self.") and name in self._module_attrs:
             self.violations.append(_violation(node, _call_text(node)))
