@@ -71,11 +71,11 @@ class _Visitor(ast.NodeVisitor):
             self.violations.append(_violation(node, _call_text(node)))
         elif path.startswith("F."):
             self.violations.append(_violation(node, _call_text(node)))
-        elif self._in_forward and path.startswith("torch.") and name not in TORCH_ALLOWED_FUNCS:
+        elif path.startswith("torch.") and name not in TORCH_ALLOWED_FUNCS:
             self.violations.append(_violation(node, _call_text(node)))
         elif self._in_forward and path.startswith("self.") and name in self._module_attrs:
             self.violations.append(_violation(node, _call_text(node)))
-        elif self._in_forward and isinstance(node.func, ast.Attribute) and name in TENSOR_COMPUTE_METHODS:
+        elif isinstance(node.func, ast.Attribute) and name in TENSOR_COMPUTE_METHODS:
             self.violations.append(_violation(node, _call_text(node)))
         self.generic_visit(node)
 

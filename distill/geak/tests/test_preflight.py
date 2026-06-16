@@ -85,6 +85,37 @@ class ModelNew:
     assert any(".exp" in t for t in texts)
 
 
+def test_rejects_helper_torch_exp():
+    code = '''
+import torch
+def helper(x):
+    return torch.exp(x)
+class ModelNew:
+    def forward(self, x):
+        return helper(x)
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("torch.exp" in t for t in texts)
+
+
+def test_rejects_helper_tensor_exp_and_mean_methods():
+    code = '''
+def helper(x):
+    y = x.exp()
+    return y.mean(dim=1)
+class ModelNew:
+    def forward(self, x):
+        return helper(x)
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any(".exp" in t for t in texts)
+    assert any(".mean" in t for t in texts)
+
+
 def test_rejects_functional_and_tensor_compute_methods():
     code = '''
 import torch
