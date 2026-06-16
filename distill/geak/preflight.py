@@ -78,8 +78,10 @@ class _Visitor(ast.NodeVisitor):
 
     def visit_Import(self, node):
         for alias in node.names:
-            local = alias.asname or alias.name.split(".")[0]
-            self._aliases[local] = alias.name
+            if alias.asname:
+                self._aliases[alias.asname] = alias.name
+            elif "." not in alias.name:
+                self._aliases[alias.name] = alias.name
         self.generic_visit(node)
 
     def visit_ImportFrom(self, node):

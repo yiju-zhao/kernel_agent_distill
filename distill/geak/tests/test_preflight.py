@@ -222,6 +222,18 @@ class ModelNew(nn.Module):
     assert result == {"status": "passed", "violations": []}
 
 
+def test_allows_torch_empty_after_bare_dotted_import():
+    code = '''
+import torch
+import torch.nn.functional
+class ModelNew:
+    def forward(self, x):
+        return torch.empty((1,), device=x.device, dtype=x.dtype)
+'''
+    result = check_kernel_code(code)
+    assert result == {"status": "passed", "violations": []}
+
+
 def test_allows_triton_compute_calls():
     code = '''
 import triton
