@@ -10,9 +10,15 @@ import time
 _RELAY_DIR = "/home/yubaifeng/e84381970/drkernel-lab/cluster/queue-relay"
 
 
+def _infra_error_message(exc):
+    text = str(exc)
+    markers = ("Remote end closed", "Tunnel connection failed", "timed out", "407", "403", "504")
+    return text if any(m in text for m in markers) else None
+
+
 class RemoteEvalClient:
     def __init__(self, relay=None, code_queue="code_queue", result_queue="result_queue",
-                 timeout=1800, poll=2.0):
+                 timeout=1800, poll=2.0, infra_retries=2):
         if relay is None:
             if _RELAY_DIR not in sys.path:
                 sys.path.insert(0, _RELAY_DIR)
@@ -24,6 +30,7 @@ class RemoteEvalClient:
         self.result_queue = result_queue
         self.timeout = timeout
         self.poll = poll
+        self.infra_retries = infra_retries
 
     def evaluate(self, reference_code, kernel_code, task_id, entry_point="Model",
                  reference_backend="pytorch"):
@@ -36,8 +43,21 @@ class RemoteEvalClient:
             "reference_backend": reference_backend,
         })
         deadline = time.time() + self.timeout
+        infra_errors = 0
         while True:
-            item = self.relay.dequeue(self.result_queue)
+            try:
+                item = self.relay.dequeue(self.result_queue)
+            except Exception as e:
+                msg = _infra_error_message(e)
+                if msg and infra_errors < self.infra_retries:
+                    infra_errors += 1
+                    if self.poll:
+                        time.sleep(self.poll)
+                    continue
+                return {"correct": False, "ast_compliant": None, "speedup": None,
+                        "compiled": None, "decoy_kernel": None,
+                        "error_message": msg or str(e), "diff": None,
+                        "ast_violations": None, "infra_failure": bool(msg)}
             if item is not None:
                 if item.get("task_id") == task_id:
                     return item
@@ -46,6 +66,6 @@ class RemoteEvalClient:
                 return {"correct": False, "ast_compliant": None, "speedup": None,
                         "compiled": None, "decoy_kernel": None,
                         "error_message": f"remote eval timed out after {self.timeout}s",
-                        "diff": None, "ast_violations": None}
+                        "diff": None, "ast_violations": None, "infra_failure": True}
             if self.poll:
                 time.sleep(self.poll)
