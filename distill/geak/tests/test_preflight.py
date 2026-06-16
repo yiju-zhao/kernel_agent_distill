@@ -60,6 +60,36 @@ class ModelNew(nn.Module):
     assert any("self.act" in t for t in texts)
 
 
+def test_rejects_torch_nn_conv_in_forward():
+    code = '''
+import torch
+class ModelNew(torch.nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.conv = torch.nn.Conv1d(3, 4, 3)
+    def forward(self, x):
+        return self.conv(x)
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("torch.nn.Conv1d" in t for t in texts)
+    assert any("self.conv" in t for t in texts)
+
+
+def test_rejects_direct_torch_nn_constructor_call():
+    code = '''
+import torch
+class ModelNew(torch.nn.Module):
+    def forward(self, x):
+        return torch.nn.ReLU()(x)
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("torch.nn.ReLU" in t for t in texts)
+
+
 def test_rejects_torch_exp_in_forward():
     code = '''
 import torch

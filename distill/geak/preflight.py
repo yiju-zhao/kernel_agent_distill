@@ -53,6 +53,13 @@ def _attr_root(path):
     return path.split(".", 1)[0] if path else ""
 
 
+def _is_forbidden_nn_path(path):
+    return (
+        path.startswith("nn.")
+        or path.startswith("torch.nn.")
+    ) and path.split(".")[-1] not in NN_ALLOWED_CLASSES
+
+
 class _Visitor(ast.NodeVisitor):
     def __init__(self):
         self.violations = []
@@ -62,7 +69,7 @@ class _Visitor(ast.NodeVisitor):
     def visit_Assign(self, node):
         if isinstance(node.value, ast.Call):
             path = _attr_path(node.value.func)
-            if path.startswith("nn.") and path.split(".")[-1] not in NN_ALLOWED_CLASSES:
+            if _is_forbidden_nn_path(path):
                 for target in node.targets:
                     if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name):
                         if target.value.id == "self":
@@ -78,7 +85,7 @@ class _Visitor(ast.NodeVisitor):
     def visit_Call(self, node):
         path = _attr_path(node.func)
         name = path.split(".")[-1] if path else ""
-        if path.startswith("nn.") and name not in NN_ALLOWED_CLASSES:
+        if _is_forbidden_nn_path(path):
             self.violations.append(_violation(node, _call_text(node)))
         elif path.startswith("F."):
             self.violations.append(_violation(node, _call_text(node)))
