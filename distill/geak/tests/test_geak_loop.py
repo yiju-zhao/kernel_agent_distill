@@ -81,8 +81,8 @@ def test_eval_failure_does_not_propagate():
 
 
 def test_goal_correct_stops_at_first_strict_pass():
-    ask, calls = _ask_factory(["```python\nclass ModelNew\n# ok\n```",
-                               "```python\nclass ModelNew\n# should not be asked\n```"])
+    ask, calls = _ask_factory(["```python\nclass ModelNew:\n    pass\n# ok\n```",
+                               "```python\nclass ModelNew:\n    pass\n# should not be asked\n```"])
     def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
         return {"correct": True, "ast_compliant": True, "speedup": 0.8, "compiled": True,
                 "decoy_kernel": False, "ast_violations": None, "diff": None, "error_message": None}
@@ -95,9 +95,9 @@ def test_goal_correct_stops_at_first_strict_pass():
 
 def test_goal_fast_keeps_best_and_feedbacks_bad_candidate():
     seen = []
-    scripted = ["```python\nclass ModelNew\n# correct slow\n```",
-                "```python\nclass ModelNew\n# fast wrong\n```",
-                "```python\nclass ModelNew\n# faster correct\n```"]
+    scripted = ["```python\nclass ModelNew:\n    pass\n# correct slow\n```",
+                "```python\nclass ModelNew:\n    pass\n# fast wrong\n```",
+                "```python\nclass ModelNew:\n    pass\n# faster correct\n```"]
     calls = {"n": 0}
     def ask(messages):
         seen.append([m.copy() for m in messages])
@@ -120,3 +120,31 @@ def test_goal_fast_keeps_best_and_feedbacks_bad_candidate():
     assert res["best"]["rounds_to_best"] == 2
     assert any("previous best correct kernel is retained" in m["content"]
                for m in seen[2] if m["role"] == "user")
+
+
+def test_preflight_failure_skips_eval_and_records_metadata():
+    ask, calls = _ask_factory(["```python\nclass ModelNew:\n    def forward(self, x):\n        return torch.relu(x)\n```"])
+    eval_calls = {"n": 0}
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        eval_calls["n"] += 1
+        return {"correct": True, "ast_compliant": True, "speedup": 1.0}
+    def preflight_fn(code):
+        return {"status": "failed", "violations": [{"line": 3, "text": "torch.relu(x)"}]}
+    res = run_problem(PROB, ask, eval_fn, retrieve_fn=lambda name, ref=None: [], goal="correct", max_rounds=1, preflight_fn=preflight_fn)
+    assert eval_calls["n"] == 0
+    assert res["rounds"][0]["preflight"]["status"] == "failed"
+    assert res["rounds"][0]["failure_category"] == "static_decoy"
+
+
+def test_retrieve_gets_reference_code():
+    seen = {}
+    ask, calls = _ask_factory(["```python\nclass ModelNew\n```"])
+    def retrieve_fn(name, reference_code=None):
+        seen["name"] = name
+        seen["reference_code"] = reference_code
+        return ["TPL"]
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return {"correct": True, "ast_compliant": True, "speedup": 1.0, "compiled": True, "decoy_kernel": False}
+    run_problem(PROB, ask, eval_fn, retrieve_fn=retrieve_fn, goal="correct", max_rounds=1)
+    assert seen["name"] == PROB["name"]
+    assert seen["reference_code"] == PROB["reference_code"]
