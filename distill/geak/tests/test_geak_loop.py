@@ -59,6 +59,28 @@ def test_optimize_rejects_faster_but_incorrect():
     res = run_problem(PROB, ask, eval_fn, retrieve_fn=lambda n: [], n_correct=5, m_optimize=1)
     assert res["best"]["speedup"] == 1.5          # the 9.9x incorrect candidate was rejected
 
+
+def test_optimize_ask_failure_records_metadata():
+    calls = {"n": 0}
+    def ask(messages):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return "```python\nclass ModelNew\n# solved\n```", ""
+        raise TimeoutError("opus timed out")
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return {"correct": True, "ast_compliant": True, "speedup": 1.0, "compiled": True,
+                "decoy_kernel": False, "ast_violations": None, "diff": None, "error_message": None}
+    res = run_problem(PROB, ask, eval_fn, retrieve_fn=lambda n: [], n_correct=1, m_optimize=1)
+    rec = res["rounds"][1]
+    assert rec["phase"] == "optimize"
+    assert rec["eval"] is None
+    assert rec["kernel_code"] is None
+    assert rec["preflight"] is None
+    assert rec["failure_category"] == "ask_error"
+    assert rec["feedback_text"] is None
+    assert rec["opus_error"] == "opus timed out"
+
+
 def test_ask_failure_does_not_propagate():
     PROB = {"name":"x_Gemm","reference_code":"ref","prompt_text":"do it","entry_point":"Model","idx":0}
     def ask_raises(messages): raise TimeoutError("opus timed out")
@@ -67,6 +89,9 @@ def test_ask_failure_does_not_propagate():
     res = run_problem(PROB, ask_raises, eval_fn, retrieve_fn=lambda n: [], n_correct=5, m_optimize=2)
     assert res["best"]["correct"] is False          # graceful, no exception
     assert res["name"] == "x_Gemm"
+    assert res["rounds"][0]["preflight"] is None
+    assert res["rounds"][0]["failure_category"] == "ask_error"
+    assert res["rounds"][0]["feedback_text"] is None
 
 def test_eval_failure_does_not_propagate():
     PROB = {"name":"y_Matmul","reference_code":"ref","prompt_text":"do it","entry_point":"Model","idx":1}
@@ -148,3 +173,48 @@ def test_retrieve_gets_reference_code():
     run_problem(PROB, ask, eval_fn, retrieve_fn=retrieve_fn, goal="correct", max_rounds=1)
     assert seen["name"] == PROB["name"]
     assert seen["reference_code"] == PROB["reference_code"]
+
+
+def test_goal_ask_failure_records_metadata():
+    def ask_raises(messages):
+        raise TimeoutError("opus timed out")
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        raise AssertionError("eval should not be reached when ask fails")
+    res = run_problem(PROB, ask_raises, eval_fn, retrieve_fn=lambda n: [], goal="correct", max_rounds=1)
+    rec = res["rounds"][0]
+    assert rec["eval"] is None
+    assert rec["kernel_code"] is None
+    assert rec["preflight"] is None
+    assert rec["failure_category"] == "ask_error"
+    assert rec["feedback_text"] is None
+    assert rec["opus_error"] == "opus timed out"
+
+
+def test_two_arg_retrieve_type_error_propagates():
+    ask, calls = _ask_factory(["```python\nclass ModelNew:\n    pass\n```"])
+    retrieve_calls = {"n": 0}
+    def retrieve_fn(name, reference_code=None):
+        retrieve_calls["n"] += 1
+        raise TypeError("internal")
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return {"correct": True, "ast_compliant": True, "speedup": 1.0}
+    try:
+        run_problem(PROB, ask, eval_fn, retrieve_fn=retrieve_fn, goal="correct", max_rounds=1)
+    except TypeError as e:
+        assert str(e) == "internal"
+    else:
+        raise AssertionError("internal TypeError should propagate")
+    assert retrieve_calls["n"] == 1
+
+
+def test_one_arg_retrieve_still_works():
+    seen = {}
+    ask, calls = _ask_factory(["```python\nclass ModelNew:\n    pass\n```"])
+    def retrieve_fn(name):
+        seen["name"] = name
+        return ["TPL"]
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return {"correct": True, "ast_compliant": True, "speedup": 1.0, "compiled": True, "decoy_kernel": False}
+    res = run_problem(PROB, ask, eval_fn, retrieve_fn=retrieve_fn, goal="correct", max_rounds=1)
+    assert seen["name"] == PROB["name"]
+    assert res["best"]["correct"] is True

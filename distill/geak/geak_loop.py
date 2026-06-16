@@ -7,6 +7,7 @@ New goal-driven mode uses one total round budget:
 
 Legacy mode is preserved when neither goal nor max_rounds is passed.
 """
+import inspect
 import sys, os, uuid
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from opus_client import extract_last_code_block   # reuse the existing extractor
@@ -39,8 +40,22 @@ def _speed(ev):
 
 def _retrieve_templates(retrieve_fn, name, ref):
     try:
+        sig = inspect.signature(retrieve_fn)
+    except (TypeError, ValueError):
         return retrieve_fn(name, ref)
-    except TypeError:
+
+    positional = [
+        p for p in sig.parameters.values()
+        if p.kind in (inspect.Parameter.POSITIONAL_ONLY,
+                      inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    ]
+    accepts_varargs = any(
+        p.kind == inspect.Parameter.VAR_POSITIONAL
+        for p in sig.parameters.values()
+    )
+    if accepts_varargs or len(positional) >= 2:
+        return retrieve_fn(name, ref)
+    else:
         return retrieve_fn(name)
 
 
@@ -69,16 +84,20 @@ def _eval_candidate(eval_fn, ref, code, task_id, ep):
                 "ast_violations": None}
 
 
-def _record(rounds, ev, code, phase, r, preflight=None, feedback_text=None):
-    rounds.append({
+def _record(rounds, ev, code, phase, r, preflight=None, feedback_text=None,
+            opus_error=None, failure_category=None):
+    rec = {
         "phase": phase,
         "round": r,
         "eval": ev,
         "kernel_code": code,
         "preflight": preflight,
-        "failure_category": classify_verdict(ev),
+        "failure_category": failure_category if failure_category is not None else classify_verdict(ev),
         "feedback_text": feedback_text,
-    })
+    }
+    if opus_error is not None:
+        rec["opus_error"] = opus_error
+    rounds.append(rec)
 
 
 def _best_from(ev, code, r, first_correct):
@@ -123,7 +142,8 @@ def _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal, max_rounds,
         try:
             text, _ = ask_fn(messages)
         except Exception as e:
-            rounds.append({"phase": goal, "round": r, "opus_error": str(e)})
+            _record(rounds, None, None, goal, r, opus_error=str(e),
+                    failure_category="ask_error")
             break
 
         code = extract_last_code_block(text)
@@ -172,7 +192,8 @@ def _run_problem_legacy(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optim
         try:
             text, _ = ask_fn(messages)
         except Exception as e:
-            rounds.append({"phase": "correctness", "round": r, "opus_error": str(e)})
+            _record(rounds, None, None, "correctness", r, opus_error=str(e),
+                    failure_category="ask_error")
             break  # opus already retries internally; a raised error means give up generation
         code = extract_last_code_block(text)
         ev = _eval_candidate(eval_fn, ref, code, f"{name}_c{r}_{uuid.uuid4().hex[:8]}", ep)
@@ -194,7 +215,8 @@ def _run_problem_legacy(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optim
             try:
                 text, _ = ask_fn(opt_messages)
             except Exception as e:
-                rounds.append({"phase": "optimize", "round": o, "opus_error": str(e)})
+                _record(rounds, None, None, "optimize", o, opus_error=str(e),
+                        failure_category="ask_error")
                 break  # keep current best, stop optimize phase
             code = extract_last_code_block(text)
             ev = _eval_candidate(eval_fn, ref, code, f"{name}_o{o}_{uuid.uuid4().hex[:8]}", ep)
