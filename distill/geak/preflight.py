@@ -6,20 +6,13 @@ remote NPU sandbox time.
 import ast
 
 
-TORCH_COMPUTE_FUNCS = {
-    "relu", "abs", "clamp", "matmul", "mm", "bmm", "sum", "mean", "max",
-    "min", "softmax", "tanh", "sigmoid", "conv1d", "conv2d", "conv3d",
-}
 TENSOR_COMPUTE_METHODS = {
     "sum", "mean", "max", "min", "softmax", "relu", "abs", "clamp",
-    "tanh", "sigmoid", "matmul",
+    "tanh", "sigmoid", "matmul", "exp", "log", "sqrt", "rsqrt", "pow",
+    "sin", "cos", "erf", "gelu", "silu", "mul", "add", "sub", "div",
+    "conv1d", "conv2d", "conv3d",
 }
-NN_FORBIDDEN_CLASSES = {
-    "Conv1d", "Conv2d", "Conv3d", "ConvTranspose1d", "ConvTranspose2d",
-    "ConvTranspose3d", "Linear", "Embedding", "ReLU", "Tanh", "Sigmoid",
-    "AvgPool1d", "AvgPool2d", "AvgPool3d", "MaxPool1d", "MaxPool2d",
-    "MaxPool3d",
-}
+NN_ALLOWED_CLASSES = {"Module", "Parameter"}
 TORCH_ALLOWED_FUNCS = {"empty", "empty_like", "zeros", "zeros_like", "randn", "randint"}
 
 
@@ -58,7 +51,7 @@ class _Visitor(ast.NodeVisitor):
     def visit_Assign(self, node):
         if isinstance(node.value, ast.Call):
             path = _attr_path(node.value.func)
-            if path.startswith("nn.") and path.split(".")[-1] in NN_FORBIDDEN_CLASSES:
+            if path.startswith("nn.") and path.split(".")[-1] not in NN_ALLOWED_CLASSES:
                 for target in node.targets:
                     if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name):
                         if target.value.id == "self":
@@ -74,15 +67,15 @@ class _Visitor(ast.NodeVisitor):
     def visit_Call(self, node):
         path = _attr_path(node.func)
         name = path.split(".")[-1] if path else ""
-        if path.startswith("nn.") and name in NN_FORBIDDEN_CLASSES:
+        if path.startswith("nn.") and name not in NN_ALLOWED_CLASSES:
             self.violations.append(_violation(node, _call_text(node)))
         elif path.startswith("F."):
             self.violations.append(_violation(node, _call_text(node)))
-        elif path.startswith("torch.") and name in TORCH_COMPUTE_FUNCS and name not in TORCH_ALLOWED_FUNCS:
+        elif self._in_forward and path.startswith("torch.") and name not in TORCH_ALLOWED_FUNCS:
             self.violations.append(_violation(node, _call_text(node)))
         elif self._in_forward and path.startswith("self.") and name in self._module_attrs:
             self.violations.append(_violation(node, _call_text(node)))
-        elif isinstance(node.func, ast.Attribute) and name in TENSOR_COMPUTE_METHODS:
+        elif self._in_forward and isinstance(node.func, ast.Attribute) and name in TENSOR_COMPUTE_METHODS:
             self.violations.append(_violation(node, _call_text(node)))
         self.generic_visit(node)
 

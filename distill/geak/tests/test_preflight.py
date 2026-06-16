@@ -41,6 +41,50 @@ class ModelNew(nn.Module):
     assert any("torch.relu" in t for t in texts)
 
 
+def test_rejects_nn_normalization_and_activation_modules_in_forward():
+    code = '''
+import torch
+import torch.nn as nn
+class ModelNew(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.norm = nn.BatchNorm1d(64)
+        self.act = nn.GELU()
+    def forward(self, x):
+        return self.act(self.norm(x))
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("self.norm" in t for t in texts)
+    assert any("self.act" in t for t in texts)
+
+
+def test_rejects_torch_exp_in_forward():
+    code = '''
+import torch
+class ModelNew:
+    def forward(self, x):
+        return torch.exp(x)
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any("torch.exp" in t for t in texts)
+
+
+def test_rejects_tensor_exp_method_in_forward():
+    code = '''
+class ModelNew:
+    def forward(self, x):
+        return x.exp()
+'''
+    result = check_kernel_code(code)
+    texts = [v["text"] for v in result["violations"]]
+    assert result["status"] == "failed"
+    assert any(".exp" in t for t in texts)
+
+
 def test_rejects_functional_and_tensor_compute_methods():
     code = '''
 import torch
@@ -77,7 +121,14 @@ class ModelNew(nn.Module):
 def test_preflight_verdict_shape():
     result = {"status": "failed", "violations": [{"line": 7, "text": "self.conv(x)"}]}
     verdict = make_preflight_verdict(result)
-    assert verdict["correct"] is False
-    assert verdict["ast_compliant"] is False
-    assert verdict["decoy_kernel"] is True
-    assert verdict["ast_violations"] == ["line 7: self.conv(x)"]
+    assert verdict == {
+        "correct": False,
+        "ast_compliant": False,
+        "speedup": None,
+        "compiled": None,
+        "decoy_kernel": True,
+        "error_message": "Static preflight rejected forbidden compute: line 7: self.conv(x)",
+        "diff": None,
+        "ast_violations": ["line 7: self.conv(x)"],
+        "raw": None,
+    }
