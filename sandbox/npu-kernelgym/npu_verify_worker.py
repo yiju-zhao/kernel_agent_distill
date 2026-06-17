@@ -29,6 +29,8 @@ PENDING_DIR = os.environ.get(
     "NPU_WORKER_PENDING_DIR",
     os.path.join(HERE, ".npu_worker_pending_results"),
 )
+MAX_RELAY_TEXT = int(os.environ.get("NPU_WORKER_MAX_RELAY_TEXT", "6000"))
+MAX_RELAY_LIST_ITEMS = int(os.environ.get("NPU_WORKER_MAX_RELAY_LIST_ITEMS", "64"))
 
 
 def _env_int(name, default):
@@ -128,6 +130,75 @@ def _pending_path(pending_dir, task_id):
     return os.path.join(pending_dir, _safe_task_id(task_id) + ".json")
 
 
+def _compact_value(value, text_limit=MAX_RELAY_TEXT, list_limit=MAX_RELAY_LIST_ITEMS, depth=4):
+    if isinstance(value, str):
+        if len(value) <= text_limit:
+            return value
+        return value[:text_limit] + f"...<truncated {len(value) - text_limit} chars>"
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if depth <= 0:
+        return _compact_value(str(value), text_limit=text_limit, list_limit=list_limit, depth=1)
+    if isinstance(value, dict):
+        return {
+            str(k): _compact_value(v, text_limit=text_limit, list_limit=list_limit, depth=depth - 1)
+            for k, v in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        items = [
+            _compact_value(v, text_limit=text_limit, list_limit=list_limit, depth=depth - 1)
+            for v in value[:list_limit]
+        ]
+        if len(value) > list_limit:
+            items.append(f"...<truncated {len(value) - list_limit} items>")
+        return items
+    return _compact_value(str(value), text_limit=text_limit, list_limit=list_limit, depth=1)
+
+
+def compact_result_item(item):
+    """Keep relay result payloads small enough for proxy/WAF paths.
+
+    The full sandbox result can contain large profiling blocks and traceback text.
+    GEAK only needs the mapped verdict fields plus a compact raw summary for
+    analysis, so avoid letting one oversized pending result block all new work.
+    """
+    keep_top = (
+        "task_id", "correct", "ast_compliant", "speedup", "compiled",
+        "decoy_kernel", "error_message", "diff", "ast_violations",
+        "infra_failure",
+    )
+    out = {k: _compact_value(item[k]) for k in keep_top if k in item}
+    raw = item.get("raw")
+    if isinstance(raw, dict):
+        keep_raw_top = (
+            "task_id", "compiled", "correctness", "decoy_kernel", "speedup",
+            "reference_runtime", "kernel_runtime", "status", "error_message",
+            "error_code",
+        )
+        raw_out = {k: _compact_value(raw[k]) for k in keep_raw_top if k in raw}
+        md = raw.get("metadata")
+        if isinstance(md, dict):
+            keep_md = (
+                "device", "hardware", "backend", "num_perf_trials",
+                "correctness_trials", "num_correct_trials", "num_custom_kernels",
+                "num_total_kernels", "triton_kernel_coverage",
+                "custom_kernel_cuda_time_coverage", "reference_task_id",
+                "kernel_task_id", "compilation_error_name", "runtime_error_name",
+                "correctness_issue_name", "correctness_issue", "max_difference",
+                "avg_difference", "compilation_error", "runtime_error",
+                "correctness_detail", "error", "msprof_summary",
+                "reference_backend",
+            )
+            raw_out["metadata"] = {
+                k: _compact_value(md[k]) for k in keep_md if k in md
+            }
+        out["raw"] = raw_out
+        out["raw_truncated"] = True
+    elif "raw" in item:
+        out["raw"] = None if raw is None else _compact_value(raw)
+    return out
+
+
 def save_pending_result(pending_dir, item):
     os.makedirs(pending_dir, exist_ok=True)
     task_id = item.get("task_id", "unknown")
@@ -154,6 +225,7 @@ def flush_pending_results(relay, pending_dir=PENDING_DIR):
     for path in _iter_pending_paths(pending_dir):
         with open(path) as fh:
             item = json.load(fh)
+        item = compact_result_item(item)
         relay.enqueue("result_queue", item)
         os.unlink(path)
         sent += 1
@@ -199,7 +271,7 @@ def process_one(relay, task, eval_on_sandbox=eval_on_sandbox, pending_dir=PENDIN
                    "compiled": False, "decoy_kernel": None,
                    "error_message": f"sandbox error: {e}", "diff": None,
                    "ast_violations": None, "raw": None}
-    item = {**verdict, "task_id": tid}
+    item = compact_result_item({**verdict, "task_id": tid})
     pending_path = save_pending_result(pending_dir, item)
     relay.enqueue("result_queue", item)
     try:

@@ -28,6 +28,31 @@ def test_process_one_maps_and_enqueues():
     assert item["task_id"] == "T1" and item["correct"] is True and item["speedup"] == 1.7
 
 
+def test_process_one_compacts_large_raw_payload(monkeypatch):
+    relay = FakeRelay()
+    task = {"task_id": "T-compact", "reference_code": "r", "kernel_code": "k", "entry_point": "Model"}
+    fake_eval = lambda t: {
+        "compiled": True,
+        "correctness": False,
+        "decoy_kernel": False,
+        "speedup": 0.0,
+        "metadata": {
+            "correctness_detail": "x" * 7000,
+            "profiling": {"kernels": list(range(200))},
+            "max_difference": ["1.0"],
+        },
+    }
+
+    w.process_one(relay, task, eval_on_sandbox=fake_eval)
+    _q, item = relay.results[0]
+
+    assert item["task_id"] == "T-compact"
+    assert item["raw_truncated"] is True
+    assert "profiling" not in item["raw"]["metadata"]
+    assert len(item["error_message"]) < 6100
+    assert len(item["raw"]["metadata"]["correctness_detail"]) < 6100
+
+
 def test_process_one_sandbox_error_still_enqueues_failure():
     relay = FakeRelay()
 
@@ -68,6 +93,33 @@ def test_flush_pending_results_enqueues_and_deletes(tmp_path):
     assert w.flush_pending_results(relay, str(tmp_path)) == 1
 
     assert relay.results == [("result_queue", item)]
+    assert list(tmp_path.glob("*.json")) == []
+
+
+def test_flush_pending_results_compacts_existing_large_pending(tmp_path):
+    item = {
+        "task_id": "T-big-pending",
+        "correct": False,
+        "error_message": "y" * 7000,
+        "raw": {
+            "compiled": True,
+            "correctness": False,
+            "metadata": {
+                "correctness_detail": "z" * 7000,
+                "profiling": {"kernels": list(range(200))},
+            },
+        },
+    }
+    w.save_pending_result(str(tmp_path), item)
+
+    relay = FakeRelay()
+    assert w.flush_pending_results(relay, str(tmp_path)) == 1
+
+    _q, sent = relay.results[0]
+    assert sent["task_id"] == "T-big-pending"
+    assert sent["raw_truncated"] is True
+    assert "profiling" not in sent["raw"]["metadata"]
+    assert len(sent["error_message"]) < 6100
     assert list(tmp_path.glob("*.json")) == []
 
 

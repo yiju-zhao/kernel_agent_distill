@@ -50,7 +50,7 @@ fi
 echo
 echo "[npu-worker-monitor-status] pending result files:"
 if [[ -d "$PENDING_DIR" ]]; then
-  find "$PENDING_DIR" -maxdepth 1 -name '*.json' -printf '%TY-%Tm-%Td %TH:%TM:%TS %f\n' | sort || true
+  find "$PENDING_DIR" -maxdepth 1 -name '*.json' -printf '%TY-%Tm-%Td %TH:%TM:%TS %s bytes %f\n' | sort || true
 else
   echo "(none)"
 fi
