@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <g id="bg">
+    <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  </g>
+
+  <g id="header">
+    <text x="64" y="92" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#191919">What passed — simple fused conv, mostly one-shot</text>
+    <path fill="#D97757" d="M66,108 H118 A2,2 0 0 1 120,110 V110 A2,2 0 0 1 118,112 H66 A2,2 0 0 1 64,110 V110 A2,2 0 0 1 66,108 Z" />
+  </g>
+
+  <g id="takeaway">
+    <path fill="#10B981" fill-opacity="0.08" d="M72,128 H1208 A8,8 0 0 1 1216,136 V170 A8,8 0 0 1 1208,178 H72 A8,8 0 0 1 64,170 V136 A8,8 0 0 1 72,128 Z" />
+    <text x="84" y="159" font-family="Arial, sans-serif" font-size="16" fill="#191919">All three passers are pure-Triton; <tspan font-weight="700">two were correct on the first try</tspan> (round 0).</text>
+  </g>
+
+  <g id="card-1082">
+    <path fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" d="M76,200 H420 A12,12 0 0 1 432,212 V484 A12,12 0 0 1 420,496 H76 A12,12 0 0 1 64,484 V212 A12,12 0 0 1 76,200 Z" />
+    <text x="92" y="252" font-family="Consolas, monospace" font-size="30" font-weight="700" fill="#191919">1082</text>
+    <path fill="#10B981" fill-opacity="0.14" d="M325,222 H395 A13,13 0 0 1 408,235 V235 A13,13 0 0 1 395,248 H325 A13,13 0 0 1 312,235 V235 A13,13 0 0 1 325,222 Z" />
+    <text x="360" y="240" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#10B981">one-shot</text>
+    <text x="92" y="286" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Conv2D + div + relu</text>
+    <line x1="92" y1="304" x2="404" y2="304" stroke="#E2E8F0" stroke-width="1" />
+    <text x="92" y="354" font-family="Consolas, monospace" font-size="30" font-weight="700" fill="#D97757">0.0322×</text>
+    <text x="92" y="378" font-family="Arial, sans-serif" font-size="13" fill="#94A3B8">speedup (round 0)</text>
+    <text x="92" y="416" font-family="Arial, sans-serif" font-size="14" fill="#64748B">Single fused kernel; static-range taps</text>
+    <text x="92" y="436" font-family="Arial, sans-serif" font-size="14" fill="#64748B">over (KH, KW, IC); bias / divisor / relu</text>
+    <text x="92" y="456" font-family="Arial, sans-serif" font-size="14" fill="#64748B">epilogue in fp32.</text>
+  </g>
+
+  <g id="card-1093">
+    <path fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" d="M468,200 H812 A12,12 0 0 1 824,212 V484 A12,12 0 0 1 812,496 H468 A12,12 0 0 1 456,484 V212 A12,12 0 0 1 468,200 Z" />
+    <text x="484" y="252" font-family="Consolas, monospace" font-size="30" font-weight="700" fill="#191919">1093</text>
+    <path fill="#10B981" fill-opacity="0.14" d="M717,222 H787 A13,13 0 0 1 800,235 V235 A13,13 0 0 1 787,248 H717 A13,13 0 0 1 704,235 V235 A13,13 0 0 1 717,222 Z" />
+    <text x="752" y="240" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#10B981">1 round</text>
+    <text x="484" y="286" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Conv2D + tanh + avgpool</text>
+    <line x1="484" y1="304" x2="796" y2="304" stroke="#E2E8F0" stroke-width="1" />
+    <text x="484" y="354" font-family="Consolas, monospace" font-size="30" font-weight="700" fill="#D97757">0.0101×</text>
+    <text x="484" y="378" font-family="Arial, sans-serif" font-size="13" fill="#94A3B8">speedup (round 1)</text>
+    <text x="484" y="416" font-family="Arial, sans-serif" font-size="14" fill="#64748B">Two-kernel decomposition: conv +</text>
+    <text x="484" y="436" font-family="Arial, sans-serif" font-size="14" fill="#64748B">pool_tanh; tanh synthesized by hand</text>
+    <text x="484" y="456" font-family="Arial, sans-serif" font-size="14" fill="#64748B">(no tl.math.tanh in this Triton).</text>
+  </g>
+
+  <g id="card-1360">
+    <path fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" d="M860,200 H1204 A12,12 0 0 1 1216,212 V484 A12,12 0 0 1 1204,496 H860 A12,12 0 0 1 848,484 V212 A12,12 0 0 1 860,200 Z" />
+    <text x="876" y="252" font-family="Consolas, monospace" font-size="30" font-weight="700" fill="#191919">1360</text>
+    <path fill="#10B981" fill-opacity="0.14" d="M1109,222 H1179 A13,13 0 0 1 1192,235 V235 A13,13 0 0 1 1179,248 H1109 A13,13 0 0 1 1096,235 V235 A13,13 0 0 1 1109,222 Z" />
+    <text x="1144" y="240" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#10B981">one-shot</text>
+    <text x="876" y="286" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Conv1D</text>
+    <line x1="876" y1="304" x2="1188" y2="304" stroke="#E2E8F0" stroke-width="1" />
+    <text x="876" y="354" font-family="Consolas, monospace" font-size="30" font-weight="700" fill="#D97757">0.0140×</text>
+    <text x="876" y="378" font-family="Arial, sans-serif" font-size="13" fill="#94A3B8">speedup (round 0)</text>
+    <text x="876" y="416" font-family="Arial, sans-serif" font-size="14" fill="#64748B">conv1d_fma kernel; one [BLOCK_OC,</text>
+    <text x="876" y="436" font-family="Arial, sans-serif" font-size="14" fill="#64748B">BLOCK_OW] tile per batch row;</text>
+    <text x="876" y="456" font-family="Arial, sans-serif" font-size="14" fill="#64748B">address clamping for OOB taps.</text>
+  </g>
+
+  <g id="common-shape">
+    <path fill="#F8FAFC" d="M76,520 H1204 A12,12 0 0 1 1216,532 V596 A12,12 0 0 1 1204,608 H76 A12,12 0 0 1 64,596 V532 A12,12 0 0 1 76,520 Z" />
+    <path fill="#D97757" d="M67,520 H67 A3,3 0 0 1 70,523 V605 A3,3 0 0 1 67,608 H67 A3,3 0 0 1 64,605 V523 A3,3 0 0 1 67,520 Z" />
+    
+  <g transform="translate(96.0, 548.0) scale(1.4166666666666667)" fill="none" stroke="#D97757" stroke-width="2">
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M9 12l2 2l4 -4" />
+  </g>
+    <text x="146" y="558" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#191919">Common shape of the passers</text>
+    <text x="146" y="586" font-family="Arial, sans-serif" font-size="16" fill="#64748B">single or double fused conv · simple epilogue · small-to-medium tensor sizes</text>
+  </g>
+
+  <g id="footer">
+    <line x1="64" y1="686" x2="1216" y2="686" stroke="#E2E8F0" stroke-width="1" />
+    <text x="64" y="703" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">Source: results.jsonl — passing kernels carry full kernel_code</text>
+    <text x="1216" y="703" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">06 / 12</text>
+  </g>
+</svg>

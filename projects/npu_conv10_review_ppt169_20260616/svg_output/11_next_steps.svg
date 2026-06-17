@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <g id="bg">
+    <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  </g>
+
+  <g id="header">
+    <text x="64" y="92" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#191919">Next steps</text>
+    <rect x="64" y="108" width="56" height="4" rx="2" fill="#D97757"/>
+    <text x="1216" y="100" text-anchor="end" font-family="Arial, sans-serif" font-size="15" fill="#64748B">from correctness toward a tuned, reusable loop</text>
+  </g>
+
+  <g id="step-1">
+    <rect x="64" y="180" width="560" height="190" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <text x="92" y="252" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#D97757">01</text>
+    <use data-icon="tabler-outline/file-text" x="556" y="204" width="30" height="30" fill="#E2E8F0" stroke-width="2"/>
+    <text x="160" y="232" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Prompt optimization</text>
+    <text x="160" y="262" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Tighten the generation prompt and NPU guardrails:</text>
+    <text x="160" y="284" font-family="Arial, sans-serif" font-size="15" fill="#64748B">op coverage, conventions, common-failure hints.</text>
+  </g>
+
+  <g id="step-2">
+    <rect x="656" y="180" width="560" height="190" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <text x="684" y="252" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#D97757">02</text>
+    <use data-icon="tabler-outline/exchange" x="1148" y="204" width="30" height="30" fill="#E2E8F0" stroke-width="2"/>
+    <text x="752" y="232" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Feedback-sandbox optimization</text>
+    <text x="752" y="262" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Richer error feedback and faster, more robust</text>
+    <text x="752" y="284" font-family="Arial, sans-serif" font-size="15" fill="#64748B">cross-site eval turnaround.</text>
+  </g>
+
+  <g id="step-3">
+    <rect x="64" y="400" width="560" height="190" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <text x="92" y="472" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#D97757">03</text>
+    <use data-icon="tabler-outline/code" x="556" y="424" width="30" height="30" fill="#E2E8F0" stroke-width="2"/>
+    <text x="160" y="452" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Extract skills &amp; templates</text>
+    <text x="160" y="482" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Distill an Ascend-Triton skill from the wins —</text>
+    <text x="160" y="504" font-family="Arial, sans-serif" font-size="15" fill="#64748B">HF32, clamping, two-kernel split — into templates.</text>
+  </g>
+
+  <g id="step-4">
+    <rect x="656" y="400" width="560" height="190" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <text x="684" y="472" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#D97757">04</text>
+    <use data-icon="tabler-outline/gauge" x="1148" y="424" width="30" height="30" fill="#E2E8F0" stroke-width="2"/>
+    <text x="752" y="452" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Add a performance goal</text>
+    <text x="752" y="482" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Turn the optimization phase on — pursue speedup,</text>
+    <text x="752" y="504" font-family="Arial, sans-serif" font-size="15" fill="#64748B">not just correctness.</text>
+    <text x="752" y="548" font-family="Consolas, monospace" font-size="13" fill="#94A3B8">GOAL=fast MAX_ROUNDS=5</text>
+  </g>
+
+  <g id="footer">
+    <line x1="64" y1="686" x2="1216" y2="686" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="64" y="703" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">Internal technical review · DrKernel Stage-0</text>
+    <text x="1216" y="703" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">11 / 12</text>
+  </g>
+</svg>

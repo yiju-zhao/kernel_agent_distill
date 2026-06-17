@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <g id="bg">
+    <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  </g>
+
+  <g id="header">
+    <text x="64" y="92" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#191919">Why the kernels are slow — <tspan fill="#D97757">by design</tspan></text>
+    <path fill="#D97757" d="M66,108 H118 A2,2 0 0 1 120,110 V110 A2,2 0 0 1 118,112 H66 A2,2 0 0 1 64,110 V110 A2,2 0 0 1 66,108 Z" />
+  </g>
+
+  <g id="hero-speed">
+    <text x="64" y="236" font-family="Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="3" fill="#D97757">SPEEDUP OF THE 3 PASSERS</text>
+    <text x="62" y="330" font-family="Arial, sans-serif" font-size="84" font-weight="700" fill="#191919">0.01–0.03×</text>
+    <text x="66" y="376" font-family="Arial, sans-serif" font-size="22" fill="#64748B">≈ 30–100× slower than the NPU reference</text>
+    <text x="66" y="424" font-family="Arial, sans-serif" font-size="17" fill="#191919">This run answers <tspan font-weight="700">"can it be correct,"</tspan> not "is it fast."</text>
+  </g>
+
+  <g id="reasons">
+    <path fill="#D97757" d="M762,206 H766 A2,2 0 0 1 768,208 V212 A2,2 0 0 1 766,214 H762 A2,2 0 0 1 760,212 V208 A2,2 0 0 1 762,206 Z" />
+    <text x="784" y="216" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">Correctness-only run</text>
+    <text x="784" y="244" font-family="Arial, sans-serif" font-size="15" fill="#64748B">GOAL=correct · optimization phase off (m_optimize=0)</text>
+
+    <path fill="#D97757" d="M762,290 H766 A2,2 0 0 1 768,292 V296 A2,2 0 0 1 766,298 H762 A2,2 0 0 1 760,296 V292 A2,2 0 0 1 762,290 Z" />
+    <text x="784" y="300" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">Naïve layouts</text>
+    <text x="784" y="328" font-family="Arial, sans-serif" font-size="15" fill="#64748B">one element per program; no tiling, vectorization,</text>
+    <text x="784" y="348" font-family="Arial, sans-serif" font-size="15" fill="#64748B">or memory coalescing</text>
+
+    <path fill="#D97757" d="M762,394 H766 A2,2 0 0 1 768,396 V400 A2,2 0 0 1 766,402 H762 A2,2 0 0 1 760,400 V396 A2,2 0 0 1 762,394 Z" />
+    <text x="784" y="404" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">HF32 overhead</text>
+    <text x="784" y="432" font-family="Arial, sans-serif" font-size="15" fill="#64748B">extra rounding on every operand before the FMA</text>
+  </g>
+
+  <g id="contrast-band">
+    <path fill="#191919" d="M78,500 H1202 A14,14 0 0 1 1216,514 V598 A14,14 0 0 1 1202,612 H78 A14,14 0 0 1 64,598 V514 A14,14 0 0 1 78,500 Z" />
+    
+  <g transform="translate(96.0, 534.0) scale(1.6666666666666667)" fill="none" stroke="#E89B7D" stroke-width="2">
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M13.41 10.59l2.59 -2.59" />
+    <path d="M7 12a5 5 0 0 1 5 -5" />
+  </g>
+    <text x="156" y="546" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#FFFFFF">The perf headroom is real — it just wasn't exercised here</text>
+    <text x="156" y="578" font-family="Arial, sans-serif" font-size="16" fill="#E2E8F0">Same Opus + GEAK on GPU/CUDA conv (2026-06-04), <tspan font-weight="700" fill="#E89B7D">optimization on</tspan> → <tspan font-weight="700" fill="#E89B7D">1.3–1.5× over cuDNN</tspan>.</text>
+  </g>
+
+  <g id="footer">
+    <line x1="64" y1="686" x2="1216" y2="686" stroke="#E2E8F0" stroke-width="1" />
+    <text x="64" y="703" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">Speedup clipped at 3.0 · GPU contrast: distill/progress/2026-06-04.md</text>
+    <text x="1216" y="703" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">09 / 12</text>
+  </g>
+</svg>

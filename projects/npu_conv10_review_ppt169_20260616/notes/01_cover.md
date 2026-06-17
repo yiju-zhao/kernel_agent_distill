@@ -1,0 +1,1 @@
+This is an internal technical review of our latest NPU kernel-generation run. Claude Opus, acting as a teacher inside the GEAK loop, was asked to write pure-Triton convolution kernels for Ascend NPU and have them verified across sites on real hardware. Let me walk through what worked, what didn't, and the one genuinely interesting result.

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <g id="bg">
+    <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  </g>
+
+  <g id="header">
+    <text x="64" y="92" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#191919">Next steps</text>
+    <path fill="#D97757" d="M66,108 H118 A2,2 0 0 1 120,110 V110 A2,2 0 0 1 118,112 H66 A2,2 0 0 1 64,110 V110 A2,2 0 0 1 66,108 Z" />
+    <text x="1216" y="100" text-anchor="end" font-family="Arial, sans-serif" font-size="15" fill="#64748B">from correctness toward a tuned, reusable loop</text>
+  </g>
+
+  <g id="step-1">
+    <path fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" d="M76,180 H612 A12,12 0 0 1 624,192 V358 A12,12 0 0 1 612,370 H76 A12,12 0 0 1 64,358 V192 A12,12 0 0 1 76,180 Z" />
+    <text x="92" y="252" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#D97757">01</text>
+    
+  <g transform="translate(556.0, 204.0) scale(1.25)" fill="none" stroke="#E2E8F0" stroke-width="2">
+    <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+    <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" />
+    <path d="M9 9l1 0" />
+    <path d="M9 13l6 0" />
+    <path d="M9 17l6 0" />
+  </g>
+    <text x="160" y="232" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Prompt optimization</text>
+    <text x="160" y="262" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Tighten the generation prompt and NPU guardrails:</text>
+    <text x="160" y="284" font-family="Arial, sans-serif" font-size="15" fill="#64748B">op coverage, conventions, common-failure hints.</text>
+  </g>
+
+  <g id="step-2">
+    <path fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" d="M668,180 H1204 A12,12 0 0 1 1216,192 V358 A12,12 0 0 1 1204,370 H668 A12,12 0 0 1 656,358 V192 A12,12 0 0 1 668,180 Z" />
+    <text x="684" y="252" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#D97757">02</text>
+    
+  <g transform="translate(1148.0, 204.0) scale(1.25)" fill="none" stroke="#E2E8F0" stroke-width="2">
+    <path d="M3 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+    <path d="M17 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+    <path d="M19 8v5a5 5 0 0 1 -5 5h-3l3 -3m0 6l-3 -3" />
+    <path d="M5 16v-5a5 5 0 0 1 5 -5h3l-3 -3m0 6l3 -3" />
+  </g>
+    <text x="752" y="232" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Feedback-sandbox optimization</text>
+    <text x="752" y="262" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Richer error feedback and faster, more robust</text>
+    <text x="752" y="284" font-family="Arial, sans-serif" font-size="15" fill="#64748B">cross-site eval turnaround.</text>
+  </g>
+
+  <g id="step-3">
+    <path fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" d="M76,400 H612 A12,12 0 0 1 624,412 V578 A12,12 0 0 1 612,590 H76 A12,12 0 0 1 64,578 V412 A12,12 0 0 1 76,400 Z" />
+    <text x="92" y="472" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#D97757">03</text>
+    
+  <g transform="translate(556.0, 424.0) scale(1.25)" fill="none" stroke="#E2E8F0" stroke-width="2">
+    <path d="M7 8l-4 4l4 4" />
+    <path d="M17 8l4 4l-4 4" />
+    <path d="M14 4l-4 16" />
+  </g>
+    <text x="160" y="452" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Extract skills &amp; templates</text>
+    <text x="160" y="482" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Distill an Ascend-Triton skill from the wins —</text>
+    <text x="160" y="504" font-family="Arial, sans-serif" font-size="15" fill="#64748B">HF32, clamping, two-kernel split — into templates.</text>
+  </g>
+
+  <g id="step-4">
+    <path fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" d="M668,400 H1204 A12,12 0 0 1 1216,412 V578 A12,12 0 0 1 1204,590 H668 A12,12 0 0 1 656,578 V412 A12,12 0 0 1 668,400 Z" />
+    <text x="684" y="472" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#D97757">04</text>
+    
+  <g transform="translate(1148.0, 424.0) scale(1.25)" fill="none" stroke="#E2E8F0" stroke-width="2">
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M13.41 10.59l2.59 -2.59" />
+    <path d="M7 12a5 5 0 0 1 5 -5" />
+  </g>
+    <text x="752" y="452" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Add a performance goal</text>
+    <text x="752" y="482" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Turn the optimization phase on — pursue speedup,</text>
+    <text x="752" y="504" font-family="Arial, sans-serif" font-size="15" fill="#64748B">not just correctness.</text>
+    <text x="752" y="548" font-family="Consolas, monospace" font-size="13" fill="#94A3B8">GOAL=fast MAX_ROUNDS=5</text>
+  </g>
+
+  <g id="footer">
+    <line x1="64" y1="686" x2="1216" y2="686" stroke="#E2E8F0" stroke-width="1" />
+    <text x="64" y="703" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">Internal technical review · DrKernel Stage-0</text>
+    <text x="1216" y="703" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">11 / 12</text>
+  </g>
+</svg>

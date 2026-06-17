@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <g id="bg">
+    <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  </g>
+
+  <g id="header">
+    <text x="64" y="92" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#191919">Key insight — HF32 numeric emulation <tspan fill="#D97757">(self-discovered)</tspan></text>
+    <path fill="#D97757" d="M66,108 H118 A2,2 0 0 1 120,110 V110 A2,2 0 0 1 118,112 H66 A2,2 0 0 1 64,110 V110 A2,2 0 0 1 66,108 Z" />
+  </g>
+
+  <g id="takeaway">
+    <path fill="#D97757" fill-opacity="0.08" d="M72,128 H1208 A8,8 0 0 1 1216,136 V170 A8,8 0 0 1 1208,178 H72 A8,8 0 0 1 64,170 V136 A8,8 0 0 1 72,128 Z" />
+    <text x="84" y="159" font-family="Arial, sans-serif" font-size="16" fill="#191919">The Ascend Cube unit isn't honest fp32 — Opus rounds operands to an <tspan font-weight="700">11-bit mantissa (HF32)</tspan> to match the reference.</text>
+  </g>
+
+  <g id="code-panel">
+    <path fill="#191919" d="M76,200 H772 A12,12 0 0 1 784,212 V560 A12,12 0 0 1 772,572 H76 A12,12 0 0 1 64,560 V212 A12,12 0 0 1 76,200 Z" />
+    <text x="88" y="234" font-family="Consolas, monospace" font-size="13" fill="#94A3B8">triton · round fp32 operands to HF32 before the FMA</text>
+    <line x1="88" y1="246" x2="760" y2="246" stroke="#334155" stroke-width="1" />
+    <text x="92" y="278" font-family="Consolas, monospace" font-size="15" fill="#94A3B8"># A · bit-manipulation  (1082, 1093)</text>
+    <text x="92" y="302" font-family="Consolas, monospace" font-size="15" fill="#E2E8F0">@triton.jit</text>
+    <text x="92" y="326" font-family="Consolas, monospace" font-size="15" fill="#E2E8F0">def <tspan fill="#E89B7D">_hf32</tspan>(x):</text>
+    <text x="124" y="350" font-family="Consolas, monospace" font-size="15" fill="#E2E8F0">xi = x.to(tl.int32, bitcast=True)</text>
+    <text x="124" y="374" font-family="Consolas, monospace" font-size="15" fill="#E2E8F0">xi = xi + 0x7FF + ((xi &gt;&gt; 12) &amp; 1)</text>
+    <text x="124" y="398" font-family="Consolas, monospace" font-size="15" fill="#E2E8F0">xi = xi &amp; <tspan fill="#E89B7D">-4096</tspan><tspan fill="#94A3B8">   # keep 11 mantissa bits</tspan></text>
+    <text x="124" y="422" font-family="Consolas, monospace" font-size="15" fill="#E2E8F0">return xi.to(tl.float32, bitcast=True)</text>
+    <text x="92" y="458" font-family="Consolas, monospace" font-size="15" fill="#94A3B8"># B · Veltkamp split (1360),  C = <tspan fill="#E89B7D">4097.0</tspan></text>
+    <text x="92" y="482" font-family="Consolas, monospace" font-size="15" fill="#E2E8F0">bx = C * x;  x = bx - (bx - x)</text>
+    <text x="92" y="522" font-family="Consolas, monospace" font-size="15" fill="#94A3B8"># 11-bit × 11-bit fits fp32 exactly</text>
+    <text x="92" y="546" font-family="Consolas, monospace" font-size="15" fill="#E2E8F0">acc += <tspan fill="#E89B7D">_hf32</tspan>(w)[:,None] * <tspan fill="#E89B7D">_hf32</tspan>(x)[None,:]</text>
+  </g>
+
+  <g id="note-problem">
+    
+  <g transform="translate(808.0, 208.0) scale(1.25)" fill="none" stroke="#EF4444" stroke-width="2">
+    <path d="M12 9v4" />
+    <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" />
+    <path d="M12 16h.01" />
+  </g>
+    <text x="848" y="226" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">The problem</text>
+    <text x="808" y="262" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Ascend Cube does matmul in reduced</text>
+    <text x="808" y="284" font-family="Arial, sans-serif" font-size="15" fill="#64748B">precision. Honest fp32 is <tspan font-weight="700" fill="#191919">too precise</tspan> —</text>
+    <text x="808" y="306" font-family="Arial, sans-serif" font-size="15" fill="#64748B">it fails the grader's tolerance.</text>
+  </g>
+
+  <g id="note-fix">
+    
+  <g transform="translate(808.0, 332.0) scale(1.25)" fill="none" stroke="#D97757" stroke-width="2">
+    <path d="M11 10v-5h-1m8 14v-5h-1" />
+    <path d="M15 5.5a.5 .5 0 0 1 .5 -.5h2a.5 .5 0 0 1 .5 .5v4a.5 .5 0 0 1 -.5 .5h-2a.5 .5 0 0 1 -.5 -.5l0 -4" />
+    <path d="M10 14.5a.5 .5 0 0 1 .5 -.5h2a.5 .5 0 0 1 .5 .5v4a.5 .5 0 0 1 -.5 .5h-2a.5 .5 0 0 1 -.5 -.5l0 -4" />
+    <path d="M6 10h.01m-.01 9h.01" />
+  </g>
+    <text x="848" y="350" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">The fix</text>
+    <text x="808" y="386" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Round each operand to HF32 before</text>
+    <text x="808" y="408" font-family="Arial, sans-serif" font-size="15" fill="#64748B">the FMA — bitcast RNE, or a Veltkamp</text>
+    <text x="808" y="430" font-family="Arial, sans-serif" font-size="15" fill="#64748B">split with <tspan font-weight="700" fill="#191919">C = 4097</tspan>.</text>
+  </g>
+
+  <g id="note-why">
+    
+  <g transform="translate(808.0, 456.0) scale(1.25)" fill="none" stroke="#10B981" stroke-width="2">
+    <path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7" />
+    <path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3" />
+    <path d="M9.7 17l4.6 0" />
+  </g>
+    <text x="848" y="474" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">Why it matters</text>
+    <text x="808" y="510" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Not in the prompt. Opus inferred the</text>
+    <text x="808" y="532" font-family="Arial, sans-serif" font-size="15" fill="#64748B">mismatch and derived the emulation —</text>
+    <text x="808" y="554" font-family="Arial, sans-serif" font-size="15" fill="#64748B"><tspan font-weight="700" fill="#D97757">cross-hardware reasoning</tspan>.</text>
+  </g>
+
+  <g id="footer">
+    <line x1="64" y1="686" x2="1216" y2="686" stroke="#E2E8F0" stroke-width="1" />
+    <text x="64" y="703" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">Source: results.jsonl kernel_code (problems 1082 / 1093 / 1360)</text>
+    <text x="1216" y="703" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">07 / 12</text>
+  </g>
+</svg>

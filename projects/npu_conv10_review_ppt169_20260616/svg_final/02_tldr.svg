@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <g id="bg">
+    <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  </g>
+
+  <g id="header">
+    <text x="64" y="92" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#191919">TL;DR — a feasibility probe, not a perf result</text>
+    <path fill="#D97757" d="M66,108 H118 A2,2 0 0 1 120,110 V110 A2,2 0 0 1 118,112 H66 A2,2 0 0 1 64,110 V110 A2,2 0 0 1 66,108 Z" />
+  </g>
+
+  <g id="hero-result">
+    <path fill="#D97757" d="M67,236 H67 A3,3 0 0 1 70,239 V443 A3,3 0 0 1 67,446 H67 A3,3 0 0 1 64,443 V239 A3,3 0 0 1 67,236 Z" />
+    <text x="98" y="372" font-family="Arial, sans-serif" font-size="84" font-weight="700" fill="#191919">3<tspan fill="#94A3B8"> / </tspan>10</text>
+    <text x="100" y="416" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#D97757">correct (30%)</text>
+    <text x="100" y="444" font-family="Arial, sans-serif" font-size="16" fill="#64748B">conv kernels for Ascend 910 NPU, cross-site verified</text>
+  </g>
+
+  <g id="point-pass">
+    
+  <g transform="translate(500.0, 246.0) scale(1.4166666666666667)" fill="none" stroke="#10B981" stroke-width="2">
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M9 12l2 2l4 -4" />
+  </g>
+    <text x="548" y="262" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#191919">Pure-Triton &amp; AST-clean</text>
+    <text x="548" y="290" font-family="Arial, sans-serif" font-size="16" fill="#64748B">all three passing kernels clear the decoy gate (ast_compliant)</text>
+  </g>
+
+  <g id="point-speed">
+    
+  <g transform="translate(500.0, 332.0) scale(1.4166666666666667)" fill="none" stroke="#4A90D9" stroke-width="2">
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M13.41 10.59l2.59 -2.59" />
+    <path d="M7 12a5 5 0 0 1 5 -5" />
+  </g>
+    <text x="548" y="348" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#191919">0.01–0.03× — <tspan fill="#4A90D9">by design</tspan></text>
+    <text x="548" y="376" font-family="Arial, sans-serif" font-size="16" fill="#64748B">correctness-only run; the optimization phase was switched off</text>
+  </g>
+
+  <g id="point-insight">
+    
+  <g transform="translate(500.0, 418.0) scale(1.4166666666666667)" fill="none" stroke="#D97757" stroke-width="2">
+    <path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7" />
+    <path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3" />
+    <path d="M9.7 17l4.6 0" />
+  </g>
+    <text x="548" y="434" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#191919">HF32 emulation, <tspan fill="#D97757">self-discovered</tspan></text>
+    <text x="548" y="462" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Opus matched the NPU Cube unit's reduced precision unprompted</text>
+  </g>
+
+  <g id="framing-band">
+    <path fill="#191919" d="M78,556 H1202 A14,14 0 0 1 1216,570 V634 A14,14 0 0 1 1202,648 H78 A14,14 0 0 1 64,634 V570 A14,14 0 0 1 78,556 Z" />
+    <text x="96" y="592" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF">A feasibility probe — the result is the <tspan fill="#E89B7D">technique</tspan>, not the speed.</text>
+    <text font-family="Arial, sans-serif" font-size="15" fill="#E2E8F0" x="96" y="618">Can Opus produce correct pure-Triton conv on a new ISA</text><text font-family="Arial, sans-serif" font-size="15" fill="#E2E8F0" x="96" y="638">(Ascend NPU, not CUDA)? Yes — for simple fused conv.</text></g>
+
+  <g id="footer">
+    <line x1="64" y1="686" x2="1216" y2="686" stroke="#E2E8F0" stroke-width="1" />
+    <text x="64" y="703" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">Internal technical review · DrKernel Stage-0</text>
+    <text x="1216" y="703" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">02 / 12</text>
+  </g>
+</svg>

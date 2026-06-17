@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <g id="bg">
+    <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  </g>
+
+  <g id="header">
+    <text x="64" y="92" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#191919">Takeaways</text>
+    <path fill="#D97757" d="M66,108 H118 A2,2 0 0 1 120,110 V110 A2,2 0 0 1 118,112 H66 A2,2 0 0 1 64,110 V110 A2,2 0 0 1 66,108 Z" />
+  </g>
+
+  <g id="panel-works">
+    <path fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" d="M78,170 H610 A14,14 0 0 1 624,184 V580 A14,14 0 0 1 610,594 H78 A14,14 0 0 1 64,580 V184 A14,14 0 0 1 78,170 Z" />
+    <path fill="#10B981" d="M67,170 H621 A3,3 0 0 1 624,173 V173 A3,3 0 0 1 621,176 H67 A3,3 0 0 1 64,173 V173 A3,3 0 0 1 67,170 Z" />
+    
+  <g transform="translate(92.0, 200.0) scale(1.5)" fill="none" stroke="#10B981" stroke-width="2">
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M9 12l2 2l4 -4" />
+  </g>
+    <text x="140" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#10B981">What works</text>
+    <line x1="92" y1="256" x2="596" y2="256" stroke="#E2E8F0" stroke-width="1" />
+
+    
+  <g transform="translate(92.0, 300.0)" fill="none" stroke="#10B981" stroke-width="2">
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M9 12l2 2l4 -4" />
+  </g>
+    <text x="128" y="316" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">Feasibility shown</text>
+    <text x="128" y="344" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Opus + GEAK produces correct, pure-Triton,</text>
+    <text x="128" y="366" font-family="Arial, sans-serif" font-size="16" fill="#64748B">AST-clean conv on Ascend NPU — for simple fused conv.</text>
+
+    
+  <g transform="translate(92.0, 430.0)" fill="none" stroke="#10B981" stroke-width="2">
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+    <path d="M9 12l2 2l4 -4" />
+  </g>
+    <text x="128" y="446" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">Numeric reasoning, unprompted</text>
+    <text x="128" y="474" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Cross-hardware HF32 emulation emerges on its own —</text>
+    <text x="128" y="496" font-family="Arial, sans-serif" font-size="16" fill="#64748B">the genuinely novel result of the run.</text>
+  </g>
+
+  <g id="panel-limits">
+    <path fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" d="M670,170 H1202 A14,14 0 0 1 1216,184 V580 A14,14 0 0 1 1202,594 H670 A14,14 0 0 1 656,580 V184 A14,14 0 0 1 670,170 Z" />
+    <path fill="#EF4444" d="M659,170 H1213 A3,3 0 0 1 1216,173 V173 A3,3 0 0 1 1213,176 H659 A3,3 0 0 1 656,173 V173 A3,3 0 0 1 659,170 Z" />
+    
+  <g transform="translate(684.0, 200.0) scale(1.5)" fill="none" stroke="#EF4444" stroke-width="2">
+    <path d="M12 9v4" />
+    <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" />
+    <path d="M12 16h.01" />
+  </g>
+    <text x="732" y="226" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#EF4444">What's limited</text>
+    <line x1="684" y1="256" x2="1188" y2="256" stroke="#E2E8F0" stroke-width="1" />
+
+    <path fill="#EF4444" d="M690,300 H696 A2,2 0 0 1 698,302 V308 A2,2 0 0 1 696,310 H690 A2,2 0 0 1 688,308 V302 A2,2 0 0 1 690,300 Z" />
+    <text x="720" y="312" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">30% ceiling</text>
+    <text x="720" y="340" font-family="Arial, sans-serif" font-size="16" fill="#64748B">at max_rounds=3, correctness-only.</text>
+
+    <path fill="#EF4444" d="M690,384 H696 A2,2 0 0 1 698,386 V392 A2,2 0 0 1 696,394 H690 A2,2 0 0 1 688,392 V386 A2,2 0 0 1 690,384 Z" />
+    <text x="720" y="396" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">Structural &amp; higher-dim are the wall</text>
+    <text x="720" y="424" font-family="Arial, sans-serif" font-size="16" fill="#64748B">module_dict, embedding, Conv3D, heavy dual-conv.</text>
+
+    <path fill="#EF4444" d="M690,468 H696 A2,2 0 0 1 698,470 V476 A2,2 0 0 1 696,478 H690 A2,2 0 0 1 688,476 V470 A2,2 0 0 1 690,468 Z" />
+    <text x="720" y="480" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">No perf story yet</text>
+    <text x="720" y="508" font-family="Arial, sans-serif" font-size="16" fill="#64748B">by design — optimization was switched off.</text>
+  </g>
+
+  <g id="footer">
+    <line x1="64" y1="686" x2="1216" y2="686" stroke="#E2E8F0" stroke-width="1" />
+    <text x="64" y="703" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">Internal technical review · DrKernel Stage-0</text>
+    <text x="1216" y="703" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">10 / 12</text>
+  </g>
+</svg>

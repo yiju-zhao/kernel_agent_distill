@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <g id="bg">
+    <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  </g>
+
+  <g id="header">
+    <text x="64" y="92" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#191919">What failed — and why</text>
+    <rect x="64" y="108" width="56" height="4" rx="2" fill="#D97757"/>
+  </g>
+
+  <g id="takeaway">
+    <rect x="64" y="128" width="1152" height="50" rx="8" fill="#EF4444" fill-opacity="0.07"/>
+    <text x="84" y="159" font-family="Arial, sans-serif" font-size="16" fill="#191919">At max_rounds=3, the wall is <tspan font-weight="700">structural ops and higher-dimensional conv</tspan> — not basic fused conv.</text>
+  </g>
+
+  <g id="card-structural">
+    <rect x="64" y="200" width="560" height="248" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <use data-icon="tabler-outline/settings" x="88" y="224" width="30" height="30" fill="#EF4444" stroke-width="2"/>
+    <text x="128" y="246" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Structural / dynamic Python</text>
+    <line x1="92" y1="270" x2="596" y2="270" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="92" y="320" font-family="Arial, sans-serif" font-size="16" fill="#64748B"><tspan font-family="Consolas, monospace" font-weight="700" fill="#EF4444">1420</tspan>  module_dict iteration</text>
+    <text x="158" y="344" font-family="Arial, sans-serif" font-size="14" fill="#94A3B8">needs dynamic module structure, not a conv loop</text>
+    <text x="92" y="392" font-family="Arial, sans-serif" font-size="16" fill="#64748B"><tspan font-family="Consolas, monospace" font-weight="700" fill="#EF4444">1532</tspan>  Conv1D + embedding + F.conv1d</text>
+    <text x="158" y="416" font-family="Arial, sans-serif" font-size="14" fill="#94A3B8">a multi-op pipeline beyond a single conv</text>
+  </g>
+
+  <g id="card-heavier">
+    <rect x="656" y="200" width="560" height="248" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <use data-icon="tabler-outline/cpu" x="680" y="224" width="30" height="30" fill="#EF4444" stroke-width="2"/>
+    <text x="720" y="246" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Higher-dimensional / heavier</text>
+    <line x1="684" y1="270" x2="1188" y2="270" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="684" y="312" font-family="Arial, sans-serif" font-size="16" fill="#64748B"><tspan font-family="Consolas, monospace" font-weight="700" fill="#EF4444">1640</tspan>  Conv3D, kernel (3,5,7) <tspan fill="#94A3B8">— 3D + asymmetric, hardest</tspan></text>
+    <text x="684" y="358" font-family="Arial, sans-serif" font-size="16" fill="#64748B"><tspan font-family="Consolas, monospace" font-weight="700" fill="#EF4444">1203</tspan>  dual Conv2D, b64 · 256×256 <tspan fill="#94A3B8">— heavy tensors</tspan></text>
+    <text x="684" y="404" font-family="Arial, sans-serif" font-size="16" fill="#64748B"><tspan font-family="Consolas, monospace" font-weight="700" fill="#EF4444">154</tspan>  Conv1D, 512 OC + clamp <tspan fill="#94A3B8">— large channels</tspan></text>
+  </g>
+
+  <g id="near-miss">
+    <rect x="64" y="470" width="1152" height="128" rx="12" fill="#F8FAFC"/>
+    <rect x="64" y="470" width="6" height="128" rx="3" fill="#EF4444"/>
+    <use data-icon="tabler-outline/alert-triangle" x="96" y="498" width="32" height="32" fill="#EF4444" stroke-width="2"/>
+    <text x="144" y="514" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">Near-miss — <tspan font-family="Consolas, monospace">173</tspan> (Conv1D + relu)</text>
+    <text x="144" y="546" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Failed even though the simpler <tspan font-weight="700" fill="#191919">1360 Conv1D</tspan> and <tspan font-weight="700" fill="#191919">1082 Conv2D+relu</tspan> passed. It sits right at the</text>
+    <text x="144" y="572" font-family="Arial, sans-serif" font-size="16" fill="#64748B">capability boundary — plausibly recoverable with more rounds or a targeted hint.</text>
+  </g>
+
+  <g id="footer">
+    <line x1="64" y1="686" x2="1216" y2="686" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="64" y="703" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">Source: results.jsonl (7 fails, correct=false) · per-round transcripts/</text>
+    <text x="1216" y="703" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">08 / 12</text>
+  </g>
+</svg>

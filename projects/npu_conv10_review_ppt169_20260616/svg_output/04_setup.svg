@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <g id="bg">
+    <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  </g>
+
+  <g id="header">
+    <text x="64" y="92" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#191919">Experimental setup — correctness-only, 3 rounds</text>
+    <rect x="64" y="108" width="56" height="4" rx="2" fill="#D97757"/>
+  </g>
+
+  <g id="takeaway">
+    <rect x="64" y="128" width="1152" height="50" rx="8" fill="#D97757" fill-opacity="0.08"/>
+    <text x="84" y="159" font-family="Arial, sans-serif" font-size="16" fill="#191919">This run optimizes for <tspan font-weight="700">correctness, not speed</tspan> — GOAL=correct, max_rounds=3, optimization phase off (m_optimize=0).</text>
+  </g>
+
+  <g id="config-table">
+    <rect x="64" y="206" width="620" height="44" rx="6" fill="#191919"/>
+    <text x="86" y="234" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">Parameter</text>
+    <text x="300" y="234" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#FFFFFF">Value</text>
+
+    <rect x="64" y="296" width="620" height="46" fill="#F8FAFC"/>
+    <rect x="64" y="388" width="620" height="46" fill="#F8FAFC"/>
+    <rect x="64" y="480" width="620" height="46" fill="#F8FAFC"/>
+
+    <text x="86" y="278" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Teacher</text>
+    <text x="300" y="278" font-family="Arial, sans-serif" font-size="16" fill="#191919">Claude Opus @ <tspan font-weight="700" fill="#D97757">xhigh</tspan> effort</text>
+
+    <text x="86" y="324" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Harness</text>
+    <text x="300" y="324" font-family="Arial, sans-serif" font-size="16" fill="#191919">GEAK feedback loop</text>
+
+    <text x="86" y="370" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Goal</text>
+    <text x="300" y="370" font-family="Arial, sans-serif" font-size="16" fill="#191919"><tspan font-weight="700">correct</tspan>  (m_optimize = 0)</text>
+
+    <text x="86" y="416" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Max rounds</text>
+    <text x="300" y="416" font-family="Arial, sans-serif" font-size="16" fill="#191919"><tspan font-weight="700">3</tspan></text>
+
+    <text x="86" y="462" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Hardware</text>
+    <text x="300" y="462" font-family="Arial, sans-serif" font-size="16" fill="#191919">Ascend 910 (Ascend910_9362, npu:1)</text>
+
+    <text x="86" y="508" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Problem set</text>
+    <text x="300" y="508" font-family="Consolas, monospace" font-size="15" fill="#191919">problems_npu_conv.jsonl ×10</text>
+
+    <line x1="64" y1="296" x2="684" y2="296" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="64" y1="342" x2="684" y2="342" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="64" y1="388" x2="684" y2="388" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="64" y1="434" x2="684" y2="434" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="64" y1="480" x2="684" y2="480" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="64" y1="526" x2="684" y2="526" stroke="#E2E8F0" stroke-width="1"/>
+  </g>
+
+  <g id="card-gate">
+    <rect x="720" y="206" width="496" height="150" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <use data-icon="tabler-outline/circle-check" x="744" y="230" width="34" height="34" fill="#10B981" stroke-width="2"/>
+    <text x="790" y="254" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Pass gate</text>
+    <text x="744" y="298" font-family="Arial, sans-serif" font-size="17" fill="#191919">correctness <tspan font-weight="700" fill="#D97757">AND</tspan> pure-Triton (AST decoy gate)</text>
+    <text x="744" y="326" font-family="Arial, sans-serif" font-size="15" fill="#64748B">rejects torch-op kernels; speedup does not</text>
+    <text x="744" y="346" font-family="Arial, sans-serif" font-size="15" fill="#64748B">affect pass / fail.</text>
+  </g>
+
+  <g id="card-speedup">
+    <rect x="720" y="376" width="496" height="150" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <use data-icon="tabler-outline/gauge" x="744" y="400" width="34" height="34" fill="#4A90D9" stroke-width="2"/>
+    <text x="790" y="424" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Speedup metric</text>
+    <text x="744" y="468" font-family="Consolas, monospace" font-size="15" fill="#191919">speedup = reference_runtime / kernel_runtime</text>
+    <text x="744" y="496" font-family="Arial, sans-serif" font-size="15" fill="#64748B">reference re-measured fresh per submission;</text>
+    <text x="744" y="516" font-family="Arial, sans-serif" font-size="15" fill="#64748B">mean of event-timed trials.</text>
+  </g>
+
+  <g id="footer">
+    <line x1="64" y1="686" x2="1216" y2="686" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="64" y="703" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">Source: distill/problems/npu_conv10_problem_list.md · run_npu_conv10_xhigh.sh</text>
+    <text x="1216" y="703" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">04 / 12</text>
+  </g>
+</svg>

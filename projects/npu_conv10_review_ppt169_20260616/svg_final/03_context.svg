@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L9,4.5 L0,9 Z" fill="#64748B" />
+    </marker>
+  </defs>
+
+  <g id="bg">
+    <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+  </g>
+
+  <g id="header">
+    <text x="64" y="92" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#191919">Can Opus port conv kernels to a new ISA — Ascend NPU?</text>
+    <path fill="#D97757" d="M66,108 H118 A2,2 0 0 1 120,110 V110 A2,2 0 0 1 118,112 H66 A2,2 0 0 1 64,110 V110 A2,2 0 0 1 66,108 Z" />
+  </g>
+
+  <g id="takeaway">
+    <path fill="#D97757" fill-opacity="0.08" d="M72,128 H1208 A8,8 0 0 1 1216,136 V170 A8,8 0 0 1 1208,178 H72 A8,8 0 0 1 64,170 V136 A8,8 0 0 1 72,128 Z" />
+    <text x="84" y="159" font-family="Arial, sans-serif" font-size="16" fill="#191919">Opus is the <tspan font-weight="700">teacher</tspan>; the target is 10 conv refs China's NPU stack couldn't pass — generated on GB10, verified on real Ascend 910.</text>
+  </g>
+
+  <g id="point-teacher">
+    
+  <g transform="translate(64.0, 232.0) scale(1.3333333333333333)" fill="none" stroke="#D97757" stroke-width="2">
+    <path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12" />
+    <path d="M9 9h6v6h-6l0 -6" />
+    <path d="M3 10h2" />
+    <path d="M3 14h2" />
+    <path d="M10 3v2" />
+    <path d="M14 3v2" />
+    <path d="M21 10h-2" />
+    <path d="M21 14h-2" />
+    <path d="M14 21v-2" />
+    <path d="M10 21v-2" />
+  </g>
+    <text x="112" y="250" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Opus is the teacher</text>
+    <text x="112" y="280" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Generates kernels under the GEAK feedback loop —</text>
+    <text x="112" y="302" font-family="Arial, sans-serif" font-size="16" fill="#64748B">DrKernel dynamic distillation, Stage-0.</text>
+  </g>
+
+  <g id="point-input">
+    
+  <g transform="translate(64.0, 346.0) scale(1.3333333333333333)" fill="none" stroke="#D97757" stroke-width="2">
+    <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+    <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2" />
+    <path d="M9 9l1 0" />
+    <path d="M9 13l6 0" />
+    <path d="M9 17l6 0" />
+  </g>
+    <text x="112" y="364" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">Input: 139 hard conv refs</text>
+    <text x="112" y="394" font-family="Arial, sans-serif" font-size="16" fill="#64748B">KernelBench-style convolutions the China NPU side</text>
+    <text x="112" y="416" font-family="Arial, sans-serif" font-size="16" fill="#64748B">couldn't pass. This run = the first <tspan font-weight="700" fill="#191919">10</tspan>.</text>
+  </g>
+
+  <g id="point-question">
+    
+  <g transform="translate(64.0, 460.0) scale(1.3333333333333333)" fill="none" stroke="#D97757" stroke-width="2">
+    <path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+    <path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0" />
+    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+  </g>
+    <text x="112" y="478" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#191919">The question</text>
+    <text x="112" y="508" font-family="Arial, sans-serif" font-size="16" fill="#64748B">Can Opus produce <tspan font-weight="700" fill="#191919">correct pure-Triton conv</tspan> on a</text>
+    <text x="112" y="530" font-family="Arial, sans-serif" font-size="16" fill="#64748B">different ISA — Ascend NPU, not CUDA?</text>
+  </g>
+
+  <g id="flow-title">
+    <text x="740" y="226" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#64748B">Cross-site GEAK loop</text>
+  </g>
+  <g id="flow-gb10">
+    <path fill="#FFFFFF" stroke="#D97757" stroke-width="1.5" d="M752,244 H1168 A12,12 0 0 1 1180,256 V328 A12,12 0 0 1 1168,340 H752 A12,12 0 0 1 740,328 V256 A12,12 0 0 1 752,244 Z" />
+    
+  <g transform="translate(764.0, 276.0) scale(1.3333333333333333)" fill="none" stroke="#D97757" stroke-width="2">
+    <path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12" />
+    <path d="M9 9h6v6h-6l0 -6" />
+    <path d="M3 10h2" />
+    <path d="M3 14h2" />
+    <path d="M10 3v2" />
+    <path d="M14 3v2" />
+    <path d="M21 10h-2" />
+    <path d="M21 14h-2" />
+    <path d="M14 21v-2" />
+    <path d="M10 21v-2" />
+  </g>
+    <text x="812" y="288" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#191919">GB10 · DGX Spark</text>
+    <text x="812" y="316" font-family="Arial, sans-serif" font-size="15" fill="#64748B">Claude Opus @ xhigh → Triton kernel</text>
+  </g>
+  <g id="flow-ascend">
+    <path fill="#191919" d="M752,420 H1168 A12,12 0 0 1 1180,432 V504 A12,12 0 0 1 1168,516 H752 A12,12 0 0 1 740,504 V432 A12,12 0 0 1 752,420 Z" />
+    
+  <g transform="translate(764.0, 452.0) scale(1.3333333333333333)" fill="none" stroke="#E89B7D" stroke-width="2">
+    <path d="M5 6a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -12" />
+    <path d="M9 9h6v6h-6l0 -6" />
+    <path d="M3 10h2" />
+    <path d="M3 14h2" />
+    <path d="M10 3v2" />
+    <path d="M14 3v2" />
+    <path d="M21 10h-2" />
+    <path d="M21 14h-2" />
+    <path d="M14 21v-2" />
+    <path d="M10 21v-2" />
+  </g>
+    <text x="812" y="464" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#FFFFFF">China · Ascend 910</text>
+    <text x="812" y="492" font-family="Arial, sans-serif" font-size="15" fill="#E2E8F0">verify correctness + speedup (Ascend910_9362)</text>
+  </g>
+  <g id="flow-arrows">
+    <line x1="828" y1="344" x2="828" y2="414" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)" />
+    <line x1="1092" y1="416" x2="1092" y2="346" stroke="#64748B" stroke-width="2" marker-end="url(#arrow)" />
+    <text x="844" y="386" font-family="Arial, sans-serif" font-size="14" fill="#64748B">kernel</text>
+    <text x="1076" y="386" text-anchor="end" font-family="Arial, sans-serif" font-size="14" fill="#64748B">verdict</text>
+    <text x="960" y="374" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#94A3B8">via VPS relay</text>
+    <text x="960" y="394" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#94A3B8">≤ 3 GEAK rounds</text>
+  </g>
+
+  <g id="footer">
+    <line x1="64" y1="686" x2="1216" y2="686" stroke="#E2E8F0" stroke-width="1" />
+    <text x="64" y="703" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">Internal technical review · DrKernel Stage-0</text>
+    <text x="1216" y="703" text-anchor="end" font-family="Arial, sans-serif" font-size="11" fill="#94A3B8">03 / 12</text>
+  </g>
+</svg>

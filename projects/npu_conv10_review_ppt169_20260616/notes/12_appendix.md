@@ -1,0 +1,1 @@
+Everything here is reproducible. The results, the per-round transcripts, and the problem definitions are all on disk at the paths shown, the single command at the bottom re-runs the experiment, and the eval payloads are also recoverable from Redis. Thank you, and happy to dig into any specific kernel.
