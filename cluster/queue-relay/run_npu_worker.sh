@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Run this from cluster/queue-relay on the China verifier host/container.
 
-RELAY_DIR="$PWD"
+RELAY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$RELAY_DIR/../.." && pwd)"
 SANDBOX_DIR="${SANDBOX_DIR:-$REPO/sandbox/npu-kernelgym}"
 PY="${PY:-python3}"
@@ -32,7 +32,7 @@ if [[ -z "${RELAY_URL:-}" || -z "${RELAY_TOKEN:-}" ]]; then
 fi
 
 RELAY_STREAM="${RELAY_STREAM:-1}"
-RELAY_ENV_FILE="${RELAY_ENV_FILE:-$RELAY_DIR/.relay.env}"
+RELAY_ENV_FILE="${NPU_WORKER_RELAY_ENV_FILE:-$RELAY_DIR/.relay.env}"
 
 export NPU_SANDBOX_URL
 export RELAY_STREAM
