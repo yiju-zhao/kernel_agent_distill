@@ -1,0 +1,27 @@
+{
+  "name": "1532",
+  "idx": 6,
+  "goal": "correct",
+  "max_rounds": 3,
+  "best": {
+    "correct": false,
+    "ast_compliant": null,
+    "speedup": null,
+    "round": null,
+    "rounds_to_correct": null,
+    "rounds_to_best": null,
+    "kernel_code": null
+  },
+  "rounds": [
+    {
+      "phase": "correct",
+      "round": 0,
+      "eval": null,
+      "kernel_code": null,
+      "preflight": null,
+      "failure_category": "ask_error",
+      "feedback_text": null,
+      "opus_error": "no response content (empty stream); think 0c"
+    }
+  ]
+}
