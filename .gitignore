@@ -6,3 +6,8 @@ logs/
 nohup.out
 .live_preview.lock
 .worktrees/
+
+# Secrets / local env (never commit — contain auth tokens, endpoints)
+*.env
+.relay.env
+cluster/queue-relay/.relay.env
