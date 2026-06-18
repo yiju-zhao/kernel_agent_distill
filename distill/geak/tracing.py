@@ -1,0 +1,152 @@
+"""Trace artifact writer for GEAK runs."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import time
+import uuid
+from pathlib import Path
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
+
+
+def safe_component(value: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_.-]+", "_", value or "")
+    cleaned = cleaned.strip("._-")
+    return cleaned or "unnamed"
+
+
+class TraceRecorder:
+    def __init__(
+        self,
+        root,
+        run_id,
+        teacher_backend,
+        skill_version,
+        problem_set,
+        goal,
+        max_rounds,
+        sandbox=None,
+        baseline_skill_version=None,
+    ):
+        self.root = Path(root) / safe_component(run_id)
+        self.run_id = run_id
+        self.teacher_backend = teacher_backend
+        self.skill_version = skill_version
+        self.baseline_skill_version = baseline_skill_version
+        self.problem_set = problem_set
+        self.goal = goal
+        self.max_rounds = max_rounds
+        self.sandbox = sandbox or {}
+        self.artifacts = self.root / "artifacts"
+        for name in (
+            "references",
+            "prompts",
+            "responses",
+            "kernels",
+            "diffs",
+            "verdicts",
+            "tool_logs",
+            "raw_events_restricted",
+        ):
+            (self.artifacts / name).mkdir(parents=True, exist_ok=True)
+
+    def write_manifest(self):
+        self.root.mkdir(parents=True, exist_ok=True)
+        manifest = {
+            "run_id": self.run_id,
+            "created_at_unix": time.time(),
+            "teacher_backend": self.teacher_backend,
+            "skill_version": self.skill_version,
+            "baseline_skill_version": self.baseline_skill_version,
+            "problem_set": self.problem_set,
+            "goal": self.goal,
+            "max_rounds": self.max_rounds,
+            "sandbox": self.sandbox,
+        }
+        (self.root / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        return manifest
+
+    def _write_text(self, subdir, name, text):
+        path = self.artifacts / subdir / name
+        path.write_text(text or "")
+        return str(path.relative_to(self.root))
+
+    def _write_json(self, subdir, name, payload):
+        path = self.artifacts / subdir / name
+        path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        return str(path.relative_to(self.root))
+
+    def record_round(
+        self,
+        problem,
+        round_info,
+        context,
+        candidate,
+        verdict,
+        prompt_text=None,
+        response_text=None,
+        raw_events=None,
+        decision_summary=None,
+        preflight=None,
+        feedback_text=None,
+    ):
+        trace_id = safe_component(
+            f"{problem.get('name', 'problem')}_{round_info.get('phase', 'round')}_"
+            f"{round_info.get('idx', 0)}_{uuid.uuid4().hex[:8]}"
+        )
+        reference_code = problem.get("reference_code") or ""
+        kernel_code = candidate.get("kernel_code") or ""
+        reference_sha = sha256_text(reference_code)
+        kernel_sha = sha256_text(kernel_code)
+
+        reference_ref = self._write_text("references", f"{reference_sha}.py", reference_code)
+        kernel_ref = self._write_text("kernels", f"{kernel_sha}.py", kernel_code)
+        prompt_ref = self._write_text("prompts", f"{trace_id}.txt", prompt_text or "")
+        response_ref = self._write_text("responses", f"{trace_id}.txt", response_text or "")
+        verdict_ref = self._write_json("verdicts", f"{trace_id}.json", verdict)
+
+        raw_event_ref = {
+            "stored": False,
+            "path": None,
+            "contains_cot": False,
+            "training_export_allowed": False,
+        }
+        if raw_events:
+            raw_path = self._write_text("raw_events_restricted", f"{trace_id}.jsonl", raw_events)
+            raw_event_ref.update({"stored": True, "path": raw_path, "contains_cot": True})
+
+        record = {
+            "trace_id": trace_id,
+            "problem": {
+                "name": problem.get("name"),
+                "op_signature": problem.get("op_signature", []),
+                "reference_sha256": reference_sha,
+                "reference_code_ref": reference_ref,
+            },
+            "round": round_info,
+            "context": context or {},
+            "candidate": {
+                "kernel_sha256": kernel_sha,
+                "kernel_ref": kernel_ref,
+                "diff_from_prev_ref": None,
+                "edit_summary": candidate.get("edit_summary"),
+            },
+            "verdict": verdict,
+            "preflight": preflight,
+            "feedback_text": feedback_text,
+            "decision_summary": decision_summary or {},
+            "artifact_refs": {
+                "prompt": prompt_ref,
+                "response": response_ref,
+                "verdict": verdict_ref,
+            },
+            "raw_event_ref": raw_event_ref,
+        }
+        with (self.root / "rounds.jsonl").open("a") as f:
+            f.write(json.dumps(record, sort_keys=True) + "\n")
+        return trace_id
