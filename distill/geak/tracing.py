@@ -57,6 +57,15 @@ class TraceRecorder:
 
     def write_manifest(self):
         self.root.mkdir(parents=True, exist_ok=True)
+        manifest_path = self.root / "manifest.json"
+        if manifest_path.exists():
+            existing_manifest = json.loads(manifest_path.read_text())
+            existing_run_id = existing_manifest.get("run_id")
+            if existing_run_id != self.run_id:
+                raise ValueError(
+                    f"trace run id collision: {self.run_id!r} maps to existing run "
+                    f"directory for {existing_run_id!r}"
+                )
         manifest = {
             "run_id": self.run_id,
             "created_at_unix": time.time(),
@@ -68,7 +77,7 @@ class TraceRecorder:
             "max_rounds": self.max_rounds,
             "sandbox": self.sandbox,
         }
-        (self.root / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         return manifest
 
     def _write_text(self, subdir, name, text):

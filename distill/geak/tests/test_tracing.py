@@ -2,6 +2,8 @@ import json
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from geak.tracing import TraceRecorder, safe_component, sha256_text
@@ -86,3 +88,31 @@ def test_trace_recorder_stores_empty_raw_events_when_provided(tmp_path):
     assert raw_event_ref["path"] == f"artifacts/raw_events_restricted/{trace_id}.jsonl"
     assert raw_event_ref["training_export_allowed"] is False
     assert raw_event_path.read_text() == ""
+
+
+def test_trace_recorder_rejects_colliding_run_ids(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run/a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+    recorder.write_manifest()
+
+    colliding_recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+
+    with pytest.raises(ValueError, match="run id collision"):
+        colliding_recorder.write_manifest()
