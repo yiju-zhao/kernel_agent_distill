@@ -15,10 +15,27 @@ def _read_jsonl(path):
     return rows
 
 
-def _read_artifact(run_root, rel):
+def _is_relative_to(path, root):
+    try:
+        path.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
+def _read_artifact(run_root, rel, allowed_prefix):
     if not rel:
         return ""
-    return (Path(run_root) / rel).read_text()
+    rel_path = Path(rel)
+    if rel_path.is_absolute() or ".." in rel_path.parts:
+        raise ValueError(f"invalid artifact ref: {rel}")
+
+    root = Path(run_root).resolve()
+    allowed_root = (root / allowed_prefix).resolve()
+    path = (root / rel_path).resolve()
+    if not _is_relative_to(path, root) or not _is_relative_to(path, allowed_root):
+        raise ValueError(f"invalid artifact ref: {rel}")
+    return path.read_text()
 
 
 def _strict_pass(row):
@@ -57,8 +74,16 @@ def _build_sample(run_root, row):
     candidate = row.get("candidate") or {}
     verdict = row.get("verdict") or {}
     view = _view_name(row)
-    reference_code = _read_artifact(run_root, problem.get("reference_code_ref"))
-    kernel_code = _read_artifact(run_root, candidate.get("kernel_ref"))
+    reference_code = _read_artifact(
+        run_root,
+        problem.get("reference_code_ref"),
+        Path("artifacts") / "references",
+    )
+    kernel_code = _read_artifact(
+        run_root,
+        candidate.get("kernel_ref"),
+        Path("artifacts") / "kernels",
+    )
     selected_context = {
         "context": context,
         "problem": {
