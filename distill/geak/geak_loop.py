@@ -111,7 +111,7 @@ def _trace_round(trace_recorder, prob, phase, r, code, ev, preflight,
         candidate={"kernel_code": code},
         verdict=ev,
         response_text=text,
-        raw_events=thinking,
+        raw_events=thinking or None,
         preflight=preflight,
         feedback_text=feedback_text,
     )

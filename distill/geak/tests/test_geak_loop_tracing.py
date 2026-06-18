@@ -92,3 +92,39 @@ def test_goal_mode_traces_ask_error(tmp_path):
     assert len(rows) == 1
     assert rows[0]["verdict"]["failure_category"] == "ask_error"
     assert rows[0]["verdict"]["error_message"] == "opus timed out"
+
+
+def test_goal_mode_does_not_store_empty_raw_events(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="trace_empty_raw_events",
+        teacher_backend="mock",
+        skill_version="triton_ascend@test",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+    recorder.write_manifest()
+
+    def ask(messages):
+        return "```python\nclass ModelNew:\n    pass\n```", ""
+
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return {"correct": True, "ast_compliant": True, "decoy_kernel": False, "speedup": 1.0}
+
+    res = run_problem(
+        PROB,
+        ask,
+        eval_fn,
+        retrieve_fn=lambda name, ref=None: ["template text"],
+        goal="correct",
+        max_rounds=1,
+        trace_recorder=recorder,
+    )
+
+    assert res["best"]["correct"] is True
+    rounds_path = tmp_path / "trace_empty_raw_events" / "rounds.jsonl"
+    rows = [json.loads(line) for line in rounds_path.read_text().splitlines()]
+    assert len(rows) == 1
+    assert rows[0]["raw_event_ref"]["stored"] is False
