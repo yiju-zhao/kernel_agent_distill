@@ -152,3 +152,113 @@ def test_trace_recorder_rejects_colliding_run_id_before_round_write(tmp_path):
         )
 
     assert not (tmp_path / "run_a" / "rounds.jsonl").exists()
+
+
+def test_trace_recorder_manifest_write_is_idempotent_for_same_provenance(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+        baseline_skill_version="triton_ascend@v3",
+    )
+    recorder.write_manifest()
+
+    same_recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+        baseline_skill_version="triton_ascend@v3",
+    )
+    same_recorder.write_manifest()
+
+
+def test_trace_recorder_rejects_manifest_mismatch_on_write(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+    recorder.write_manifest()
+
+    changed_recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v5",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+
+    with pytest.raises(ValueError, match="manifest mismatch"):
+        changed_recorder.write_manifest()
+
+
+def test_trace_recorder_rejects_non_empty_run_dir_without_manifest(tmp_path):
+    run_root = tmp_path / "run_a"
+    run_root.mkdir()
+    (run_root / "orphan.txt").write_text("orphan")
+
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+
+    with pytest.raises(ValueError, match="missing manifest"):
+        recorder.write_manifest()
+
+
+def test_trace_recorder_rejects_manifest_mismatch_before_round_write(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+    recorder.write_manifest()
+
+    changed_recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v5",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+
+    with pytest.raises(ValueError, match="manifest mismatch"):
+        changed_recorder.record_round(
+            problem={"name": "mismatch", "reference_code": "class Model: pass"},
+            round_info={"idx": 0, "phase": "correct"},
+            context={},
+            candidate={"kernel_code": "class ModelNew: pass"},
+            verdict={"correct": False},
+        )

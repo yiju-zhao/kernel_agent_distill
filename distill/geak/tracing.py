@@ -21,6 +21,16 @@ def safe_component(value: str) -> str:
 
 
 class TraceRecorder:
+    _IMMUTABLE_MANIFEST_FIELDS = (
+        "teacher_backend",
+        "skill_version",
+        "baseline_skill_version",
+        "problem_set",
+        "goal",
+        "max_rounds",
+        "sandbox",
+    )
+
     def __init__(
         self,
         root,
@@ -54,10 +64,23 @@ class TraceRecorder:
             "raw_events_restricted",
         )
 
+    def _immutable_manifest_values(self):
+        return {
+            "teacher_backend": self.teacher_backend,
+            "skill_version": self.skill_version,
+            "baseline_skill_version": self.baseline_skill_version,
+            "problem_set": self.problem_set,
+            "goal": self.goal,
+            "max_rounds": self.max_rounds,
+            "sandbox": self.sandbox,
+        }
+
     def _validate_run_identity(self):
         manifest_path = self.root / "manifest.json"
         if not manifest_path.exists():
-            return
+            if self.root.exists() and (not self.root.is_dir() or any(self.root.iterdir())):
+                raise ValueError(f"trace missing manifest: {self.root} has existing content")
+            return None
 
         existing_manifest = json.loads(manifest_path.read_text())
         existing_run_id = existing_manifest.get("run_id")
@@ -66,6 +89,18 @@ class TraceRecorder:
                 f"trace run id collision: {self.run_id!r} maps to existing run "
                 f"directory for {existing_run_id!r}"
             )
+        current_values = self._immutable_manifest_values()
+        mismatched_fields = [
+            field
+            for field in self._IMMUTABLE_MANIFEST_FIELDS
+            if existing_manifest.get(field) != current_values[field]
+        ]
+        if mismatched_fields:
+            raise ValueError(
+                "trace manifest mismatch for immutable fields: "
+                + ", ".join(mismatched_fields)
+            )
+        return existing_manifest
 
     def _ensure_artifact_dirs(self):
         self.root.mkdir(parents=True, exist_ok=True)
@@ -73,19 +108,15 @@ class TraceRecorder:
             (self.artifacts / name).mkdir(parents=True, exist_ok=True)
 
     def write_manifest(self):
-        self._validate_run_identity()
+        existing_manifest = self._validate_run_identity()
         self._ensure_artifact_dirs()
+        if existing_manifest is not None:
+            return existing_manifest
         manifest_path = self.root / "manifest.json"
         manifest = {
             "run_id": self.run_id,
             "created_at_unix": time.time(),
-            "teacher_backend": self.teacher_backend,
-            "skill_version": self.skill_version,
-            "baseline_skill_version": self.baseline_skill_version,
-            "problem_set": self.problem_set,
-            "goal": self.goal,
-            "max_rounds": self.max_rounds,
-            "sandbox": self.sandbox,
+            **self._immutable_manifest_values(),
         }
         manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         return manifest
