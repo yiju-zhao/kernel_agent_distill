@@ -94,4 +94,39 @@ def test_seed_triton_ascend_copies_skill_files(tmp_path):
     seed_triton_ascend(source, dest, version="v1")
     assert (dest / "skills" / "triton_ascend" / "versions" / "v1" / "SKILL.md").read_text() == "# Skill\n"
     assert (dest / "skills" / "triton_ascend" / "versions" / "v1" / "gotchas.md").read_text() == "# Gotchas\n"
+    assert (dest / "skills" / "triton_ascend" / "current.txt").read_text() == "v1\n"
     assert (dest / "templates" / "conv2d.py").read_text() == "# conv2d\n"
+
+
+@pytest.mark.parametrize("version", ["../bad", "/bad"])
+def test_seed_triton_ascend_rejects_unsafe_versions(tmp_path, version):
+    source = tmp_path / "source"
+    source.mkdir()
+    dest = tmp_path / "book"
+
+    with pytest.raises(ValueError):
+        seed_triton_ascend(source, dest, version=version)
+
+
+def test_seed_triton_ascend_cleans_previous_seeded_files(tmp_path):
+    source = tmp_path / "source"
+    (source / "templates").mkdir(parents=True)
+    (source / "SKILL.md").write_text("# Skill v1\n")
+    (source / "gotchas.md").write_text("# Gotchas\n")
+    (source / "templates" / "old.py").write_text("# old\n")
+    dest = tmp_path / "book"
+
+    version_root = seed_triton_ascend(source, dest, version="v1")
+    assert (version_root / "gotchas.md").exists()
+    assert (dest / "templates" / "old.py").exists()
+
+    next_source = tmp_path / "next_source"
+    (next_source / "templates").mkdir(parents=True)
+    (next_source / "SKILL.md").write_text("# Skill v2\n")
+    (next_source / "templates" / "new.py").write_text("# new\n")
+
+    version_root = seed_triton_ascend(next_source, dest, version="v1")
+
+    assert not (version_root / "gotchas.md").exists()
+    assert not (dest / "templates" / "old.py").exists()
+    assert (dest / "templates" / "new.py").read_text() == "# new\n"
