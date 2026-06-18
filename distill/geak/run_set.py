@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from opus_client import ask_opus
 from geak.eval_client import evaluate
-from geak.rag import retrieve
+from geak.rag import classify_reference_code, retrieve
 from geak.geak_loop import run_problem
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -58,6 +58,18 @@ def make_eval_fn():
     def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
         return evaluate(ref, code, task_id, entry_point, reference_backend)
     return eval_fn
+
+
+def make_trace_context(problem, skill_version):
+    op_signature = list(problem.get("op_signature") or
+                        classify_reference_code(problem.get("reference_code", "")))
+    return {
+        "core_skill_version": skill_version,
+        "static_snippets": [],
+        "tool_queries": [],
+        "files_read": [],
+        "op_signature": op_signature,
+    }
 
 
 def add_args(parser):
@@ -110,19 +122,17 @@ def main():
           f"n_correct={a.n_correct} m_optimize={a.m_optimize}", flush=True)
 
     eval_fn = make_eval_fn()
-    trace_context = {
-        "core_skill_version": a.skill_version,
-        "static_snippets": [],
-        "tool_queries": [],
-        "files_read": [],
-    }
     for p in probs:
         name = p["name"]
         if name in done:
             print(f"=== {name} === (skip: done)", flush=True)
             continue
         print(f"=== {name} ===", flush=True)
-        res = run_problem(p, ask_fn, eval_fn, retrieve,
+        trace_context = make_trace_context(p, a.skill_version)
+        traced_problem = dict(p)
+        if not traced_problem.get("op_signature"):
+            traced_problem["op_signature"] = trace_context["op_signature"]
+        res = run_problem(traced_problem, ask_fn, eval_fn, retrieve,
                           n_correct=a.n_correct, m_optimize=a.m_optimize,
                           goal=a.goal, max_rounds=max_rounds, system=SYSTEM,
                           trace_recorder=trace_recorder,

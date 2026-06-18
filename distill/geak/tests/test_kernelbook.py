@@ -115,6 +115,8 @@ def test_seed_triton_ascend_cleans_previous_seeded_files(tmp_path):
     (source / "gotchas.md").write_text("# Gotchas\n")
     (source / "templates" / "old.py").write_text("# old\n")
     dest = tmp_path / "book"
+    (dest / "templates").mkdir(parents=True)
+    (dest / "templates" / "manual.py").write_text("# manual\n")
 
     version_root = seed_triton_ascend(source, dest, version="v1")
     assert (version_root / "gotchas.md").exists()
@@ -128,5 +130,6 @@ def test_seed_triton_ascend_cleans_previous_seeded_files(tmp_path):
     version_root = seed_triton_ascend(next_source, dest, version="v1")
 
     assert not (version_root / "gotchas.md").exists()
+    assert (dest / "templates" / "manual.py").read_text() == "# manual\n"
     assert not (dest / "templates" / "old.py").exists()
     assert (dest / "templates" / "new.py").read_text() == "# new\n"
