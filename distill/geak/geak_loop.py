@@ -160,9 +160,11 @@ def _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal, max_rounds,
         try:
             text, _ = ask_fn(messages)
         except Exception as e:
+            ev = {"correct": False, "failure_category": "ask_error",
+                  "error_message": str(e)}
             _record(rounds, None, None, goal, r, opus_error=str(e),
                     failure_category="ask_error")
-            _trace_round(trace_recorder, prob, goal, r, None, None, None, None,
+            _trace_round(trace_recorder, prob, goal, r, None, ev, None, None,
                          None, None, trace_context)
             break
 

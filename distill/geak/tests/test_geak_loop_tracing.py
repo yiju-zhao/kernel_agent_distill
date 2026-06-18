@@ -55,3 +55,40 @@ def test_goal_mode_records_trace_round(tmp_path):
     assert rows[0]["context"]["core_skill_version"] == "triton_ascend@test"
     assert rows[0]["verdict"]["correct"] is True
     assert rows[0]["raw_event_ref"]["stored"] is True
+
+
+def test_goal_mode_traces_ask_error(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="trace_ask_error",
+        teacher_backend="mock",
+        skill_version="triton_ascend@test",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+    recorder.write_manifest()
+
+    def ask(messages):
+        raise TimeoutError("opus timed out")
+
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        raise AssertionError("eval_fn should not run when ask fails")
+
+    res = run_problem(
+        PROB,
+        ask,
+        eval_fn,
+        retrieve_fn=lambda name, ref=None: ["template text"],
+        goal="correct",
+        max_rounds=1,
+        trace_recorder=recorder,
+    )
+
+    assert res["best"]["correct"] is False
+    rounds_path = tmp_path / "trace_ask_error" / "rounds.jsonl"
+    rows = [json.loads(line) for line in rounds_path.read_text().splitlines()]
+    assert len(rows) == 1
+    assert rows[0]["verdict"]["failure_category"] == "ask_error"
+    assert rows[0]["verdict"]["error_message"] == "opus timed out"
