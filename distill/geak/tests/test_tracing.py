@@ -116,3 +116,39 @@ def test_trace_recorder_rejects_colliding_run_ids(tmp_path):
 
     with pytest.raises(ValueError, match="run id collision"):
         colliding_recorder.write_manifest()
+
+
+def test_trace_recorder_rejects_colliding_run_id_before_round_write(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run/a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+    recorder.write_manifest()
+
+    colliding_recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_a",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+
+    with pytest.raises(ValueError, match="run id collision"):
+        colliding_recorder.record_round(
+            problem={"name": "collision", "reference_code": "class Model: pass"},
+            round_info={"idx": 0, "phase": "correct"},
+            context={},
+            candidate={"kernel_code": "class ModelNew: pass"},
+            verdict={"correct": False},
+        )
+
+    assert not (tmp_path / "run_a" / "rounds.jsonl").exists()

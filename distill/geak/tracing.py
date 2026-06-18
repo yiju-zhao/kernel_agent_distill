@@ -43,7 +43,7 @@ class TraceRecorder:
         self.max_rounds = max_rounds
         self.sandbox = sandbox or {}
         self.artifacts = self.root / "artifacts"
-        for name in (
+        self._artifact_subdirs = (
             "references",
             "prompts",
             "responses",
@@ -52,20 +52,30 @@ class TraceRecorder:
             "verdicts",
             "tool_logs",
             "raw_events_restricted",
-        ):
+        )
+
+    def _validate_run_identity(self):
+        manifest_path = self.root / "manifest.json"
+        if not manifest_path.exists():
+            return
+
+        existing_manifest = json.loads(manifest_path.read_text())
+        existing_run_id = existing_manifest.get("run_id")
+        if existing_run_id != self.run_id:
+            raise ValueError(
+                f"trace run id collision: {self.run_id!r} maps to existing run "
+                f"directory for {existing_run_id!r}"
+            )
+
+    def _ensure_artifact_dirs(self):
+        self.root.mkdir(parents=True, exist_ok=True)
+        for name in self._artifact_subdirs:
             (self.artifacts / name).mkdir(parents=True, exist_ok=True)
 
     def write_manifest(self):
-        self.root.mkdir(parents=True, exist_ok=True)
+        self._validate_run_identity()
+        self._ensure_artifact_dirs()
         manifest_path = self.root / "manifest.json"
-        if manifest_path.exists():
-            existing_manifest = json.loads(manifest_path.read_text())
-            existing_run_id = existing_manifest.get("run_id")
-            if existing_run_id != self.run_id:
-                raise ValueError(
-                    f"trace run id collision: {self.run_id!r} maps to existing run "
-                    f"directory for {existing_run_id!r}"
-                )
         manifest = {
             "run_id": self.run_id,
             "created_at_unix": time.time(),
@@ -104,6 +114,8 @@ class TraceRecorder:
         preflight=None,
         feedback_text=None,
     ):
+        self._validate_run_identity()
+        self._ensure_artifact_dirs()
         trace_id = safe_component(
             f"{problem.get('name', 'problem')}_{round_info.get('phase', 'round')}_"
             f"{round_info.get('idx', 0)}_{uuid.uuid4().hex[:8]}"
