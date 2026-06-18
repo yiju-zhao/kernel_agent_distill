@@ -131,10 +131,14 @@ def _trace_round(trace_recorder, prob, phase, r, code, ev, preflight,
                  feedback_text, text, thinking, trace_context, prompt_text=None):
     if trace_recorder is None:
         return
+    context = trace_context or {}
+    trace_problem = dict(prob)
+    if not trace_problem.get("op_signature") and context.get("op_signature"):
+        trace_problem["op_signature"] = context["op_signature"]
     trace_recorder.record_round(
-        problem=prob,
+        problem=trace_problem,
         round_info={"phase": phase, "idx": r},
-        context=trace_context or {},
+        context=context,
         candidate={"kernel_code": code},
         verdict=_trace_verdict(ev),
         prompt_text=prompt_text,

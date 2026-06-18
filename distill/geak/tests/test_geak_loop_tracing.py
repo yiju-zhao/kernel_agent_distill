@@ -63,6 +63,41 @@ def test_goal_mode_records_trace_round(tmp_path):
     assert "template text" in prompt_text
 
 
+def test_goal_mode_traces_context_op_signature_when_problem_lacks_it(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="trace_context_op_signature",
+        teacher_backend="mock",
+        skill_version="triton_ascend@test",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+    recorder.write_manifest()
+
+    def ask(messages):
+        return "```python\nclass ModelNew:\n    pass\n```", "raw-events"
+
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return {"correct": True, "ast_compliant": True, "decoy_kernel": False, "speedup": 1.0}
+
+    run_problem(
+        PROB,
+        ask,
+        eval_fn,
+        retrieve_fn=lambda name, ref=None: [],
+        goal="correct",
+        max_rounds=1,
+        trace_recorder=recorder,
+        trace_context={"core_skill_version": "skill", "op_signature": ["convtranspose2d"]},
+    )
+
+    rounds_path = tmp_path / "trace_context_op_signature" / "rounds.jsonl"
+    rows = [json.loads(line) for line in rounds_path.read_text().splitlines()]
+    assert rows[0]["problem"]["op_signature"] == ["convtranspose2d"]
+
+
 def test_goal_mode_traces_ask_error(tmp_path):
     recorder = TraceRecorder(
         root=tmp_path,
