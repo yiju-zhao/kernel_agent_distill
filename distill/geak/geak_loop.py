@@ -100,6 +100,23 @@ def _record(rounds, ev, code, phase, r, preflight=None, feedback_text=None,
     rounds.append(rec)
 
 
+def _trace_round(trace_recorder, prob, phase, r, code, ev, preflight,
+                 feedback_text, text, thinking, trace_context):
+    if trace_recorder is None:
+        return
+    trace_recorder.record_round(
+        problem=prob,
+        round_info={"phase": phase, "idx": r},
+        context=trace_context or {},
+        candidate={"kernel_code": code},
+        verdict=ev,
+        response_text=text,
+        raw_events=thinking,
+        preflight=preflight,
+        feedback_text=feedback_text,
+    )
+
+
 def _best_from(ev, code, r, first_correct):
     return {"correct": True, "ast_compliant": True, "speedup": ev.get("speedup"),
             "round": r, "rounds_to_correct": first_correct, "rounds_to_best": r,
@@ -126,7 +143,8 @@ def _goal_feedback(goal, ev, best):
 
 def _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal, max_rounds,
                       system="You are an expert Triton kernel engineer.",
-                      preflight_fn=check_kernel_code):
+                      preflight_fn=check_kernel_code,
+                      trace_recorder=None, trace_context=None):
     if goal not in {"correct", "fast"}:
         raise ValueError("goal must be 'correct' or 'fast'")
     if max_rounds <= 0:
@@ -144,6 +162,8 @@ def _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal, max_rounds,
         except Exception as e:
             _record(rounds, None, None, goal, r, opus_error=str(e),
                     failure_category="ask_error")
+            _trace_round(trace_recorder, prob, goal, r, None, None, None, None,
+                         None, None, trace_context)
             break
 
         code = extract_last_code_block(text)
@@ -167,6 +187,8 @@ def _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal, max_rounds,
         if not strict or goal == "fast":
             feedback_text = _goal_feedback(goal, ev, best)
         _record(rounds, ev, code, goal, r, preflight=preflight, feedback_text=feedback_text)
+        _trace_round(trace_recorder, prob, goal, r, code, ev, preflight,
+                     feedback_text, text, _, trace_context)
 
         if stop_after_record:
             break
@@ -234,7 +256,8 @@ def _run_problem_legacy(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optim
 
 def run_problem(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optimize=3,
                 system="You are an expert Triton kernel engineer.", goal=None,
-                max_rounds=None, preflight_fn=check_kernel_code):
+                max_rounds=None, preflight_fn=check_kernel_code,
+                trace_recorder=None, trace_context=None):
     """Run one problem.
 
     Passing `goal` or `max_rounds` selects the new goal-driven loop. Omitting both
@@ -250,4 +273,6 @@ def run_problem(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optimize=3,
         max_rounds = n_correct if goal == "correct" else n_correct + m_optimize
     return _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal=goal,
                              max_rounds=max_rounds, system=system,
-                             preflight_fn=preflight_fn)
+                             preflight_fn=preflight_fn,
+                             trace_recorder=trace_recorder,
+                             trace_context=trace_context)

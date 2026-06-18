@@ -1,0 +1,57 @@
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+from geak.geak_loop import run_problem
+from geak.tracing import TraceRecorder
+
+
+PROB = {
+    "name": "x_Conv2d",
+    "reference_code": "class Model: pass",
+    "prompt_text": "write kernel",
+    "entry_point": "Model",
+    "idx": 0,
+}
+
+
+def test_goal_mode_records_trace_round(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="trace_run",
+        teacher_backend="mock",
+        skill_version="triton_ascend@test",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+    recorder.write_manifest()
+
+    def ask(messages):
+        return "```python\nclass ModelNew:\n    pass\n```", "raw-events"
+
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return {"correct": True, "ast_compliant": True, "decoy_kernel": False, "speedup": 1.0}
+
+    res = run_problem(
+        PROB,
+        ask,
+        eval_fn,
+        retrieve_fn=lambda name, ref=None: ["template text"],
+        goal="correct",
+        max_rounds=1,
+        trace_recorder=recorder,
+        trace_context={"core_skill_version": "triton_ascend@test", "static_snippets": ["template:conv2d"]},
+    )
+
+    assert res["best"]["correct"] is True
+    rounds_path = tmp_path / "trace_run" / "rounds.jsonl"
+    rows = [json.loads(line) for line in rounds_path.read_text().splitlines()]
+    assert len(rows) == 1
+    assert rows[0]["problem"]["name"] == "x_Conv2d"
+    assert rows[0]["context"]["core_skill_version"] == "triton_ascend@test"
+    assert rows[0]["verdict"]["correct"] is True
+    assert rows[0]["raw_event_ref"]["stored"] is True
