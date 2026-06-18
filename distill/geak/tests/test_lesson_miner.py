@@ -2,9 +2,11 @@ import json
 import os
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from geak.lesson_miner import mine_lessons
+from geak.lesson_miner import mine_lessons, write_lessons
 
 
 def _write_rounds(path, rows):
@@ -39,3 +41,73 @@ def test_mine_lessons_finds_failed_to_fixed_transition(tmp_path):
     assert lessons[0]["scope"]["failures"] == ["output_mismatch"]
     assert lessons[0]["evidence"]["positive_traces"][0]["before"] == "a"
     assert lessons[0]["evidence"]["positive_traces"][0]["after"] == "b"
+
+
+def test_mine_lessons_skips_pairs_with_missing_problem_name(tmp_path):
+    rounds = tmp_path / "rounds.jsonl"
+    _write_rounds(rounds, [
+        {
+            "trace_id": "a",
+            "problem": {"op_signature": ["convtranspose2d"]},
+            "verdict": {"correct": False, "failure_category": "output_mismatch"},
+            "candidate": {"kernel_sha256": "old"},
+        },
+        {
+            "trace_id": "b",
+            "problem": {"op_signature": ["convtranspose2d"]},
+            "verdict": {"correct": True, "ast_compliant": True, "decoy_kernel": False},
+            "candidate": {"kernel_sha256": "new"},
+        },
+    ])
+    assert mine_lessons(rounds) == []
+
+
+def test_mine_lessons_skips_pairs_with_missing_trace_id(tmp_path):
+    rounds = tmp_path / "rounds.jsonl"
+    _write_rounds(rounds, [
+        {
+            "problem": {"name": "p1", "op_signature": ["convtranspose2d"]},
+            "verdict": {"correct": False, "failure_category": "output_mismatch"},
+            "candidate": {"kernel_sha256": "old"},
+        },
+        {
+            "trace_id": "b",
+            "problem": {"name": "p1", "op_signature": ["convtranspose2d"]},
+            "verdict": {"correct": True, "ast_compliant": True, "decoy_kernel": False},
+            "candidate": {"kernel_sha256": "new"},
+        },
+    ])
+    assert mine_lessons(rounds) == []
+
+
+def test_write_lessons_keeps_unsafe_trace_ids_directly_under_out_dir(tmp_path):
+    rounds = tmp_path / "rounds.jsonl"
+    _write_rounds(rounds, [
+        {
+            "trace_id": "../a",
+            "problem": {"name": "p1", "op_signature": ["convtranspose2d"]},
+            "verdict": {"correct": False, "failure_category": "output_mismatch"},
+            "candidate": {"kernel_sha256": "old"},
+        },
+        {
+            "trace_id": "b/c",
+            "problem": {"name": "p1", "op_signature": ["convtranspose2d"]},
+            "verdict": {"correct": True, "ast_compliant": True, "decoy_kernel": False},
+            "candidate": {"kernel_sha256": "new"},
+        },
+    ])
+    lessons = mine_lessons(rounds)
+    assert len(lessons) == 1
+
+    out_dir = tmp_path / "lessons"
+    paths = write_lessons(lessons, out_dir)
+
+    assert len(paths) == 1
+    assert paths[0].parent == out_dir
+    assert paths[0].suffix == ".json"
+    assert paths[0].is_file()
+
+
+def test_write_lessons_rejects_duplicate_output_paths(tmp_path):
+    with pytest.raises(ValueError, match="duplicate"):
+        write_lessons([{"id": "same"}, {"id": "same"}], tmp_path / "lessons")
