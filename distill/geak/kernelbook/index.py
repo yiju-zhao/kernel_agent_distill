@@ -5,6 +5,21 @@ from pathlib import Path
 TEXT_SUFFIXES = {".md", ".py", ".txt"}
 
 
+def _load_metadata(path):
+    if not path.exists():
+        return {}
+
+    try:
+        metadata = json.loads(path.read_text())
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid metadata JSON in {path}: {exc}") from exc
+
+    if not isinstance(metadata, dict):
+        raise ValueError(f"Metadata sidecar must contain an object: {path}")
+
+    return metadata
+
+
 def iter_documents(root):
     root = Path(root)
     if not root.exists():
@@ -14,10 +29,8 @@ def iter_documents(root):
         if not path.is_file() or path.suffix not in TEXT_SUFFIXES:
             continue
 
-        metadata = {}
         metadata_path = path.with_suffix(path.suffix + ".json")
-        if metadata_path.exists():
-            metadata = json.loads(metadata_path.read_text())
+        metadata = _load_metadata(metadata_path)
 
         yield {
             "path": path.relative_to(root).as_posix(),
@@ -37,6 +50,9 @@ def _metadata_matches(metadata, key, expected):
 
 
 def retrieve(root, op=None, failure=None, backend=None, status=None, limit=3):
+    if limit <= 0:
+        return []
+
     hits = []
     filters = (
         ("ops", op),
@@ -54,6 +70,9 @@ def retrieve(root, op=None, failure=None, backend=None, status=None, limit=3):
 
 
 def search(root, query, limit=10):
+    if limit <= 0:
+        return []
+
     terms = query.lower().split()
     hits = []
     for doc in iter_documents(root):

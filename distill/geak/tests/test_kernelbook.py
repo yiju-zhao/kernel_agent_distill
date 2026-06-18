@@ -3,9 +3,11 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from geak.kernelbook.index import retrieve
+from geak.kernelbook.index import iter_documents, retrieve, search
 
 
 def _write_doc(root, rel, meta, body):
@@ -57,3 +59,25 @@ def test_cli_search_prints_matching_document(tmp_path):
     out = subprocess.check_output(cmd, text=True, env=env)
     assert "gotchas/ub.md" in out
     assert "Reduce BLOCK sizes" in out
+
+
+def test_retrieve_and_search_return_empty_when_limit_is_zero(tmp_path):
+    _write_doc(
+        tmp_path,
+        "gotchas/anything.md",
+        {"ops": ["conv2d"], "failures": ["output_mismatch"], "backend": ["ascend"], "status": "canonical"},
+        "anything worth finding",
+    )
+
+    assert retrieve(tmp_path, op="conv2d", failure="output_mismatch", backend="ascend", limit=0) == []
+    assert search(tmp_path, "anything", limit=0) == []
+
+
+@pytest.mark.parametrize("metadata_text", ["[]", "{"])
+def test_iter_documents_rejects_invalid_metadata_with_path_context(tmp_path, metadata_text):
+    path = tmp_path / "bad.md"
+    path.write_text("bad metadata")
+    (tmp_path / "bad.md.json").write_text(metadata_text)
+
+    with pytest.raises(ValueError, match="bad.md.json"):
+        list(iter_documents(tmp_path))
