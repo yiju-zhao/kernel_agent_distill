@@ -101,6 +101,32 @@ def test_cli_trace_show_fixes_reads_trace_recorder_rounds(tmp_path):
     assert "artifacts/kernels/good.py" in out
 
 
+def test_cli_trace_show_fixes_respects_zero_limit(tmp_path):
+    run_root = tmp_path / "traces" / "run_a"
+    run_root.mkdir(parents=True)
+    rows = [
+        {
+            "trace_id": "failed_round",
+            "problem": {"name": "problem_1093_Conv2d"},
+            "candidate": {"kernel_ref": "artifacts/kernels/bad.py"},
+            "verdict": {"correct": False, "failure_category": "output_mismatch"},
+        },
+        {
+            "trace_id": "fixed_round",
+            "problem": {"name": "problem_1093_Conv2d"},
+            "candidate": {"kernel_ref": "artifacts/kernels/good.py"},
+            "verdict": {"correct": True, "ast_compliant": True, "decoy_kernel": False},
+        },
+    ]
+    with (run_root / "rounds.jsonl").open("w") as f:
+        for row in rows:
+            f.write(json.dumps(row) + "\n")
+
+    out = _run_kernelbook_cli(tmp_path, "trace", "--problem", "1093", "--show-fixes", "--limit", "0")
+
+    assert out == ""
+
+
 def test_cli_skill_show_reads_current_version(tmp_path):
     source = tmp_path / "source"
     source.mkdir()

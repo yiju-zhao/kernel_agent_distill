@@ -170,6 +170,8 @@ def _line_summary(value):
 
 
 def _print_trace_fixes(root, problem, limit):
+    if limit <= 0:
+        return
     printed = 0
     for run_id, rounds_path in _iter_trace_round_files(root):
         rows = _load_rounds(rounds_path)
