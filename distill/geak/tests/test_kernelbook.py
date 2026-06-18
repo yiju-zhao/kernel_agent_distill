@@ -8,6 +8,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from geak.kernelbook.index import iter_documents, retrieve, search
+from geak.kernelbook.seed import seed_triton_ascend
 
 
 def _write_doc(root, rel, meta, body):
@@ -81,3 +82,16 @@ def test_iter_documents_rejects_invalid_metadata_with_path_context(tmp_path, met
 
     with pytest.raises(ValueError, match="bad.md.json"):
         list(iter_documents(tmp_path))
+
+
+def test_seed_triton_ascend_copies_skill_files(tmp_path):
+    source = tmp_path / "source"
+    (source / "templates").mkdir(parents=True)
+    (source / "SKILL.md").write_text("# Skill\n")
+    (source / "gotchas.md").write_text("# Gotchas\n")
+    (source / "templates" / "conv2d.py").write_text("# conv2d\n")
+    dest = tmp_path / "book"
+    seed_triton_ascend(source, dest, version="v1")
+    assert (dest / "skills" / "triton_ascend" / "versions" / "v1" / "SKILL.md").read_text() == "# Skill\n"
+    assert (dest / "skills" / "triton_ascend" / "versions" / "v1" / "gotchas.md").read_text() == "# Gotchas\n"
+    assert (dest / "templates" / "conv2d.py").read_text() == "# conv2d\n"
