@@ -56,3 +56,33 @@ def test_trace_recorder_writes_manifest_round_and_artifacts(tmp_path):
     assert (run_root / "artifacts" / "prompts" / f"{trace_id}.txt").read_text() == "prompt"
     assert (run_root / "artifacts" / "responses" / f"{trace_id}.txt").read_text() == "response"
     assert (run_root / "artifacts" / "raw_events_restricted" / f"{trace_id}.jsonl").exists()
+
+
+def test_trace_recorder_stores_empty_raw_events_when_provided(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_empty_raw",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+    trace_id = recorder.record_round(
+        problem={"name": "empty_raw", "reference_code": "class Model: pass"},
+        round_info={"idx": 0, "phase": "correct"},
+        context={},
+        candidate={"kernel_code": "class ModelNew: pass"},
+        verdict={"correct": False},
+        raw_events="",
+    )
+
+    run_root = tmp_path / "run_empty_raw"
+    rounds = [json.loads(line) for line in (run_root / "rounds.jsonl").read_text().splitlines()]
+    raw_event_ref = rounds[0]["raw_event_ref"]
+    raw_event_path = run_root / "artifacts" / "raw_events_restricted" / f"{trace_id}.jsonl"
+    assert raw_event_ref["stored"] is True
+    assert raw_event_ref["path"] == f"artifacts/raw_events_restricted/{trace_id}.jsonl"
+    assert raw_event_ref["training_export_allowed"] is False
+    assert raw_event_path.read_text() == ""

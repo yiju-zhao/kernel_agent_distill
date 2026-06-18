@@ -116,7 +116,7 @@ class TraceRecorder:
             "contains_cot": False,
             "training_export_allowed": False,
         }
-        if raw_events:
+        if raw_events is not None:
             raw_path = self._write_text("raw_events_restricted", f"{trace_id}.jsonl", raw_events)
             raw_event_ref.update({"stored": True, "path": raw_path, "contains_cot": True})
 
