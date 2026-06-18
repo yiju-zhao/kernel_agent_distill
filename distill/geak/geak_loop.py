@@ -118,6 +118,15 @@ def _record(rounds, ev, code, phase, r, preflight=None, feedback_text=None,
     rounds.append(rec)
 
 
+def _trace_verdict(ev):
+    if not isinstance(ev, dict):
+        return ev
+    verdict = dict(ev)
+    if "failure_category" not in verdict:
+        verdict["failure_category"] = classify_verdict(ev)
+    return verdict
+
+
 def _trace_round(trace_recorder, prob, phase, r, code, ev, preflight,
                  feedback_text, text, thinking, trace_context, prompt_text=None):
     if trace_recorder is None:
@@ -127,7 +136,7 @@ def _trace_round(trace_recorder, prob, phase, r, code, ev, preflight,
         round_info={"phase": phase, "idx": r},
         context=trace_context or {},
         candidate={"kernel_code": code},
-        verdict=ev,
+        verdict=_trace_verdict(ev),
         prompt_text=prompt_text,
         response_text=text,
         raw_events=thinking or None,

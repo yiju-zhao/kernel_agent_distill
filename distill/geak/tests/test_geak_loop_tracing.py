@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from geak.geak_loop import run_problem
+from geak.lesson_miner import mine_lessons
 from geak.tracing import TraceRecorder
 
 
@@ -137,3 +138,57 @@ def test_goal_mode_does_not_store_empty_raw_events(tmp_path):
     rows = [json.loads(line) for line in rounds_path.read_text().splitlines()]
     assert len(rows) == 1
     assert rows[0]["raw_event_ref"]["stored"] is False
+
+
+def test_goal_mode_traces_classified_evaluator_failure_for_lesson_mining(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="trace_failed_to_fixed",
+        teacher_backend="mock",
+        skill_version="triton_ascend@test",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=2,
+        sandbox={"backend": "mock"},
+    )
+    recorder.write_manifest()
+
+    answers = iter([
+        "```python\nclass ModelNew:\n    pass\n```",
+        "```python\nclass ModelNew:\n    pass\n```",
+    ])
+    verdicts = iter([
+        {
+            "correct": False,
+            "ast_compliant": True,
+            "decoy_kernel": False,
+            "diff": {"max_abs_err": 1.0},
+        },
+        {"correct": True, "ast_compliant": True, "decoy_kernel": False, "speedup": 1.0},
+    ])
+
+    def ask(messages):
+        return next(answers), "raw-events"
+
+    def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
+        return next(verdicts)
+
+    res = run_problem(
+        PROB,
+        ask,
+        eval_fn,
+        retrieve_fn=lambda name, ref=None: ["template text"],
+        goal="correct",
+        max_rounds=2,
+        trace_recorder=recorder,
+    )
+
+    assert res["best"]["correct"] is True
+    rounds_path = tmp_path / "trace_failed_to_fixed" / "rounds.jsonl"
+    rows = [json.loads(line) for line in rounds_path.read_text().splitlines()]
+    assert len(rows) == 2
+    assert rows[0]["verdict"]["failure_category"] == "output_mismatch"
+
+    lessons = mine_lessons(rounds_path)
+    assert len(lessons) == 1
+    assert lessons[0]["scope"]["failures"] == ["output_mismatch"]
