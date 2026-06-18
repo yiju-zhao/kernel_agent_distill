@@ -11,6 +11,24 @@ from geak.kernelbook.index import iter_documents, retrieve, search
 from geak.kernelbook.seed import seed_triton_ascend
 
 
+def _cli_env():
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return env
+
+
+def _run_kernelbook_cli(tmp_path, *args):
+    cmd = [
+        sys.executable,
+        "-m",
+        "geak.kernelbook.cli",
+        "--root",
+        str(tmp_path),
+        *args,
+    ]
+    return subprocess.check_output(cmd, text=True, env=_cli_env())
+
+
 def _write_doc(root, rel, meta, body):
     path = root / rel
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -45,21 +63,36 @@ def test_cli_search_prints_matching_document(tmp_path):
         {"ops": ["conv3d"], "failures": ["ub_overflow"], "backend": ["ascend"], "status": "canonical"},
         "Reduce BLOCK sizes when UB overflow appears.",
     )
-    cmd = [
-        sys.executable,
-        "-m",
-        "geak.kernelbook.cli",
-        "--root",
-        str(tmp_path),
-        "search",
-        "--query",
-        "UB overflow",
-    ]
-    env = dict(os.environ)
-    env["PYTHONPATH"] = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    out = subprocess.check_output(cmd, text=True, env=env)
+    out = _run_kernelbook_cli(tmp_path, "search", "--query", "UB overflow")
     assert "gotchas/ub.md" in out
     assert "Reduce BLOCK sizes" in out
+
+
+def test_cli_trace_accepts_show_fixes_and_prints_matching_trace(tmp_path):
+    trace_path = tmp_path / "traces" / "1093.md"
+    trace_path.parent.mkdir(parents=True)
+    trace_path.write_text("fix padding before comparing output\n")
+
+    out = _run_kernelbook_cli(tmp_path, "trace", "--problem", "1093", "--show-fixes")
+
+    assert "1093.md" in out
+    assert "fix padding" in out
+
+
+def test_cli_skill_show_accepts_version(tmp_path):
+    out = _run_kernelbook_cli(tmp_path, "skill", "show", "--version", "current")
+
+    payload = json.loads(out)
+    assert payload["action"] == "show"
+    assert payload["version"] == "current"
+
+
+def test_cli_skill_diff_accepts_versions(tmp_path):
+    out = _run_kernelbook_cli(tmp_path, "skill", "diff", "v3", "v4")
+
+    payload = json.loads(out)
+    assert payload["action"] == "diff"
+    assert payload["versions"] == ["v3", "v4"]
 
 
 def test_retrieve_and_search_return_empty_when_limit_is_zero(tmp_path):

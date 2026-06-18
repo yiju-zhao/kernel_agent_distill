@@ -38,10 +38,17 @@ def main(argv=None):
 
     trace_parser = subparsers.add_parser("trace")
     trace_parser.add_argument("--problem", required=True)
+    trace_parser.add_argument("--show-fixes", action="store_true")
     trace_parser.add_argument("--limit", type=int, default=10)
 
     skill_parser = subparsers.add_parser("skill")
-    skill_parser.add_argument("--action", default="describe")
+    skill_parser.add_argument("--action")
+    skill_subparsers = skill_parser.add_subparsers(dest="skill_command")
+    skill_show_parser = skill_subparsers.add_parser("show")
+    skill_show_parser.add_argument("--version", default="current")
+    skill_diff_parser = skill_subparsers.add_parser("diff")
+    skill_diff_parser.add_argument("from_version")
+    skill_diff_parser.add_argument("to_version")
 
     args = parser.parse_args(argv)
 
@@ -64,7 +71,22 @@ def main(argv=None):
     elif args.command == "trace":
         _print_hits(search_docs(args.root / "traces", args.problem, limit=args.limit))
     elif args.command == "skill":
-        print(json.dumps({"action": args.action, "versions": ["kernelbook-mvp"], "root": str(args.root)}))
+        if args.skill_command == "show":
+            payload = {
+                "action": "show",
+                "version": args.version,
+                "versions": ["kernelbook-mvp"],
+                "root": str(args.root),
+            }
+        elif args.skill_command == "diff":
+            payload = {
+                "action": "diff",
+                "versions": [args.from_version, args.to_version],
+                "root": str(args.root),
+            }
+        else:
+            payload = {"action": args.action or "describe", "versions": ["kernelbook-mvp"], "root": str(args.root)}
+        print(json.dumps(payload))
 
 
 if __name__ == "__main__":
