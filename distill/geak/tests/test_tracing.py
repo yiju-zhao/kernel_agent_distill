@@ -90,6 +90,33 @@ def test_trace_recorder_stores_empty_raw_events_when_provided(tmp_path):
     assert raw_event_path.read_text() == ""
 
 
+def test_trace_recorder_record_round_initializes_manifest_for_fresh_run(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_rounds",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=2,
+        sandbox={"backend": "mock"},
+    )
+
+    for idx in range(2):
+        recorder.record_round(
+            problem={"name": "rounds", "reference_code": "class Model: pass"},
+            round_info={"idx": idx, "phase": "correct"},
+            context={},
+            candidate={"kernel_code": "class ModelNew: pass"},
+            verdict={"correct": False},
+        )
+
+    run_root = tmp_path / "run_rounds"
+    assert (run_root / "manifest.json").exists()
+    rounds = [json.loads(line) for line in (run_root / "rounds.jsonl").read_text().splitlines()]
+    assert len(rounds) == 2
+
+
 def test_trace_recorder_rejects_colliding_run_ids(tmp_path):
     recorder = TraceRecorder(
         root=tmp_path,

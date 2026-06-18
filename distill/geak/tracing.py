@@ -145,8 +145,7 @@ class TraceRecorder:
         preflight=None,
         feedback_text=None,
     ):
-        self._validate_run_identity()
-        self._ensure_artifact_dirs()
+        self.write_manifest()
         trace_id = safe_component(
             f"{problem.get('name', 'problem')}_{round_info.get('phase', 'round')}_"
             f"{round_info.get('idx', 0)}_{uuid.uuid4().hex[:8]}"
