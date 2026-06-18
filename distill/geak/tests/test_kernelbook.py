@@ -68,31 +68,69 @@ def test_cli_search_prints_matching_document(tmp_path):
     assert "Reduce BLOCK sizes" in out
 
 
-def test_cli_trace_accepts_show_fixes_and_prints_matching_trace(tmp_path):
-    trace_path = tmp_path / "traces" / "1093.md"
-    trace_path.parent.mkdir(parents=True)
-    trace_path.write_text("fix padding before comparing output\n")
+def test_cli_trace_show_fixes_reads_trace_recorder_rounds(tmp_path):
+    run_root = tmp_path / "traces" / "run_a"
+    run_root.mkdir(parents=True)
+    rows = [
+        {
+            "trace_id": "failed_round",
+            "problem": {"name": "problem_1093_Conv2d"},
+            "candidate": {"kernel_ref": "artifacts/kernels/bad.py"},
+            "verdict": {"correct": False, "failure_category": "output_mismatch"},
+            "feedback_text": "padding mismatch at right edge",
+        },
+        {
+            "trace_id": "fixed_round",
+            "problem": {"name": "problem_1093_Conv2d"},
+            "candidate": {"kernel_ref": "artifacts/kernels/good.py"},
+            "verdict": {"correct": True, "ast_compliant": True, "decoy_kernel": False},
+            "decision_summary": {"actual_fix": "guarded the output mask"},
+        },
+    ]
+    with (run_root / "rounds.jsonl").open("w") as f:
+        for row in rows:
+            f.write(json.dumps(row) + "\n")
 
     out = _run_kernelbook_cli(tmp_path, "trace", "--problem", "1093", "--show-fixes")
 
-    assert "1093.md" in out
-    assert "fix padding" in out
+    assert "run_a" in out
+    assert "failed_round -> fixed_round" in out
+    assert "output_mismatch" in out
+    assert "padding mismatch" in out
+    assert "guarded the output mask" in out
+    assert "artifacts/kernels/good.py" in out
 
 
-def test_cli_skill_show_accepts_version(tmp_path):
+def test_cli_skill_show_reads_current_version(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "SKILL.md").write_text("# Skill v1\nUse block masks.\n")
+    (source / "gotchas.md").write_text("# Gotchas v1\nAvoid UB overflow.\n")
+    seed_triton_ascend(source, tmp_path, version="v1")
+
     out = _run_kernelbook_cli(tmp_path, "skill", "show", "--version", "current")
 
-    payload = json.loads(out)
-    assert payload["action"] == "show"
-    assert payload["version"] == "current"
+    assert "triton_ascend@v1/SKILL.md" in out
+    assert "# Skill v1" in out
+    assert "Use block masks." in out
+    assert "triton_ascend@v1/gotchas.md" in out
+    assert "Avoid UB overflow." in out
 
 
-def test_cli_skill_diff_accepts_versions(tmp_path):
+def test_cli_skill_diff_outputs_version_file_diff(tmp_path):
+    v3 = tmp_path / "skills" / "triton_ascend" / "versions" / "v3"
+    v4 = tmp_path / "skills" / "triton_ascend" / "versions" / "v4"
+    v3.mkdir(parents=True)
+    v4.mkdir(parents=True)
+    (v3 / "SKILL.md").write_text("# Skill\nold mask rule\n")
+    (v4 / "SKILL.md").write_text("# Skill\nnew mask rule\n")
+
     out = _run_kernelbook_cli(tmp_path, "skill", "diff", "v3", "v4")
 
-    payload = json.loads(out)
-    assert payload["action"] == "diff"
-    assert payload["versions"] == ["v3", "v4"]
+    assert "--- v3/SKILL.md" in out
+    assert "+++ v4/SKILL.md" in out
+    assert "-old mask rule" in out
+    assert "+new mask rule" in out
 
 
 def test_retrieve_and_search_return_empty_when_limit_is_zero(tmp_path):
