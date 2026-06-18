@@ -1,0 +1,59 @@
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+from geak.kernelbook.index import retrieve
+
+
+def _write_doc(root, rel, meta, body):
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body)
+    meta_path = path.with_suffix(path.suffix + ".json")
+    meta_path.write_text(json.dumps(meta))
+
+
+def test_retrieve_filters_by_op_failure_and_backend(tmp_path):
+    _write_doc(
+        tmp_path,
+        "gotchas/conv2d_output.md",
+        {"ops": ["conv2d"], "failures": ["output_mismatch"], "backend": ["ascend"], "status": "canonical"},
+        "Check padding and masks for Conv2d.",
+    )
+    _write_doc(
+        tmp_path,
+        "gotchas/grid.md",
+        {"ops": ["conv2d"], "failures": ["grid_limit"], "backend": ["ascend"], "status": "canonical"},
+        "Grid dimension must stay below 65536.",
+    )
+    hits = retrieve(tmp_path, op="conv2d", failure="output_mismatch", backend="ascend", limit=3)
+    assert len(hits) == 1
+    assert hits[0]["path"].endswith("gotchas/conv2d_output.md")
+    assert "padding" in hits[0]["text"]
+
+
+def test_cli_search_prints_matching_document(tmp_path):
+    _write_doc(
+        tmp_path,
+        "gotchas/ub.md",
+        {"ops": ["conv3d"], "failures": ["ub_overflow"], "backend": ["ascend"], "status": "canonical"},
+        "Reduce BLOCK sizes when UB overflow appears.",
+    )
+    cmd = [
+        sys.executable,
+        "-m",
+        "geak.kernelbook.cli",
+        "--root",
+        str(tmp_path),
+        "search",
+        "--query",
+        "UB overflow",
+    ]
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    out = subprocess.check_output(cmd, text=True, env=env)
+    assert "gotchas/ub.md" in out
+    assert "Reduce BLOCK sizes" in out
