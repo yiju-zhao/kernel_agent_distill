@@ -7,6 +7,15 @@ import json
 import re
 from pathlib import Path
 
+from geak.verdicts import is_infra_failure
+
+
+_SKIP_FAILURE_CATEGORIES = {
+    "ask_error",
+    "remote_timeout_or_disconnect",
+    "cann_env_runtime",
+}
+
 
 def _load_rounds(path):
     rows = []
@@ -30,6 +39,13 @@ def _same_problem(before, after):
     before_name = _problem_name(before)
     after_name = _problem_name(after)
     return before_name is not None and before_name == after_name
+
+
+def _skip_failure(before_verdict):
+    return (
+        before_verdict.get("failure_category") in _SKIP_FAILURE_CATEGORIES
+        or is_infra_failure(before_verdict)
+    )
 
 
 def _non_empty_text(value):
@@ -86,6 +102,8 @@ def mine_lessons(rounds_jsonl):
         if _trace_id(before) is None or _trace_id(after) is None:
             continue
         if before_verdict.get("correct") is not False or not _strict_pass(after):
+            continue
+        if _skip_failure(before_verdict):
             continue
 
         failure = before_verdict.get("failure_category")

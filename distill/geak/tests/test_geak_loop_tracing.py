@@ -44,7 +44,7 @@ def test_goal_mode_records_trace_round(tmp_path):
         goal="correct",
         max_rounds=1,
         trace_recorder=recorder,
-        trace_context={"core_skill_version": "triton_ascend@test", "static_snippets": ["template:conv2d"]},
+        trace_context={"core_skill_version": "triton_ascend@test"},
     )
 
     assert res["best"]["correct"] is True
@@ -53,8 +53,13 @@ def test_goal_mode_records_trace_round(tmp_path):
     assert len(rows) == 1
     assert rows[0]["problem"]["name"] == "x_Conv2d"
     assert rows[0]["context"]["core_skill_version"] == "triton_ascend@test"
+    assert rows[0]["context"]["static_snippets"] == ["template text"]
     assert rows[0]["verdict"]["correct"] is True
     assert rows[0]["raw_event_ref"]["stored"] is True
+    prompt_ref = rows[0]["artifact_refs"]["prompt"]
+    prompt_text = (tmp_path / "trace_run" / prompt_ref).read_text()
+    assert "write kernel" in prompt_text
+    assert "template text" in prompt_text
 
 
 def test_goal_mode_traces_ask_error(tmp_path):
@@ -92,6 +97,10 @@ def test_goal_mode_traces_ask_error(tmp_path):
     assert len(rows) == 1
     assert rows[0]["verdict"]["failure_category"] == "ask_error"
     assert rows[0]["verdict"]["error_message"] == "opus timed out"
+    prompt_ref = rows[0]["artifact_refs"]["prompt"]
+    prompt_text = (tmp_path / "trace_ask_error" / prompt_ref).read_text()
+    assert "write kernel" in prompt_text
+    assert "template text" in prompt_text
 
 
 def test_goal_mode_does_not_store_empty_raw_events(tmp_path):

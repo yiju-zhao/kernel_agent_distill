@@ -43,6 +43,54 @@ def test_mine_lessons_finds_failed_to_fixed_transition(tmp_path):
     assert lessons[0]["evidence"]["positive_traces"][0]["after"] == "b"
 
 
+def test_mine_lessons_skips_remote_timeout_before_strict_pass(tmp_path):
+    rounds = tmp_path / "rounds.jsonl"
+    _write_rounds(rounds, [
+        {
+            "trace_id": "a",
+            "problem": {"name": "p1", "op_signature": ["convtranspose2d"]},
+            "round": {"idx": 0},
+            "verdict": {
+                "correct": False,
+                "failure_category": "remote_timeout_or_disconnect",
+                "error_message": "remote eval timed out",
+            },
+            "candidate": {"kernel_sha256": "old"},
+        },
+        {
+            "trace_id": "b",
+            "problem": {"name": "p1", "op_signature": ["convtranspose2d"]},
+            "round": {"idx": 1},
+            "verdict": {"correct": True, "ast_compliant": True, "decoy_kernel": False, "speedup": 1.2},
+            "candidate": {"kernel_sha256": "new"},
+        },
+    ])
+
+    assert mine_lessons(rounds) == []
+
+
+def test_mine_lessons_skips_ask_error_before_strict_pass(tmp_path):
+    rounds = tmp_path / "rounds.jsonl"
+    _write_rounds(rounds, [
+        {
+            "trace_id": "a",
+            "problem": {"name": "p1", "op_signature": ["convtranspose2d"]},
+            "round": {"idx": 0},
+            "verdict": {"correct": False, "failure_category": "ask_error"},
+            "candidate": {"kernel_sha256": "old"},
+        },
+        {
+            "trace_id": "b",
+            "problem": {"name": "p1", "op_signature": ["convtranspose2d"]},
+            "round": {"idx": 1},
+            "verdict": {"correct": True, "ast_compliant": True, "decoy_kernel": False, "speedup": 1.2},
+            "candidate": {"kernel_sha256": "new"},
+        },
+    ])
+
+    assert mine_lessons(rounds) == []
+
+
 def test_mine_lessons_skips_pairs_with_missing_problem_name(tmp_path):
     rounds = tmp_path / "rounds.jsonl"
     _write_rounds(rounds, [

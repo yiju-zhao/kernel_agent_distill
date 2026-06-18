@@ -46,6 +46,51 @@ def test_export_static_sft_excludes_raw_cot(tmp_path):
     assert sample["label_quality"]["raw_cot_excluded"] is True
 
 
+def test_export_static_sft_builds_repair_sample_from_previous_failure(tmp_path):
+    rounds = tmp_path / "rounds.jsonl"
+    _write_rounds(rounds, [
+        {
+            "trace_id": "t-prev",
+            "problem": {"name": "p1", "reference_code_ref": "artifacts/references/ref.py"},
+            "round": {"idx": 0, "phase": "correct"},
+            "context": {"static_snippets": ["template:conv2d"]},
+            "candidate": {"kernel_ref": "artifacts/kernels/prev.py", "kernel_sha256": "prev"},
+            "verdict": {
+                "correct": False,
+                "ast_compliant": True,
+                "decoy_kernel": False,
+                "failure_category": "output_mismatch",
+            },
+            "feedback_text": "fix padding",
+        },
+        {
+            "trace_id": "t-fixed",
+            "problem": {"name": "p1", "reference_code_ref": "artifacts/references/ref.py"},
+            "round": {"idx": 1, "phase": "correct"},
+            "context": {"static_snippets": ["template:conv2d"]},
+            "candidate": {"kernel_ref": "artifacts/kernels/fixed.py", "kernel_sha256": "fixed"},
+            "verdict": {"correct": True, "ast_compliant": True, "decoy_kernel": False, "speedup": 1.1},
+        },
+    ])
+    (tmp_path / "artifacts" / "references").mkdir(parents=True)
+    (tmp_path / "artifacts" / "kernels").mkdir(parents=True)
+    (tmp_path / "artifacts" / "references" / "ref.py").write_text("class Model: pass")
+    (tmp_path / "artifacts" / "kernels" / "prev.py").write_text("class BrokenModelNew: pass")
+    (tmp_path / "artifacts" / "kernels" / "fixed.py").write_text("class FixedModelNew: pass")
+    out = tmp_path / "sft.jsonl"
+
+    count = export_static_sft(rounds, out)
+
+    assert count == 1
+    sample = json.loads(out.read_text())
+    assert sample["view"] == "repair_sft"
+    user_content = sample["messages"][1]["content"]
+    assert "class BrokenModelNew: pass" in user_content
+    assert "fix padding" in user_content
+    assert "output_mismatch" in user_content
+    assert sample["messages"][2]["content"] == "class FixedModelNew: pass"
+
+
 def test_export_static_sft_rejects_absolute_reference_ref(tmp_path):
     outside_ref = tmp_path / "outside_ref.py"
     outside_ref.write_text("raw outside reference")
