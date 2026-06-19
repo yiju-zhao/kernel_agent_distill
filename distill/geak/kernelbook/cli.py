@@ -287,14 +287,17 @@ def main(argv=None):
             print(json.dumps(payload))
     elif args.command == "external":
         if args.external_command == "ingest":
-            manifest = ingest_external_skill_source(
-                args.source_root,
-                args.root,
-                source_name=args.source_name,
-                source_commit=args.source_commit,
-                source_url=args.source_url,
-                license_name=args.license,
-            )
+            try:
+                manifest = ingest_external_skill_source(
+                    args.source_root,
+                    args.root,
+                    source_name=args.source_name,
+                    source_commit=args.source_commit,
+                    source_url=args.source_url,
+                    license_name=args.license,
+                )
+            except ValueError as exc:
+                raise SystemExit(str(exc))
             print(
                 f"source={manifest['source_name']} "
                 f"commit={manifest['source_commit']} "

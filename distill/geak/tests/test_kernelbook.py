@@ -218,6 +218,33 @@ def test_cli_external_ingest_imports_mini_tree(tmp_path):
     assert (book / "external_refs" / "ascendopgenagent_triton" / "abc" / "kernel-generator" / "SKILL.md").exists()
 
 
+def test_cli_external_ingest_reports_validation_errors_without_traceback(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    book = tmp_path / "book"
+    cmd = [
+        sys.executable,
+        "-m",
+        "geak.kernelbook.cli",
+        "--root",
+        str(book),
+        "external",
+        "ingest",
+        "--source-root",
+        str(source),
+        "--source-name",
+        "../bad",
+        "--source-commit",
+        "abc",
+    ]
+
+    result = subprocess.run(cmd, text=True, capture_output=True, env=_cli_env())
+
+    assert result.returncode != 0
+    assert "Traceback" not in result.stderr
+    assert "source_name" in result.stderr
+
+
 def test_retrieve_and_search_return_empty_when_limit_is_zero(tmp_path):
     _write_doc(
         tmp_path,
