@@ -193,6 +193,53 @@ def test_run_poll_once_uses_runtime_dequeue_wait(tmp_path, monkeypatch):
     assert relay.wait == 5.0
 
 
+def test_run_poll_loop_sleeps_after_empty_dequeue(tmp_path, monkeypatch):
+    class EmptyRelay(FakeRelay):
+        def __init__(self):
+            super().__init__()
+            self.dequeue_calls = 0
+
+        def dequeue(self, q, wait=0):
+            self.dequeue_calls += 1
+            return None
+
+    sleeps = []
+
+    def fake_sleep(seconds):
+        sleeps.append(seconds)
+        raise KeyboardInterrupt
+
+    monkeypatch.setenv("RELAY_IDLE_SLEEP", "7")
+    monkeypatch.setattr(w.time, "sleep", fake_sleep)
+    relay = EmptyRelay()
+
+    with pytest.raises(KeyboardInterrupt):
+        w.run_poll_loop(relay, pending_dir=str(tmp_path))
+
+    assert relay.dequeue_calls == 1
+    assert sleeps == [7.0]
+
+
+def test_run_poll_loop_uses_runtime_error_sleep(tmp_path, monkeypatch):
+    class ErrorRelay(FakeRelay):
+        def dequeue(self, q, wait=0):
+            raise RuntimeError("407 proxy auth")
+
+    sleeps = []
+
+    def fake_sleep(seconds):
+        sleeps.append(seconds)
+        raise KeyboardInterrupt
+
+    monkeypatch.setenv("RELAY_ERROR_SLEEP", "13")
+    monkeypatch.setattr(w.time, "sleep", fake_sleep)
+
+    with pytest.raises(KeyboardInterrupt):
+        w.run_poll_loop(ErrorRelay(), pending_dir=str(tmp_path))
+
+    assert sleeps == [13.0]
+
+
 def test_read_env_api_port(tmp_path):
     f = tmp_path / ".env"
     f.write_text("REDIS_PORT=6390\nAPI_PORT=10920\nMETRICS_PORT=8010\n")
