@@ -1,0 +1,168 @@
+"""Clean-context Ralph-style search loop for kernel generation."""
+
+from __future__ import annotations
+
+import json
+import uuid
+
+from opus_client import extract_last_code_block
+
+from geak.scoreboard import Scoreboard
+
+
+def _best_block(board):
+    if board.best is None:
+        return "Current best kernel: none"
+    return "\n".join(
+        [
+            f"Current best trace: {board.best['trace_id']}",
+            f"Current best speedup: {board.best['speedup']}",
+            "Current best kernel:",
+            board.best["kernel_code"] or "",
+        ]
+    )
+
+
+def _snippet_block(context):
+    lines = []
+    for snippet in context.get("snippets") or []:
+        lines.append(f"### {snippet.get('path', 'snippet')}")
+        lines.append(snippet.get("text", ""))
+    return "\n".join(lines)
+
+
+def _build_messages(problem, system_prompt, board, context, last_feedback):
+    user_parts = [
+        problem.get("prompt_text") or problem.get("prompt") or "Write an optimized Triton Ascend kernel.",
+        "Reference code:",
+        problem.get("reference_code") or problem.get("reference") or "",
+        _best_block(board),
+        "Selected external references:",
+        _snippet_block(context),
+        "Scoreboard summary:",
+        json.dumps(board.summary(), sort_keys=True),
+    ]
+    if last_feedback:
+        user_parts.extend(["Last feedback:", last_feedback])
+    return [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": "\n\n".join(user_parts)},
+    ]
+
+
+def _record_trace(
+    trace_recorder,
+    problem,
+    idx,
+    context,
+    code,
+    verdict,
+    prompt_text,
+    response_text,
+    raw_events,
+    feedback_text,
+):
+    if trace_recorder is None:
+        return None
+    return trace_recorder.record_round(
+        problem=problem,
+        round_info={"phase": "ralph", "idx": idx},
+        context=context,
+        candidate={"kernel_code": code},
+        verdict=verdict,
+        prompt_text=prompt_text,
+        response_text=response_text,
+        raw_events=raw_events or None,
+        feedback_text=feedback_text,
+    )
+
+
+def run_ralph_search(
+    problem,
+    ask_fn,
+    eval_fn,
+    kernelbook_context_fn,
+    trace_recorder=None,
+    max_iters=3,
+    system_prompt="You are an expert Triton Ascend kernel engineer.",
+):
+    board = Scoreboard()
+    rounds = []
+    last_feedback = None
+
+    for idx in range(max_iters):
+        phase = "generate" if board.best is None else "optimize"
+        context = kernelbook_context_fn(
+            op_signature=problem.get("op_signature", []),
+            failure=None if last_feedback is None else "output_mismatch",
+            phase=phase,
+        )
+        trace_context = {
+            "external_skill_refs": context.get("external_skill_refs", []),
+            "static_snippets": [snippet.get("path") for snippet in context.get("snippets", [])],
+            "tool_queries": context.get("tool_queries", []),
+        }
+        messages = _build_messages(problem, system_prompt, board, context, last_feedback)
+        prompt_text = json.dumps(messages, ensure_ascii=False, indent=2)
+
+        try:
+            response_text, raw_events = ask_fn(messages)
+        except Exception as exc:
+            verdict = {
+                "correct": False,
+                "failure_category": "ask_error",
+                "error_message": str(exc),
+            }
+            _record_trace(
+                trace_recorder,
+                problem,
+                idx,
+                trace_context,
+                None,
+                verdict,
+                prompt_text,
+                None,
+                None,
+                None,
+            )
+            rounds.append(
+                {
+                    "idx": idx,
+                    "kernel_code": None,
+                    "scoreboard": board.summary(),
+                    "verdict": verdict,
+                }
+            )
+            break
+
+        code = extract_last_code_block(response_text)
+        verdict = eval_fn(
+            problem.get("reference_code") or problem.get("reference") or "",
+            code,
+            f"{problem.get('name', 'problem')}_ralph_{idx}_{uuid.uuid4().hex[:8]}",
+            problem.get("entry_point", "Model"),
+        )
+        trace_id = _record_trace(
+            trace_recorder,
+            problem,
+            idx,
+            trace_context,
+            code,
+            verdict,
+            prompt_text,
+            response_text,
+            raw_events,
+            last_feedback,
+        )
+        row = board.add_candidate(trace_id or f"round_{idx}", code, verdict)
+        rounds.append(
+            {
+                "idx": idx,
+                "kernel_code": code,
+                "scoreboard": row,
+                "verdict": verdict,
+            }
+        )
+        last_feedback = verdict.get("error_message") or json.dumps(verdict, sort_keys=True)
+
+    return {"best": board.best or {}, "rounds": rounds, "scoreboard": board.summary()}
