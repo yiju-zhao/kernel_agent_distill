@@ -120,7 +120,7 @@ def build_external_skill_context(
     query_ops = ",".join(_as_list(op_signature))
     query = f"external_refs phase={phase} ops={query_ops} failure={failure or ''}"
     if limit <= 0 or char_budget <= 0:
-        return {"snippets": [], "external_skill_refs": [], "tool_queries": [query]}
+        return {"snippets": [], "external_skill_refs": [], "tool_queries": []}
 
     root = Path(kernelbook_root) / "external_refs"
     ops = _normalized_ops(op_signature)

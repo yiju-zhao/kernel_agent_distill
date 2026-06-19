@@ -100,3 +100,22 @@ def test_context_builder_respects_limits_and_budget(tmp_path):
 
     assert len(context["snippets"]) == 2
     assert all(len(snippet["text"]) <= 80 for snippet in context["snippets"])
+
+
+def test_context_builder_returns_empty_contract_for_zero_limits(tmp_path):
+    expected = {"snippets": [], "external_skill_refs": [], "tool_queries": []}
+
+    assert build_external_skill_context(
+        tmp_path,
+        op_signature=["matmul"],
+        phase="generate",
+        limit=0,
+        char_budget=80,
+    ) == expected
+    assert build_external_skill_context(
+        tmp_path,
+        op_signature=["matmul"],
+        phase="generate",
+        limit=2,
+        char_budget=0,
+    ) == expected
