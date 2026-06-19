@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 import uuid
 
 from opus_client import extract_last_code_block
 
-from geak.scoreboard import Scoreboard
+from geak.scoreboard import Scoreboard, is_strict_pass
+from geak.verdicts import classify_verdict
 
 
 def _best_block(board):
@@ -77,6 +79,19 @@ def _record_trace(
     )
 
 
+def _normalize_verdict(verdict):
+    normalized = dict(verdict or {})
+    if not is_strict_pass(normalized) and not normalized.get("failure_category"):
+        normalized["failure_category"] = classify_verdict(normalized)
+    return normalized
+
+
+def _last_failure_from(verdict):
+    if is_strict_pass(verdict) or verdict.get("failure_category") == "pass":
+        return None
+    return verdict.get("failure_category")
+
+
 def run_ralph_search(
     problem,
     ask_fn,
@@ -89,12 +104,13 @@ def run_ralph_search(
     board = Scoreboard()
     rounds = []
     last_feedback = None
+    last_failure = None
 
     for idx in range(max_iters):
         phase = "generate" if board.best is None else "optimize"
         context = kernelbook_context_fn(
             op_signature=problem.get("op_signature", []),
-            failure=None if last_feedback is None else "output_mismatch",
+            failure=last_failure,
             phase=phase,
         )
         trace_context = {
@@ -136,12 +152,20 @@ def run_ralph_search(
             break
 
         code = extract_last_code_block(response_text)
-        verdict = eval_fn(
-            problem.get("reference_code") or problem.get("reference") or "",
-            code,
-            f"{problem.get('name', 'problem')}_ralph_{idx}_{uuid.uuid4().hex[:8]}",
-            problem.get("entry_point", "Model"),
-        )
+        try:
+            verdict = eval_fn(
+                problem.get("reference_code") or problem.get("reference") or "",
+                code,
+                f"{problem.get('name', 'problem')}_ralph_{idx}_{uuid.uuid4().hex[:8]}",
+                problem.get("entry_point", "Model"),
+            )
+        except Exception as exc:
+            verdict = {
+                "correct": False,
+                "failure_category": "eval_error",
+                "error_message": str(exc),
+            }
+        verdict = _normalize_verdict(verdict)
         trace_id = _record_trace(
             trace_recorder,
             problem,
@@ -159,10 +183,15 @@ def run_ralph_search(
             {
                 "idx": idx,
                 "kernel_code": code,
-                "scoreboard": row,
-                "verdict": verdict,
+                "scoreboard": deepcopy(row),
+                "verdict": deepcopy(verdict),
             }
         )
         last_feedback = verdict.get("error_message") or json.dumps(verdict, sort_keys=True)
+        last_failure = _last_failure_from(verdict)
 
-    return {"best": board.best or {}, "rounds": rounds, "scoreboard": board.summary()}
+    return {
+        "best": deepcopy(board.best) if board.best is not None else {},
+        "rounds": deepcopy(rounds),
+        "scoreboard": board.summary(),
+    }
