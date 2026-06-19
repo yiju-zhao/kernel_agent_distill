@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+
 from geak.verdicts import is_infra_failure
 
 _INFRA_FAILURE_CATEGORIES = {"remote_timeout_or_disconnect", "cann_env_runtime"}
@@ -18,6 +20,15 @@ def is_strict_pass(verdict):
 def _speed(verdict):
     value = verdict.get("speedup")
     return value if isinstance(value, (int, float)) else None
+
+
+def _kernel_sha256(kernel_code):
+    return hashlib.sha256((kernel_code or "").encode("utf-8")).hexdigest()
+
+
+def _timing_summary(verdict):
+    summary = verdict.get("timing_summary")
+    return dict(summary) if isinstance(summary, dict) else {}
 
 
 def classify_candidate(verdict):
@@ -48,9 +59,11 @@ class Scoreboard:
             "became_best": False,
             "discard_reason": None,
             "kernel_code": kernel_code,
+            "kernel_sha256": _kernel_sha256(kernel_code),
             "metadata": metadata or {},
             "speedup": classification["speedup"],
             "strict_pass": classification["strict_pass"],
+            "timing_summary": _timing_summary(verdict),
             "trace_id": trace_id,
             "verdict": verdict,
         }
