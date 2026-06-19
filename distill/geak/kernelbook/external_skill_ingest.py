@@ -33,7 +33,7 @@ FAILURE_TAGS = {
     "grid_limit": ("grid", "65536"),
     "output_mismatch": ("output mismatch", "precision", "padding", "mask"),
     "slow_perf": ("latency", "performance", "speedup", "slow"),
-    "static_decoy": ("forbidden", "torch fallback", "pytorch fallback", "decoy"),
+    "static_decoy": ("forbidden", "forbidden torch", "torch fallback", "pytorch fallback", "decoy", "禁止", "退化"),
     "ub_overflow": ("ub overflow", "unified buffer"),
 }
 OPTIMIZATION_TAGS = {
@@ -114,6 +114,15 @@ def _copy_raw_tree(source_root, raw_root):
     shutil.copytree(source_root, raw_root)
 
 
+def _reject_symlinks(source_root):
+    if source_root.is_symlink():
+        raise ValueError(f"symlinks are not allowed in external skill source: {source_root}")
+
+    for path in sorted(source_root.rglob("*")):
+        if path.is_symlink():
+            raise ValueError(f"symlinks are not allowed in external skill source: {path}")
+
+
 def _write_search_docs(source_root, docs_root, source_name, source_commit):
     if docs_root.exists():
         shutil.rmtree(docs_root)
@@ -125,18 +134,21 @@ def _write_search_docs(source_root, docs_root, source_name, source_commit):
             continue
 
         rel_path = path.relative_to(source_root)
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         dest = docs_root / rel_path
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(text)
+        dest.write_text(text, encoding="utf-8")
         metadata = infer_metadata(rel_path.as_posix(), text, source_name, source_commit)
-        dest.with_suffix(dest.suffix + ".json").write_text(json.dumps(metadata, sort_keys=True) + "\n")
+        dest.with_suffix(dest.suffix + ".json").write_text(
+            json.dumps(metadata, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
         searchable_count += 1
 
     return searchable_count
 
 
-def _build_manifest(source_root, source_name, source_commit, source_url, license_name, raw_root, searchable_count):
+def _build_manifest(source_root, source_name, source_commit, source_url, license_name, dest_root, raw_root, searchable_count):
     files = {}
     for path in sorted(source_root.rglob("*")):
         if not path.is_file():
@@ -153,7 +165,7 @@ def _build_manifest(source_root, source_name, source_commit, source_url, license
         "source_commit": source_commit,
         "imported_at_unix": int(time.time()),
         "license": license_name,
-        "root": raw_root.as_posix(),
+        "root": raw_root.relative_to(dest_root).as_posix(),
         "file_count": len(files),
         "searchable_count": searchable_count,
         "files": files,
@@ -174,6 +186,7 @@ def ingest_external_skill_source(
     dest_root = Path(dest_root)
     if not source_root.is_dir():
         raise ValueError(f"source_root must be a directory: {source_root}")
+    _reject_symlinks(source_root)
 
     version_root = dest_root / "sources" / source_name / "versions" / source_commit
     raw_root = version_root / "raw"
@@ -188,9 +201,13 @@ def ingest_external_skill_source(
         source_commit,
         source_url,
         license_name,
+        dest_root,
         raw_root,
         searchable_count,
     )
     version_root.mkdir(parents=True, exist_ok=True)
-    (version_root / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    (version_root / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     return manifest
