@@ -159,3 +159,52 @@ def test_write_lessons_keeps_unsafe_trace_ids_directly_under_out_dir(tmp_path):
 def test_write_lessons_rejects_duplicate_output_paths(tmp_path):
     with pytest.raises(ValueError, match="duplicate"):
         write_lessons([{"id": "same"}, {"id": "same"}], tmp_path / "lessons")
+
+
+def test_mine_lessons_carries_external_refs_from_successful_repair(tmp_path):
+    rounds = [
+        {
+            "trace_id": "before",
+            "problem": {"name": "p1", "op_signature": ["conv2d"]},
+            "candidate": {"kernel_sha256": "bad"},
+            "context": {
+                "external_skill_refs": [
+                    {
+                        "source_name": "ascendopgenagent_triton",
+                        "source_commit": "abc",
+                        "source_path": "kernel-verifier/SKILL.md",
+                    }
+                ]
+            },
+            "verdict": {"correct": False, "failure_category": "output_mismatch"},
+        },
+        {
+            "trace_id": "after",
+            "problem": {"name": "p1", "op_signature": ["conv2d"]},
+            "candidate": {"kernel_sha256": "good"},
+            "context": {
+                "external_skill_refs": [
+                    {
+                        "source_name": "ascendopgenagent_triton",
+                        "source_commit": "abc",
+                        "source_path": "kernel-generator/SKILL.md",
+                    }
+                ]
+            },
+            "decision_summary": {"actual_fix": "fixed padding mask"},
+            "verdict": {"correct": True, "ast_compliant": True, "decoy_kernel": False},
+        },
+    ]
+    path = tmp_path / "rounds.jsonl"
+    with path.open("w") as f:
+        for row in rounds:
+            f.write(json.dumps(row) + "\n")
+
+    lessons = mine_lessons(path)
+
+    external_refs = lessons[0]["evidence"]["external_refs"]
+    assert external_refs == [
+        "ascendopgenagent_triton@abc/kernel-generator/SKILL.md",
+        "ascendopgenagent_triton@abc/kernel-verifier/SKILL.md",
+    ]
+    assert lessons[0]["status"] == "pending_ablation"
