@@ -51,7 +51,11 @@ class ClaudeTapLiveAsk:
         extra_env=None,
         store_stream_events=False,
     ):
-        self.tap_bin = str(tap_bin)
+        tap_bin_str = str(tap_bin)
+        if os.sep in tap_bin_str or (os.altsep and os.altsep in tap_bin_str):
+            self.tap_bin = str(Path(tap_bin_str).expanduser().resolve())
+        else:
+            self.tap_bin = tap_bin_str
         self.client = str(client)
         self.client_args = list(client_args) if client_args is not None else ["-p", "{prompt}"]
         self.trace_root = Path(trace_root or ".claude_tap_runs")

@@ -60,6 +60,25 @@ def test_claude_tap_live_ask_runs_tap_and_records_trace_dir(tmp_path):
     assert "--tap-no-live" in command
 
 
+def test_claude_tap_live_ask_resolves_relative_tap_path_before_chdir(tmp_path, monkeypatch):
+    tools_dir = tmp_path / "tools"
+    tools_dir.mkdir()
+    fake_tap = tools_dir / "claude-tap"
+    _write_fake_tap(fake_tap)
+    monkeypatch.chdir(tmp_path)
+    ask = ClaudeTapLiveAsk(
+        tap_bin="tools/claude-tap",
+        client_args=["-p", "{prompt}"],
+        trace_root=tmp_path / "tap_runs",
+    )
+
+    response, _ = ask([{"role": "user", "content": "write kernel"}])
+
+    command = json.loads((ask.tap_trace_path() / "command.json").read_text())["command"]
+    assert "class ModelNew" in response
+    assert str(fake_tap.resolve()) == command[0]
+
+
 def test_claude_tap_live_ask_raises_on_failed_teacher(tmp_path):
     fake_tap = tmp_path / "claude-tap"
     _write_fake_tap(fake_tap, returncode=7)
