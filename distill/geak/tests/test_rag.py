@@ -78,6 +78,21 @@ def test_classifier_detects_torch_nn_functional_conv2d():
     assert "conv2d" in ops
 
 
+def test_classifier_detects_nn_convtranspose2d():
+    ops = classify_reference_code("self.deconv = nn.ConvTranspose2d(3, 4, 3)")
+    assert "convtranspose2d" in ops
+
+
+def test_classifier_detects_torch_nn_convtranspose1d():
+    ops = classify_reference_code("self.deconv = torch.nn.ConvTranspose1d(3, 4, 3)")
+    assert "convtranspose1d" in ops
+
+
+def test_classifier_detects_functional_conv_transpose3d():
+    ops = classify_reference_code("y = torch.nn.functional.conv_transpose3d(x, weight, bias)")
+    assert "convtranspose3d" in ops
+
+
 def test_classifier_detects_tensor_relu_method_as_elementwise():
     assert "elementwise" in classify_reference_code("return x.relu()")
 

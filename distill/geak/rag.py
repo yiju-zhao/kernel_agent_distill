@@ -28,6 +28,12 @@ def classify_reference_code(reference_code: str) -> list:
         "add", "mul", "div", "exp", "sqrt",
     )
     checks = [
+        ("convtranspose1d", bool(re.search(r"(?:\b|\.)convtranspose1d\s*\(", lower) or
+                                  re.search(r"(?:\b|\.)conv_transpose1d\s*\(", lower))),
+        ("convtranspose2d", bool(re.search(r"(?:\b|\.)convtranspose2d\s*\(", lower) or
+                                  re.search(r"(?:\b|\.)conv_transpose2d\s*\(", lower))),
+        ("convtranspose3d", bool(re.search(r"(?:\b|\.)convtranspose3d\s*\(", lower) or
+                                  re.search(r"(?:\b|\.)conv_transpose3d\s*\(", lower))),
         ("conv1d", bool(re.search(r"(?:\b|\.)conv1d\s*\(", lower))),
         ("conv2d", bool(re.search(r"(?:\b|\.)conv2d\s*\(", lower))),
         ("conv3d", bool(re.search(r"(?:\b|\.)conv3d\s*\(", lower))),
@@ -77,6 +83,9 @@ def retrieve(problem_name: str, reference_code: str = None, max_templates: int =
     if reference_code:
         ops = classify_reference_code(reference_code)
         op_files = {
+            "convtranspose1d": ["conv1d.py"],
+            "convtranspose2d": ["conv2d.py"],
+            "convtranspose3d": ["conv3d.py"],
             "conv1d": ["conv1d.py"],
             "conv2d": ["conv2d.py"],
             "conv3d": ["conv3d.py"],

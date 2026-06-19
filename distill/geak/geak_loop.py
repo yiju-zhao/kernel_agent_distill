@@ -7,6 +7,7 @@ New goal-driven mode uses one total round budget:
 
 Legacy mode is preserved when neither goal nor max_rounds is passed.
 """
+import json
 import inspect
 import sys, os, uuid
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -59,14 +60,31 @@ def _retrieve_templates(retrieve_fn, name, ref):
         return retrieve_fn(name)
 
 
-def _initial_messages(prob, retrieve_fn, system):
+def _initial_messages_and_templates(prob, retrieve_fn, system):
     name = prob["name"]
     ref = prob["reference_code"]
     templates = _retrieve_templates(retrieve_fn, name, ref) or []
     tpl_block = ("\n\nReference Triton-Ascend patterns you may adapt:\n" +
                  "\n---\n".join(templates)) if templates else ""
-    return [{"role": "system", "content": system},
-            {"role": "user", "content": prob["prompt_text"] + tpl_block}]
+    messages = [{"role": "system", "content": system},
+                {"role": "user", "content": prob["prompt_text"] + tpl_block}]
+    return messages, templates
+
+
+def _initial_messages(prob, retrieve_fn, system):
+    messages, _ = _initial_messages_and_templates(prob, retrieve_fn, system)
+    return messages
+
+
+def _trace_context_with_templates(trace_context, templates):
+    context = dict(trace_context or {})
+    snippets = list(context.get("static_snippets") or [])
+    for template in templates or []:
+        if template not in snippets:
+            snippets.append(template)
+    if "static_snippets" in context or snippets:
+        context["static_snippets"] = snippets
+    return context
 
 
 def _empty_best():
@@ -100,6 +118,37 @@ def _record(rounds, ev, code, phase, r, preflight=None, feedback_text=None,
     rounds.append(rec)
 
 
+def _trace_verdict(ev):
+    if not isinstance(ev, dict):
+        return ev
+    verdict = dict(ev)
+    if "failure_category" not in verdict:
+        verdict["failure_category"] = classify_verdict(ev)
+    return verdict
+
+
+def _trace_round(trace_recorder, prob, phase, r, code, ev, preflight,
+                 feedback_text, text, thinking, trace_context, prompt_text=None):
+    if trace_recorder is None:
+        return
+    context = trace_context or {}
+    trace_problem = dict(prob)
+    if not trace_problem.get("op_signature") and context.get("op_signature"):
+        trace_problem["op_signature"] = context["op_signature"]
+    trace_recorder.record_round(
+        problem=trace_problem,
+        round_info={"phase": phase, "idx": r},
+        context=context,
+        candidate={"kernel_code": code},
+        verdict=_trace_verdict(ev),
+        prompt_text=prompt_text,
+        response_text=text,
+        raw_events=thinking or None,
+        preflight=preflight,
+        feedback_text=feedback_text,
+    )
+
+
 def _best_from(ev, code, r, first_correct):
     return {"correct": True, "ast_compliant": True, "speedup": ev.get("speedup"),
             "round": r, "rounds_to_correct": first_correct, "rounds_to_best": r,
@@ -126,24 +175,31 @@ def _goal_feedback(goal, ev, best):
 
 def _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal, max_rounds,
                       system="You are an expert Triton kernel engineer.",
-                      preflight_fn=check_kernel_code):
+                      preflight_fn=check_kernel_code,
+                      trace_recorder=None, trace_context=None):
     if goal not in {"correct", "fast"}:
         raise ValueError("goal must be 'correct' or 'fast'")
     if max_rounds <= 0:
         raise ValueError("max_rounds must be positive")
 
     name = prob["name"]; ref = prob["reference_code"]; ep = prob.get("entry_point", "Model")
-    messages = _initial_messages(prob, retrieve_fn, system)
+    messages, templates = _initial_messages_and_templates(prob, retrieve_fn, system)
+    trace_context = _trace_context_with_templates(trace_context, templates)
     rounds = []
     best = _empty_best()
     first_correct = None
 
     for r in range(max_rounds):
+        prompt_text = json.dumps(messages, ensure_ascii=False, indent=2)
         try:
             text, _ = ask_fn(messages)
         except Exception as e:
+            ev = {"correct": False, "failure_category": "ask_error",
+                  "error_message": str(e)}
             _record(rounds, None, None, goal, r, opus_error=str(e),
                     failure_category="ask_error")
+            _trace_round(trace_recorder, prob, goal, r, None, ev, None, None,
+                         None, None, trace_context, prompt_text=prompt_text)
             break
 
         code = extract_last_code_block(text)
@@ -167,6 +223,8 @@ def _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal, max_rounds,
         if not strict or goal == "fast":
             feedback_text = _goal_feedback(goal, ev, best)
         _record(rounds, ev, code, goal, r, preflight=preflight, feedback_text=feedback_text)
+        _trace_round(trace_recorder, prob, goal, r, code, ev, preflight,
+                     feedback_text, text, _, trace_context, prompt_text=prompt_text)
 
         if stop_after_record:
             break
@@ -234,7 +292,8 @@ def _run_problem_legacy(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optim
 
 def run_problem(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optimize=3,
                 system="You are an expert Triton kernel engineer.", goal=None,
-                max_rounds=None, preflight_fn=check_kernel_code):
+                max_rounds=None, preflight_fn=check_kernel_code,
+                trace_recorder=None, trace_context=None):
     """Run one problem.
 
     Passing `goal` or `max_rounds` selects the new goal-driven loop. Omitting both
@@ -250,4 +309,6 @@ def run_problem(prob, ask_fn, eval_fn, retrieve_fn, n_correct=5, m_optimize=3,
         max_rounds = n_correct if goal == "correct" else n_correct + m_optimize
     return _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal=goal,
                              max_rounds=max_rounds, system=system,
-                             preflight_fn=preflight_fn)
+                             preflight_fn=preflight_fn,
+                             trace_recorder=trace_recorder,
+                             trace_context=trace_context)
