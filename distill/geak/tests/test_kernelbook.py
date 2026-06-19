@@ -159,6 +159,92 @@ def test_cli_skill_diff_outputs_version_file_diff(tmp_path):
     assert "+new mask rule" in out
 
 
+def test_cli_external_context_prints_selected_reference(tmp_path):
+    path = tmp_path / "external_refs" / "ascendopgenagent_triton" / "abc" / "kernel-verifier" / "SKILL.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("# Verifier\nNo forbidden torch fallback.\n")
+    path.with_suffix(path.suffix + ".json").write_text(json.dumps({
+        "backend": ["ascend"],
+        "dsl": "triton_ascend",
+        "failures": ["static_decoy"],
+        "kind": "skill",
+        "ops": ["conv"],
+        "role": "verifier",
+        "source_commit": "abc",
+        "source_name": "ascendopgenagent_triton",
+        "source_path": "kernel-verifier/SKILL.md",
+        "status": "external_reference",
+    }))
+
+    out = _run_kernelbook_cli(
+        tmp_path,
+        "external",
+        "context",
+        "--op",
+        "conv2d",
+        "--failure",
+        "static_decoy",
+        "--phase",
+        "repair",
+    )
+
+    assert "kernel-verifier/SKILL.md" in out
+    assert "No forbidden torch fallback" in out
+
+
+def test_cli_external_ingest_imports_mini_tree(tmp_path):
+    source = tmp_path / "source"
+    (source / "kernel-generator").mkdir(parents=True)
+    (source / "kernel-generator" / "SKILL.md").write_text("# Generator\nMatMul tiling.\n")
+    book = tmp_path / "book"
+    cmd = [
+        sys.executable,
+        "-m",
+        "geak.kernelbook.cli",
+        "--root",
+        str(book),
+        "external",
+        "ingest",
+        "--source-root",
+        str(source),
+        "--source-name",
+        "ascendopgenagent_triton",
+        "--source-commit",
+        "abc",
+    ]
+    out = subprocess.check_output(cmd, text=True, env=_cli_env())
+
+    assert "file_count=1" in out
+    assert (book / "external_refs" / "ascendopgenagent_triton" / "abc" / "kernel-generator" / "SKILL.md").exists()
+
+
+def test_cli_external_ingest_reports_validation_errors_without_traceback(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    book = tmp_path / "book"
+    cmd = [
+        sys.executable,
+        "-m",
+        "geak.kernelbook.cli",
+        "--root",
+        str(book),
+        "external",
+        "ingest",
+        "--source-root",
+        str(source),
+        "--source-name",
+        "../bad",
+        "--source-commit",
+        "abc",
+    ]
+
+    result = subprocess.run(cmd, text=True, capture_output=True, env=_cli_env())
+
+    assert result.returncode != 0
+    assert "Traceback" not in result.stderr
+    assert "source_name" in result.stderr
+
+
 def test_retrieve_and_search_return_empty_when_limit_is_zero(tmp_path):
     _write_doc(
         tmp_path,

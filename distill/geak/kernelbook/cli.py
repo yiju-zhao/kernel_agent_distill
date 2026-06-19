@@ -3,6 +3,8 @@ import difflib
 import json
 from pathlib import Path
 
+from geak.kernelbook.context import build_external_skill_context
+from geak.kernelbook.external_skill_ingest import ingest_external_skill_source
 from geak.kernelbook.index import retrieve as retrieve_docs
 from geak.kernelbook.index import search as search_docs
 
@@ -237,6 +239,21 @@ def main(argv=None):
     skill_diff_parser.add_argument("from_version")
     skill_diff_parser.add_argument("to_version")
 
+    external_parser = subparsers.add_parser("external")
+    external_subparsers = external_parser.add_subparsers(dest="external_command", required=True)
+    external_ingest_parser = external_subparsers.add_parser("ingest")
+    external_ingest_parser.add_argument("--source-root", required=True, type=Path)
+    external_ingest_parser.add_argument("--source-name", required=True)
+    external_ingest_parser.add_argument("--source-commit", required=True)
+    external_ingest_parser.add_argument("--source-url", default="")
+    external_ingest_parser.add_argument("--license", default="Apache-2.0")
+    external_context_parser = external_subparsers.add_parser("context")
+    external_context_parser.add_argument("--op", action="append", default=[])
+    external_context_parser.add_argument("--failure")
+    external_context_parser.add_argument("--phase", default="generate")
+    external_context_parser.add_argument("--limit", type=int, default=3)
+    external_context_parser.add_argument("--char-budget", type=int, default=1200)
+
     args = parser.parse_args(argv)
 
     if args.command == "search":
@@ -268,6 +285,37 @@ def main(argv=None):
         else:
             payload = {"action": args.action or "describe", "versions": ["kernelbook-mvp"], "root": str(args.root)}
             print(json.dumps(payload))
+    elif args.command == "external":
+        if args.external_command == "ingest":
+            try:
+                manifest = ingest_external_skill_source(
+                    args.source_root,
+                    args.root,
+                    source_name=args.source_name,
+                    source_commit=args.source_commit,
+                    source_url=args.source_url,
+                    license_name=args.license,
+                )
+            except ValueError as exc:
+                raise SystemExit(str(exc))
+            print(
+                f"source={manifest['source_name']} "
+                f"commit={manifest['source_commit']} "
+                f"file_count={manifest['file_count']} "
+                f"searchable_count={manifest['searchable_count']}"
+            )
+        elif args.external_command == "context":
+            context = build_external_skill_context(
+                args.root,
+                op_signature=args.op,
+                failure=args.failure,
+                phase=args.phase,
+                limit=args.limit,
+                char_budget=args.char_budget,
+            )
+            for snippet in context["snippets"]:
+                print(f"### {snippet['path']}")
+                print(snippet["text"])
 
 
 if __name__ == "__main__":

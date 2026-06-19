@@ -54,6 +54,28 @@ def _non_empty_text(value):
     return None
 
 
+def _external_ref_id(ref):
+    source_name = _non_empty_text(ref.get("source_name"))
+    source_commit = _non_empty_text(ref.get("source_commit"))
+    source_path = _non_empty_text(ref.get("source_path"))
+    if source_name is None or source_commit is None or source_path is None:
+        return None
+    return f"{source_name}@{source_commit}/{source_path}"
+
+
+def _external_refs(*rows):
+    refs = []
+    seen = set()
+    for row in rows:
+        context = row.get("context") or {}
+        for ref in context.get("external_skill_refs") or []:
+            ref_id = _external_ref_id(ref)
+            if ref_id is not None and ref_id not in seen:
+                seen.add(ref_id)
+                refs.append(ref_id)
+    return sorted(refs)
+
+
 def _problem_name(row):
     return _non_empty_text((row.get("problem") or {}).get("name"))
 
@@ -118,6 +140,7 @@ def mine_lessons(rounds_jsonl):
                 "failures": [failure] if failure else [],
             },
             "evidence": {
+                "external_refs": _external_refs(before, after),
                 "positive_traces": [
                     {
                         "before": before.get("trace_id"),
@@ -128,6 +151,7 @@ def mine_lessons(rounds_jsonl):
                     }
                 ],
             },
+            "status": "pending_ablation",
             "confidence": 0.8,
         }
         lessons.append(lesson)

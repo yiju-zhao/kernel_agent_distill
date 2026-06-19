@@ -289,3 +289,40 @@ def test_trace_recorder_rejects_manifest_mismatch_before_round_write(tmp_path):
             candidate={"kernel_code": "class ModelNew: pass"},
             verdict={"correct": False},
         )
+
+
+def test_trace_recorder_preserves_external_skill_refs_in_context(tmp_path):
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_external_refs",
+        teacher_backend="codex",
+        skill_version="triton_ascend@v4",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+    recorder.record_round(
+        problem={"name": "p1", "reference_code": "class Model: pass"},
+        round_info={"idx": 0, "phase": "repair"},
+        context={
+            "external_skill_refs": [
+                {
+                    "source_name": "ascendopgenagent_triton",
+                    "source_commit": "abc",
+                    "source_path": "kernel-verifier/SKILL.md",
+                    "kernelbook_path": "external_refs/ascendopgenagent_triton/abc/kernel-verifier/SKILL.md",
+                    "query": "role=verifier failure=static_decoy",
+                    "reason": "phase=repair failure=static_decoy",
+                }
+            ]
+        },
+        candidate={"kernel_code": "class ModelNew: pass"},
+        verdict={"correct": False, "failure_category": "static_decoy"},
+    )
+
+    rows = [
+        json.loads(line)
+        for line in (tmp_path / "run_external_refs" / "rounds.jsonl").read_text().splitlines()
+    ]
+    assert rows[0]["context"]["external_skill_refs"][0]["source_path"] == "kernel-verifier/SKILL.md"
