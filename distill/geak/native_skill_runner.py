@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 
+from geak.claude_tap_live import ClaudeTapLiveAsk
 from geak.ralph_loop import run_ralph_search
 
 
@@ -41,6 +42,25 @@ def build_claude_tap_command(base_command, tap_client=None):
     command.append("--")
     command.extend(str(item) for item in base_command)
     return command
+
+
+def make_claude_tap_live_ask(
+    tap_bin="claude-tap",
+    client="claude",
+    client_args=None,
+    trace_root=None,
+    timeout_seconds=1800,
+    extra_env=None,
+):
+    """Create a live ask_fn that runs the teacher through claude-tap."""
+    return ClaudeTapLiveAsk(
+        tap_bin=tap_bin,
+        client=client,
+        client_args=client_args,
+        trace_root=trace_root,
+        timeout_seconds=timeout_seconds,
+        extra_env=extra_env,
+    )
 
 
 def _context_with_native_manifest(kernelbook_context_fn, manifest):

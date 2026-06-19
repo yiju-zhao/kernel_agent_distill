@@ -5,6 +5,8 @@ dump.rdb
 logs/
 nohup.out
 .live_preview.lock
+.claude_tap_runs/
+.tools/
 .worktrees/
 
 # Secrets / local env (never commit — contain auth tokens, endpoints)

@@ -96,6 +96,12 @@ def _last_failure_from(verdict):
     return verdict.get("failure_category")
 
 
+def _resolve_tap_trace_path(tap_trace_path):
+    if callable(tap_trace_path):
+        return tap_trace_path()
+    return tap_trace_path
+
+
 def run_ralph_search(
     problem,
     ask_fn,
@@ -152,7 +158,7 @@ def run_ralph_search(
                 None,
                 None,
                 None,
-                tap_trace_path=tap_trace_path,
+                tap_trace_path=_resolve_tap_trace_path(tap_trace_path),
                 tap_trace_ref=tap_trace_ref,
             )
             rounds.append(
@@ -191,7 +197,7 @@ def run_ralph_search(
             response_text,
             raw_events,
             last_feedback,
-            tap_trace_path=tap_trace_path,
+            tap_trace_path=_resolve_tap_trace_path(tap_trace_path),
             tap_trace_ref=tap_trace_ref,
         )
         row = board.add_candidate(trace_id or f"round_{idx}", code, verdict)
