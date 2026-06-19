@@ -35,7 +35,11 @@ def classify_candidate(verdict):
     flags = []
     if verdict.get("decoy_kernel") is True or verdict.get("ast_compliant") is False:
         flags.append("static_decoy")
-    if is_infra_failure(verdict) or verdict.get("failure_category") in _INFRA_FAILURE_CATEGORIES:
+    if (
+        verdict.get("infra_failure") is True
+        or is_infra_failure(verdict)
+        or verdict.get("failure_category") in _INFRA_FAILURE_CATEGORIES
+    ):
         flags.append("infra_failure")
     if verdict.get("failure_category") == "ask_error":
         flags.append("ask_error")

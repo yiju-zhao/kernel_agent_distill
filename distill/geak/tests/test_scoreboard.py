@@ -47,8 +47,10 @@ def test_scoreboard_keeps_fastest_strict_pass_and_discards_wrong_fast_candidate(
 def test_scoreboard_flags_decoy_and_infra_failures():
     decoy = classify_candidate({"correct": True, "ast_compliant": False, "decoy_kernel": True})
     infra = classify_candidate({"correct": False, "failure_category": "remote_timeout_or_disconnect"})
+    explicit_infra = classify_candidate({"correct": False, "infra_failure": True})
     ask_error = classify_candidate({"correct": False, "failure_category": "ask_error"})
 
     assert "static_decoy" in decoy["anti_hack_flags"]
     assert "infra_failure" in infra["anti_hack_flags"]
+    assert "infra_failure" in explicit_infra["anti_hack_flags"]
     assert "ask_error" in ask_error["anti_hack_flags"]
