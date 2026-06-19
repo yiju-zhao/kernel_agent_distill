@@ -326,3 +326,43 @@ def test_trace_recorder_preserves_external_skill_refs_in_context(tmp_path):
         for line in (tmp_path / "run_external_refs" / "rounds.jsonl").read_text().splitlines()
     ]
     assert rows[0]["context"]["external_skill_refs"][0]["source_path"] == "kernel-verifier/SKILL.md"
+
+
+def test_trace_recorder_archives_tap_trace_and_native_skill_manifest(tmp_path):
+    tap = tmp_path / "tap.jsonl"
+    tap.write_text('{"event":"teacher request"}\n')
+    manifest = {
+        "enabled_skills": ["kernel-generator"],
+        "runtime": "claude-code",
+        "source_commit": "abc",
+        "source_name": "ascendopgenagent_triton",
+    }
+    recorder = TraceRecorder(
+        root=tmp_path,
+        run_id="run_tap_refs",
+        teacher_backend="claude-code",
+        skill_version="native",
+        problem_set="mini",
+        goal="correct",
+        max_rounds=1,
+        sandbox={"backend": "mock"},
+    )
+
+    recorder.record_round(
+        problem={"name": "p1", "reference_code": "class Model: pass"},
+        round_info={"idx": 0, "phase": "native_skill"},
+        context={"native_skill_manifest": manifest},
+        candidate={"kernel_code": "class ModelNew: pass"},
+        verdict={"correct": True, "ast_compliant": True, "decoy_kernel": False},
+        tap_trace_path=tap,
+    )
+
+    rows = [
+        json.loads(line)
+        for line in (tmp_path / "run_tap_refs" / "rounds.jsonl").read_text().splitlines()
+    ]
+    tap_ref = rows[0]["artifact_refs"]["tap_trace"]
+    assert rows[0]["context"]["native_skill_manifest"] == manifest
+    assert tap_ref["stored"] is True
+    assert tap_ref["training_export_allowed"] is False
+    assert (tmp_path / "run_tap_refs" / tap_ref["path"] / "tap.jsonl").exists()

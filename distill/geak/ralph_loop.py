@@ -63,6 +63,8 @@ def _record_trace(
     response_text,
     raw_events,
     feedback_text,
+    tap_trace_path=None,
+    tap_trace_ref=None,
 ):
     if trace_recorder is None:
         return None
@@ -76,6 +78,8 @@ def _record_trace(
         response_text=response_text,
         raw_events=raw_events or None,
         feedback_text=feedback_text,
+        tap_trace_path=tap_trace_path,
+        tap_trace_ref=tap_trace_ref,
     )
 
 
@@ -100,6 +104,9 @@ def run_ralph_search(
     trace_recorder=None,
     max_iters=3,
     system_prompt="You are an expert Triton Ascend kernel engineer.",
+    trace_context_extras=None,
+    tap_trace_path=None,
+    tap_trace_ref=None,
 ):
     board = Scoreboard()
     rounds = []
@@ -118,6 +125,11 @@ def run_ralph_search(
             "static_snippets": [snippet.get("path") for snippet in context.get("snippets", [])],
             "tool_queries": context.get("tool_queries", []),
         }
+        for key in ("native_skill_manifest", "teacher_runtime"):
+            if key in context:
+                trace_context[key] = context[key]
+        if trace_context_extras:
+            trace_context.update(trace_context_extras)
         messages = _build_messages(problem, system_prompt, board, context, last_feedback)
         prompt_text = json.dumps(messages, ensure_ascii=False, indent=2)
 
@@ -140,6 +152,8 @@ def run_ralph_search(
                 None,
                 None,
                 None,
+                tap_trace_path=tap_trace_path,
+                tap_trace_ref=tap_trace_ref,
             )
             rounds.append(
                 {
@@ -177,6 +191,8 @@ def run_ralph_search(
             response_text,
             raw_events,
             last_feedback,
+            tap_trace_path=tap_trace_path,
+            tap_trace_ref=tap_trace_ref,
         )
         row = board.add_candidate(trace_id or f"round_{idx}", code, verdict)
         rounds.append(

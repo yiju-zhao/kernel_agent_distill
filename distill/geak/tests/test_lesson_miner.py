@@ -208,3 +208,42 @@ def test_mine_lessons_carries_external_refs_from_successful_repair(tmp_path):
         "ascendopgenagent_triton@abc/kernel-verifier/SKILL.md",
     ]
     assert lessons[0]["status"] == "pending_ablation"
+
+
+def test_mine_lessons_carries_native_skill_and_tap_trace_evidence(tmp_path):
+    manifest = {
+        "enabled_skills": ["kernel-generator", "kernel-verifier"],
+        "runtime": "claude-code",
+        "source_commit": "abc",
+        "source_name": "ascendopgenagent_triton",
+    }
+    rounds = [
+        {
+            "trace_id": "before",
+            "problem": {"name": "p1", "op_signature": ["matmul"]},
+            "candidate": {"kernel_sha256": "bad"},
+            "context": {"native_skill_manifest": manifest},
+            "artifact_refs": {"tap_trace": {"path": "artifacts/raw_events_restricted/claude_tap/before"}},
+            "verdict": {"correct": False, "failure_category": "output_mismatch"},
+        },
+        {
+            "trace_id": "after",
+            "problem": {"name": "p1", "op_signature": ["matmul"]},
+            "candidate": {"kernel_sha256": "good"},
+            "context": {"native_skill_manifest": manifest},
+            "artifact_refs": {"tap_trace": {"path": "artifacts/raw_events_restricted/claude_tap/after"}},
+            "decision_summary": {"actual_fix": "fixed tile mask"},
+            "verdict": {"correct": True, "ast_compliant": True, "decoy_kernel": False},
+        },
+    ]
+    path = tmp_path / "rounds.jsonl"
+    _write_rounds(path, rounds)
+
+    lessons = mine_lessons(path)
+
+    evidence = lessons[0]["evidence"]
+    assert evidence["native_skill_manifests"] == [manifest]
+    assert evidence["tap_trace_refs"] == [
+        "artifacts/raw_events_restricted/claude_tap/after",
+        "artifacts/raw_events_restricted/claude_tap/before",
+    ]

@@ -76,6 +76,36 @@ def _external_refs(*rows):
     return sorted(refs)
 
 
+def _native_skill_manifests(*rows):
+    manifests = []
+    seen = set()
+    for row in rows:
+        context = row.get("context") or {}
+        manifest = context.get("native_skill_manifest")
+        if not isinstance(manifest, dict):
+            continue
+        key = json.dumps(manifest, sort_keys=True)
+        if key not in seen:
+            seen.add(key)
+            manifests.append(manifest)
+    return sorted(manifests, key=lambda item: json.dumps(item, sort_keys=True))
+
+
+def _tap_trace_refs(*rows):
+    refs = []
+    seen = set()
+    for row in rows:
+        artifact_refs = row.get("artifact_refs") or {}
+        tap_ref = artifact_refs.get("tap_trace")
+        if not isinstance(tap_ref, dict):
+            continue
+        path = _non_empty_text(tap_ref.get("path"))
+        if path is not None and path not in seen:
+            seen.add(path)
+            refs.append(path)
+    return sorted(refs)
+
+
 def _problem_name(row):
     return _non_empty_text((row.get("problem") or {}).get("name"))
 
@@ -141,6 +171,7 @@ def mine_lessons(rounds_jsonl):
             },
             "evidence": {
                 "external_refs": _external_refs(before, after),
+                "native_skill_manifests": _native_skill_manifests(before, after),
                 "positive_traces": [
                     {
                         "before": before.get("trace_id"),
@@ -150,6 +181,7 @@ def mine_lessons(rounds_jsonl):
                         "after_kernel_sha256": after_candidate.get("kernel_sha256"),
                     }
                 ],
+                "tap_trace_refs": _tap_trace_refs(before, after),
             },
             "status": "pending_ablation",
             "confidence": 0.8,

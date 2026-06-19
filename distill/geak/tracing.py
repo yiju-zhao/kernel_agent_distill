@@ -9,6 +9,8 @@ import time
 import uuid
 from pathlib import Path
 
+from geak.claude_tap import archive_claude_tap_trace
+
 
 def sha256_text(text: str) -> str:
     return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
@@ -144,6 +146,8 @@ class TraceRecorder:
         decision_summary=None,
         preflight=None,
         feedback_text=None,
+        tap_trace_path=None,
+        tap_trace_ref=None,
     ):
         self.write_manifest()
         trace_id = safe_component(
@@ -171,6 +175,20 @@ class TraceRecorder:
             raw_path = self._write_text("raw_events_restricted", f"{trace_id}.jsonl", raw_events)
             raw_event_ref.update({"stored": True, "path": raw_path, "contains_cot": True})
 
+        artifact_refs = {
+            "prompt": prompt_ref,
+            "response": response_ref,
+            "verdict": verdict_ref,
+        }
+        if tap_trace_ref is not None:
+            artifact_refs["tap_trace"] = tap_trace_ref
+        if tap_trace_path is not None:
+            artifact_refs["tap_trace"] = archive_claude_tap_trace(
+                tap_trace_path,
+                self.root,
+                trace_id,
+            )
+
         record = {
             "trace_id": trace_id,
             "problem": {
@@ -191,11 +209,7 @@ class TraceRecorder:
             "preflight": preflight,
             "feedback_text": feedback_text,
             "decision_summary": decision_summary or {},
-            "artifact_refs": {
-                "prompt": prompt_ref,
-                "response": response_ref,
-                "verdict": verdict_ref,
-            },
+            "artifact_refs": artifact_refs,
             "raw_event_ref": raw_event_ref,
         }
         with (self.root / "rounds.jsonl").open("a") as f:
