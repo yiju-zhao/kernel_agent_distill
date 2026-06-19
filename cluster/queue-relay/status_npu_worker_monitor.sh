@@ -40,6 +40,7 @@ if [[ -f "$RELAY_DIR/.relay.env" ]]; then
     cd "$RELAY_DIR"
     # shellcheck disable=SC1091
     source "$RELAY_DIR/.relay.env"
+    echo "[npu-worker-monitor-status] relay_stream=${RELAY_STREAM:-unset} dequeue_wait=${RELAY_DEQUEUE_WAIT:-unset} idle_sleep=${RELAY_IDLE_SLEEP:-unset} error_sleep=${RELAY_ERROR_SLEEP:-unset}"
     export PYTHONPATH="$RELAY_DIR"
     "$PY" "$RELAY_DIR/relay_client.py" stats
   ) || echo "[npu-worker-monitor-status] relay stats failed"

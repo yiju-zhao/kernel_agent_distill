@@ -24,6 +24,8 @@ from npu_verify.mapper import map_evaluation_result
 NUM_CORRECT = int(os.environ.get("NPU_NUM_CORRECT", "5"))
 NUM_PERF = int(os.environ.get("NPU_NUM_PERF", "100"))
 RELAY_DEQUEUE_WAIT = float(os.environ.get("RELAY_DEQUEUE_WAIT", "25"))
+RELAY_IDLE_SLEEP = float(os.environ.get("RELAY_IDLE_SLEEP", "0"))
+RELAY_ERROR_SLEEP = float(os.environ.get("RELAY_ERROR_SLEEP", "5"))
 RELAY_STREAM_RETRY = float(os.environ.get("RELAY_STREAM_RETRY", "5"))
 PENDING_DIR = os.environ.get(
     "NPU_WORKER_PENDING_DIR",
@@ -325,12 +327,19 @@ def run_poll_once(relay, pending_dir=PENDING_DIR, wait=None,
 def run_poll_loop(relay, relay_factory=make_relay_from_env, pending_dir=PENDING_DIR):
     while True:
         try:
-            run_poll_once(relay, pending_dir=pending_dir)
+            processed = run_poll_once(relay, pending_dir=pending_dir)
+            if not processed:
+                idle_sleep = _env_float("RELAY_IDLE_SLEEP", RELAY_IDLE_SLEEP)
+                if idle_sleep > 0:
+                    time.sleep(idle_sleep)
         except Exception as e:
             # relay/proxy blip (407, 504, timeout, reset) — reload env and rebuild
             # the client before retrying. Pending results are flushed before new work.
-            print(f"[npu-worker] relay error, reload env and retry in 5s: {e}", flush=True)
-            time.sleep(5)
+            error_sleep = _env_float("RELAY_ERROR_SLEEP", RELAY_ERROR_SLEEP)
+            print(f"[npu-worker] relay error, reload env and retry in "
+                  f"{error_sleep:g}s: {e}", flush=True)
+            if error_sleep > 0:
+                time.sleep(error_sleep)
             try:
                 relay = relay_factory()
             except Exception as refresh_error:
@@ -363,7 +372,9 @@ def main():
 
     print(f"[npu-worker] up; sandbox={SANDBOX_URL}; relay={os.environ['RELAY_URL']} "
           f"proxy={_redact_proxy(proxy)}; long-polling code_queue "
-          f"wait={_env_float('RELAY_DEQUEUE_WAIT', RELAY_DEQUEUE_WAIT):g}s", flush=True)
+          f"wait={_env_float('RELAY_DEQUEUE_WAIT', RELAY_DEQUEUE_WAIT):g}s "
+          f"idle_sleep={_env_float('RELAY_IDLE_SLEEP', RELAY_IDLE_SLEEP):g}s "
+          f"error_sleep={_env_float('RELAY_ERROR_SLEEP', RELAY_ERROR_SLEEP):g}s", flush=True)
     run_poll_loop(relay)
 
 
