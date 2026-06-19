@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Show worker monitor state, relay stats, pending result files, and recent logs.
+# Show worker monitor setup/status only. Use monitor_npu_worker_logs.sh for logs.
 
 RELAY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$RELAY_DIR/../.." && pwd)"
@@ -11,11 +11,14 @@ PID_FILE="${NPU_WORKER_PID_FILE:-$LOG_DIR/npu_worker_monitor.pid}"
 LOG_FILE="${NPU_WORKER_LOG_FILE:-$LOG_DIR/npu_worker_monitor.log}"
 PENDING_DIR="${NPU_WORKER_PENDING_DIR:-$SANDBOX_DIR/.npu_worker_pending_results}"
 PY="${PY:-python3}"
-TAIL_N="${NPU_WORKER_LOG_TAIL:-80}"
 
 echo "[npu-worker-monitor-status] relay_dir=$RELAY_DIR"
+echo "[npu-worker-monitor-status] sandbox_dir=$SANDBOX_DIR"
+echo "[npu-worker-monitor-status] log_dir=$LOG_DIR"
 echo "[npu-worker-monitor-status] log=$LOG_FILE"
 echo "[npu-worker-monitor-status] pid_file=$PID_FILE"
+echo "[npu-worker-monitor-status] pending_dir=$PENDING_DIR"
+echo "[npu-worker-monitor-status] python=$PY"
 
 if [[ -f "$PID_FILE" ]]; then
   pid="$(cat "$PID_FILE" 2>/dev/null || true)"
@@ -54,12 +57,4 @@ if [[ -d "$PENDING_DIR" ]]; then
   find "$PENDING_DIR" -maxdepth 1 -name '*.json' -printf '%TY-%Tm-%Td %TH:%TM:%TS %s bytes %f\n' | sort || true
 else
   echo "(none)"
-fi
-
-echo
-echo "[npu-worker-monitor-status] last $TAIL_N log lines:"
-if [[ -f "$LOG_FILE" ]]; then
-  tail -n "$TAIL_N" "$LOG_FILE"
-else
-  echo "(log file missing)"
 fi
