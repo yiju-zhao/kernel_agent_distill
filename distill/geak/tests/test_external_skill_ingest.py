@@ -51,8 +51,12 @@ def test_ingest_external_skill_source_preserves_raw_files_and_manifest(tmp_path)
     assert manifest["source_commit"] == "abc123"
     assert manifest["license"] == "Apache-2.0"
     assert manifest["file_count"] == 4
+    assert manifest["searchable_count"] == 4
     assert "kernel-generator/SKILL.md" in manifest["files"]
     assert len(manifest["files"]["kernel-generator/SKILL.md"]["sha256"]) == 64
+
+    written_manifest = json.loads((raw_root.parent / "manifest.json").read_text())
+    assert written_manifest["searchable_count"] == 4
 
 
 def test_ingest_external_skill_source_emits_searchable_metadata(tmp_path):

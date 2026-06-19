@@ -119,6 +119,7 @@ def _write_search_docs(source_root, docs_root, source_name, source_commit):
         shutil.rmtree(docs_root)
     docs_root.mkdir(parents=True, exist_ok=True)
 
+    searchable_count = 0
     for path in sorted(source_root.rglob("*")):
         if not path.is_file() or path.suffix not in TEXT_SUFFIXES:
             continue
@@ -130,9 +131,12 @@ def _write_search_docs(source_root, docs_root, source_name, source_commit):
         dest.write_text(text)
         metadata = infer_metadata(rel_path.as_posix(), text, source_name, source_commit)
         dest.with_suffix(dest.suffix + ".json").write_text(json.dumps(metadata, sort_keys=True) + "\n")
+        searchable_count += 1
+
+    return searchable_count
 
 
-def _build_manifest(source_root, source_name, source_commit, source_url, license_name, raw_root):
+def _build_manifest(source_root, source_name, source_commit, source_url, license_name, raw_root, searchable_count):
     files = {}
     for path in sorted(source_root.rglob("*")):
         if not path.is_file():
@@ -151,6 +155,7 @@ def _build_manifest(source_root, source_name, source_commit, source_url, license
         "license": license_name,
         "root": raw_root.as_posix(),
         "file_count": len(files),
+        "searchable_count": searchable_count,
         "files": files,
     }
 
@@ -175,9 +180,17 @@ def ingest_external_skill_source(
     _copy_raw_tree(source_root, raw_root)
 
     docs_root = dest_root / "external_refs" / source_name / source_commit
-    _write_search_docs(source_root, docs_root, source_name, source_commit)
+    searchable_count = _write_search_docs(source_root, docs_root, source_name, source_commit)
 
-    manifest = _build_manifest(source_root, source_name, source_commit, source_url, license_name, raw_root)
+    manifest = _build_manifest(
+        source_root,
+        source_name,
+        source_commit,
+        source_url,
+        license_name,
+        raw_root,
+        searchable_count,
+    )
     version_root.mkdir(parents=True, exist_ok=True)
     (version_root / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     return manifest
