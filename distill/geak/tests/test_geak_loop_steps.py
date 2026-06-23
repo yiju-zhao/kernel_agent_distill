@@ -34,6 +34,16 @@ def test_apply_candidate_marks_solved_on_strict_pass():
     assert out["strict"] is True and out["solved"] is True
     assert state["best"]["correct"] is True and state["best"]["speedup"] == 2.0
 
+def test_apply_candidate_records_round_index():
+    state = {"messages": [{"role": "user", "content": "go"}],
+             "best": gl._empty_best(), "first_correct": None}
+    cand = {"text": "ok", "code": "class ModelNew: pass", "preflight": {"status": "passed"}}
+    gl.apply_candidate(state, cand, {"correct": True, "ast_compliant": True, "speedup": 1.0},
+                       goal="correct", round_index=2)
+    assert state["best"]["round"] == 2
+    assert state["best"]["rounds_to_correct"] == 2
+    assert state["first_correct"] == 2
+
 def test_apply_candidate_appends_feedback_on_failure():
     state = {"messages": [{"role": "user", "content": "go"}],
              "best": gl._empty_best(), "first_correct": None}

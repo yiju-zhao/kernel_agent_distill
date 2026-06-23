@@ -197,17 +197,20 @@ def generate_candidate(messages, ask_fn, preflight_fn=check_kernel_code):
     return {"text": text, "code": code, "preflight": preflight, "ev_local": ev_local}
 
 
-def apply_candidate(state, cand, ev, goal):
+def apply_candidate(state, cand, ev, goal, round_index=0):
     """Apply a verdict to per-problem state: update best, append feedback turns for
     the next round. Returns {strict, solved, feedback_text}. Mirrors the body of
-    _run_problem_goal so behavior matches the legacy per-problem loop."""
+    _run_problem_goal so behavior matches the legacy per-problem loop.
+
+    `round_index` is the real round index for this candidate; the BSP scheduler owns
+    the round counter externally, so it must be passed in (the legacy loop uses `r`)."""
     strict = _is_strict_solved(ev)
     if strict:
         if state["first_correct"] is None:
-            state["first_correct"] = state["best"].get("round") or 0
+            state["first_correct"] = round_index
         best = state["best"]
         if (not best.get("correct")) or (goal == "fast" and _speed(ev) > _speed(best)):
-            state["best"] = _best_from(ev, cand.get("code"), best.get("round") or 0,
+            state["best"] = _best_from(ev, cand.get("code"), round_index,
                                        state["first_correct"])
     solved = bool(strict and goal == "correct")
     feedback_text = None
