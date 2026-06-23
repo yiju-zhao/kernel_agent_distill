@@ -173,6 +173,55 @@ def _goal_feedback(goal, ev, best):
     return build_feedback(ev)
 
 
+def generate_candidate(messages, ask_fn, preflight_fn=check_kernel_code):
+    """One generation step (no remote eval). Returns the candidate; ev_local is set
+    iff the verdict is decided locally (ask error or preflight failure), meaning the
+    candidate should NOT be shipped for remote verification."""
+    try:
+        text, _ = ask_fn(messages)
+    except Exception as e:
+        return {"text": None, "code": None,
+                "preflight": {"status": "passed", "violations": []},
+                "ev_local": {"correct": False, "failure_category": "ask_error",
+                             "ast_compliant": None, "error_message": str(e)}}
+    code = extract_last_code_block(text)
+    preflight = preflight_fn(code) if preflight_fn else {"status": "passed", "violations": []}
+    if preflight.get("status") == "failed":
+        # Normalize violations: real preflight yields dicts; test stubs may yield strings.
+        raw_viols = preflight.get("violations") or []
+        norm_viols = [v if isinstance(v, dict) else {"line": 0, "text": str(v)}
+                      for v in raw_viols]
+        ev_local = make_preflight_verdict({**preflight, "violations": norm_viols})
+    else:
+        ev_local = None
+    return {"text": text, "code": code, "preflight": preflight, "ev_local": ev_local}
+
+
+def apply_candidate(state, cand, ev, goal, round_index=0):
+    """Apply a verdict to per-problem state: update best, append feedback turns for
+    the next round. Returns {strict, solved, feedback_text}. Mirrors the body of
+    _run_problem_goal so behavior matches the legacy per-problem loop.
+
+    `round_index` is the real round index for this candidate; the BSP scheduler owns
+    the round counter externally, so it must be passed in (the legacy loop uses `r`)."""
+    strict = _is_strict_solved(ev)
+    if strict:
+        if state["first_correct"] is None:
+            state["first_correct"] = round_index
+        best = state["best"]
+        if (not best.get("correct")) or (goal == "fast" and _speed(ev) > _speed(best)):
+            state["best"] = _best_from(ev, cand.get("code"), round_index,
+                                       state["first_correct"])
+    solved = bool(strict and goal == "correct")
+    feedback_text = None
+    if not strict or goal == "fast":
+        feedback_text = _goal_feedback(goal, ev, state["best"])
+    if feedback_text is not None and cand.get("text") is not None:
+        state["messages"].append({"role": "assistant", "content": cand["text"]})
+        state["messages"].append({"role": "user", "content": feedback_text})
+    return {"strict": strict, "solved": solved, "feedback_text": feedback_text}
+
+
 def _run_problem_goal(prob, ask_fn, eval_fn, retrieve_fn, goal, max_rounds,
                       system="You are an expert Triton kernel engineer.",
                       preflight_fn=check_kernel_code,

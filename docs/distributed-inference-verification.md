@@ -123,6 +123,20 @@ curl -sk --proxy "$https_proxy" -H "Authorization: Bearer $T" -H 'Content-Type: 
   -d '{"queue":"code_queue"}' https://47.76.103.20.nip.io/dequeue
 ```
 
+### Round-based batch mode (recommended when the CN link is flaky)
+
+Instead of a long-lived CN daemon, GB10 generates a whole **round** of kernels
+locally (one per still-open problem), commits them as ONE batch
+(`code_queue` items + a `code_ctrl` manifest written last), and polls for the
+result manifest. CN runs `npu_batch_drainer.py` from cron: one `GET /stats`, and
+if `code_ctrl>0` it drains the whole batch, verifies all, pushes results +
+`result_ctrl` (last), and exits. The CN connection only lives for one drain
+(minutes), not the whole job. Alignment is tracked in a GB10 SQLite DB
+(`track.db`); see `docs/superpowers/specs/2026-06-22-relay-batch-bsp-pipeline-design.md`.
+
+GB10:  `RELAY_URL=https://47.76.103.20 RELAY_TOKEN=<tok> bash distill/geak/run_round_batch.sh problems/<set>.jsonl results/<name> <limit>`
+CN:    crontab `*/3 * * * * .../cluster/queue-relay/run_npu_drainer.sh >> ~/eason/drainer.log 2>&1`
+
 ---
 
 ## 3. Why this design — the Huawei green-zone gateway (hard-won)

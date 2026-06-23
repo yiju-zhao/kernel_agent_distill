@@ -87,3 +87,18 @@ while True:
 - 端点:`https://47.76.103.20.nip.io`(经 `$https_proxy`)
 - 队列:`code_queue`(取任务)、`result_queue`(回结果)
 - 任务形状:`{task_id, code, metadata}`;结果建议:`{task_id, compiled, correct, error_message, diff, speedup, ...}`
+
+## 5. 批量排空模式(round-based batch / 推荐,链路不稳时)
+
+不再常驻轮询。改为 cron 每 3 分钟跑一次 `npu_batch_drainer.py`:它做一次
+`GET /stats`,若 `code_ctrl==0` 立即退出(几乎不占连接);若有整批在等,就把整批
+取空、逐个 NPU 验证、把结果 + `result_ctrl` 清单(最后写)推回,然后退出。连接只在
+一次排空期间存活(分钟级),不再需要长时间在线。
+
+```bash
+# crontab -e  (先确认 .relay.env 与 npu_login_env.sh 路径)
+*/3 * * * * /home/.../drkernel-lab/cluster/queue-relay/run_npu_drainer.sh >> "$HOME/eason/drainer.log" 2>&1
+```
+
+`flock -n` 保证同一时刻只有一个排空在跑;崩溃后下一次 cron 会从 inflight 文件续跑
+(已取出的任务不会丢)。手动跑一次:`bash run_npu_drainer.sh`。
