@@ -2,7 +2,7 @@
 # Cron-driven, drain-once-and-exit CN batch verifier. flock prevents overlap if a
 # drain runs longer than the cron interval. Safe to call every few minutes.
 #
-#   * /3 * * * *  /home/.../cluster/queue-relay/run_npu_drainer.sh >> ~/eason/drainer.log 2>&1
+#   */3 * * * *  /home/.../cluster/queue-relay/run_npu_drainer.sh >> ~/eason/drainer.log 2>&1
 set -euo pipefail
 
 RELAY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,8 +12,11 @@ PY="${PY:-python3}"
 LOCK="${NPU_DRAINER_LOCK:-/tmp/npu_drainer.lock}"
 
 NPU_LOGIN_ENV="${NPU_LOGIN_ENV:-$HOME/w84449419/npu_login_env.sh}"
-[[ -f "$NPU_LOGIN_ENV" ]] && source "$NPU_LOGIN_ENV"   # sets https_proxy
-[[ -f "$RELAY_DIR/.relay.env" ]] && source "$RELAY_DIR/.relay.env"  # RELAY_URL + RELAY_TOKEN
+[[ -f "$NPU_LOGIN_ENV" ]] && source "$NPU_LOGIN_ENV"   # sets https_proxy (best-effort; proxy path varies)
+if [[ ! -f "$RELAY_DIR/.relay.env" ]]; then
+  echo "[drainer] .relay.env not found at $RELAY_DIR/.relay.env" >&2; exit 2
+fi
+source "$RELAY_DIR/.relay.env"   # RELAY_URL + RELAY_TOKEN
 
 if [[ -z "${RELAY_URL:-}" || -z "${RELAY_TOKEN:-}" ]]; then
   echo "[drainer] RELAY_URL/RELAY_TOKEN unset (source .relay.env)" >&2
@@ -21,7 +24,7 @@ if [[ -z "${RELAY_URL:-}" || -z "${RELAY_TOKEN:-}" ]]; then
 fi
 
 export PYTHONPATH="$SANDBOX_DIR:$RELAY_DIR${PYTHONPATH:+:$PYTHONPATH}"
-export NPU_SANDBOX_URL RELAY_URL RELAY_TOKEN
+export RELAY_URL RELAY_TOKEN
 
 # -n: exit immediately if another drain holds the lock (don't queue up cron runs)
 exec flock -n "$LOCK" "$PY" "$SANDBOX_DIR/npu_batch_drainer.py"
