@@ -13,6 +13,7 @@ LOCK="${NPU_DRAINER_LOCK:-/tmp/npu_drainer.lock}"
 
 NPU_LOGIN_ENV="${NPU_LOGIN_ENV:-$HOME/w84449419/npu_login_env.sh}"
 [[ -f "$NPU_LOGIN_ENV" ]] && source "$NPU_LOGIN_ENV"   # sets https_proxy (best-effort; proxy path varies)
+[[ -n "${https_proxy:-}" ]] && export https_proxy
 if [[ ! -f "$RELAY_DIR/.relay.env" ]]; then
   echo "[drainer] .relay.env not found at $RELAY_DIR/.relay.env" >&2; exit 2
 fi

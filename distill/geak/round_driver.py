@@ -9,7 +9,7 @@ import time
 
 from geak import track_db, relay_batch
 from geak.geak_loop import (generate_candidate, apply_candidate, _empty_best,
-                            _is_strict_solved, _initial_messages)
+                            _initial_messages)
 
 
 def task_id_for(problem_id, round_k, retry=0):
@@ -80,45 +80,68 @@ def generate_and_commit_round(ctx, round_k):
 
 
 def collect_and_apply_round(ctx, round_k, batch_id, round_timeout=1800.0, poll=5.0):
+    """Drain this batch's results, orphan-safe.
+
+    A result_ctrl manifest only signals "some batch's results fully landed"
+    (manifest-LAST guarantee). A link reset during a PRIOR round's result push can
+    leave stale or duplicate orphan results on the FIFO, so we do NOT trust the
+    manifest's count: when a manifest is present we drain ALL currently-queued
+    results, apply only those whose task_id belongs to THIS batch (idempotent), and
+    discard everything else (prior-round orphans, re-push duplicates). The single-
+    batch-in-flight invariant guarantees no FUTURE batch's results can be present
+    yet, so draining everything is safe and self-healing.
+    """
     db = ctx["db"]
+    relay = ctx["relay"]
+    expected = {t["task_id"] for t in track_db.unverified_tasks(db, batch_id)}
     deadline = time.time() + round_timeout
-    drained = None
-    while True:
-        if relay_batch.results_ready(ctx["relay"]):
-            drained = relay_batch.drain_results(ctx["relay"])
-            if drained is not None:
-                break
-        if time.time() >= deadline:
-            break
-        if poll:
-            time.sleep(min(poll, max(0.0, deadline - time.time())))
     verified = 0
-    if drained is not None:
-        for item in drained["results"]:
+    discrepancy = []
+    while expected and time.time() < deadline:
+        if relay.stats().get("result_ctrl", 0) == 0:
+            if poll:
+                time.sleep(min(poll, max(0.0, deadline - time.time())))
+            continue
+        # Discard all ctrl manifests (barriers only; their count is not trusted).
+        while relay.dequeue("result_ctrl") is not None:
+            pass
+        # Drain every result currently queued; apply ours, discard orphans/dupes.
+        while True:
+            item = relay.dequeue("result_queue")
+            if item is None:
+                break
             tid = item.get("task_id")
-            if track_db.apply_verdict(db, tid, item):
-                verified += 1
-                pid = tid.split("#", 1)[0]
-                state = _load_state(ctx, pid)
-                cand = state.get("pending_cand") or {"code": None, "text": None}
-                _advance(ctx, pid, state, cand, item, round_k)
-    lost = [t["task_id"] for t in track_db.unverified_tasks(db, batch_id)]
+            if tid in expected:
+                if track_db.apply_verdict(db, tid, item):
+                    verified += 1
+                    pid = tid.split("#", 1)[0]
+                    state = _load_state(ctx, pid)
+                    cand = state.get("pending_cand") or {"code": None, "text": None}
+                    _advance(ctx, pid, state, cand, item, round_k)
+                expected.discard(tid)
+            else:
+                discrepancy.append(tid)
+    lost = sorted(expected)
     for tid in lost:
         track_db.mark_lost(db, tid)
-    return {"verified": verified, "lost": lost}
+    return {"verified": verified, "lost": lost, "discrepancy": discrepancy}
 
 
 def run_round_batch(ctx, max_rounds=5, round_timeout=1800.0, poll=5.0):
     rounds = 0
+    total_lost, total_discrepancy = [], []
     for k in range(max_rounds):
         if not track_db.open_problems(ctx["db"]):
             break
         rounds = k + 1
         out = generate_and_commit_round(ctx, k)
         if out["batch_id"] is not None:
-            collect_and_apply_round(ctx, k, out["batch_id"],
-                                    round_timeout=round_timeout, poll=poll)
+            res = collect_and_apply_round(ctx, k, out["batch_id"],
+                                          round_timeout=round_timeout, poll=poll)
+            total_lost.extend(res["lost"])
+            total_discrepancy.extend(res["discrepancy"])
     solved = [r["problem_id"] for r in ctx["db"].execute(
         "SELECT problem_id FROM problems WHERE status='solved' ORDER BY problem_id")]
     open_ = [p["problem_id"] for p in track_db.open_problems(ctx["db"])]
-    return {"solved": solved, "open": open_, "rounds": rounds}
+    return {"solved": solved, "open": open_, "rounds": rounds,
+            "lost": total_lost, "discrepancy": total_discrepancy}
