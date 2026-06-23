@@ -34,8 +34,10 @@ def verify_task(task, eval_fn=eval_on_sandbox):
                    "compiled": False, "decoy_kernel": None,
                    "error_message": f"sandbox error: {e}", "diff": None,
                    "ast_violations": None, "raw": None}
-    return compact_result_item({**verdict, "task_id": task.get("task_id"),
-                                "batch_id": task.get("batch_id")})
+    out = compact_result_item({**verdict, "task_id": task.get("task_id"),
+                               "batch_id": task.get("batch_id")})
+    out["batch_id"] = task.get("batch_id")   # compact_result_item strips it; re-attach
+    return out
 
 
 def _id_discrepancy(drained_ids, manifest_ids):

@@ -43,10 +43,20 @@ def test_drains_verifies_and_pushes_results(tmp_path):
                        verify_fn=_fake_verify, inflight_path=str(tmp_path / "inflight.json"))
     assert out == {"status": "drained", "count": 2, "discrepancy": None}
     assert [x["task_id"] for x in r.q["result_queue"]] == ["p1#r0", "p2#r0"]
+    assert all(x.get("batch_id") == "r0" for x in r.q["result_queue"])
     m = r.q["result_ctrl"][0]
     assert m["count"] == 2 and m["task_ids"] == ["p1#r0", "p2#r0"] and m["kind"] == "result"
     assert r.stats().get("code_queue", 0) == 0      # fully drained
     assert not os.path.exists(str(tmp_path / "inflight.json"))   # cleared
+
+
+def test_verify_task_preserves_batch_id_through_compaction():
+    # The real verify_task runs the verdict through compact_result_item, whose
+    # keep_top allowlist drops batch_id. The contract requires it be re-attached.
+    item = d.verify_task({"task_id": "p1#r7", "batch_id": "r7"},
+                         eval_fn=lambda task: {"compiled": True, "correctness": True})
+    assert item["task_id"] == "p1#r7"
+    assert item["batch_id"] == "r7"
 
 
 def test_discrepancy_reported_when_ids_mismatch(tmp_path):
