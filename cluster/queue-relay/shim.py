@@ -20,7 +20,7 @@ import http.server, ssl, json, sqlite3, threading, time, os, hmac
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(BASE, "queue.db")
 TOKEN = open(os.path.join(BASE, "token.txt")).read().strip()
-ALLOWED_QUEUES = {"code_queue", "result_queue"}
+ALLOWED_QUEUES = {"code_queue", "result_queue", "code_ctrl", "result_ctrl"}
 PORT = 443
 
 _lock = threading.Lock()
