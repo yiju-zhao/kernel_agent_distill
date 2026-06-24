@@ -32,14 +32,15 @@ def is_allowed_queue(name):
 
 
 def live_queue_stats():
-    """Report every queue currently holding items, plus the four bare bases at 0
+    """Report every queue currently holding items, plus the bare bases at 0
     (so the drainer can discover active hosts from code_ctrl:* keys)."""
     c = _db()
     rows = c.execute("SELECT qname, COUNT(*) FROM q GROUP BY qname").fetchall()
     c.close()
     stats = {qn: 0 for qn in ALLOWED_QUEUES}
     for qname, n in rows:
-        stats[qname] = n
+        if is_allowed_queue(qname):
+            stats[qname] = n
     return stats
 
 _lock = threading.Lock()
