@@ -24,7 +24,9 @@ from npu_verify_worker import (eval_on_sandbox, compact_result_item,
                                _iter_pending_paths)
 from npu_verify.mapper import map_evaluation_result
 
-INFLIGHT = os.path.join(HERE, ".npu_drainer_inflight.json")
+INFLIGHT = os.path.join(HERE, ".npu_drainer_inflight.json")  # legacy single-host path: used ONLY by the drain_once wrapper; drain_all uses _inflight_path()
+
+_HOST_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 def _q(base, host_id):
@@ -70,7 +72,9 @@ def discover_pending_hosts(relay):
         if qname == "code_ctrl":
             hosts.add("")
         elif qname.startswith("code_ctrl:"):
-            hosts.add(qname.split(":", 1)[1])
+            host = qname.split(":", 1)[1]
+            if _HOST_ID_RE.match(host):
+                hosts.add(host)
     return sorted(hosts)
 
 
@@ -137,6 +141,7 @@ def drain_host_once(relay, host_id="", pending_dir=None, verify_fn=verify_task, 
 
     drained_ids = [t["task_id"] for t in tasks]
     discrepancy = _id_discrepancy(drained_ids, manifest.get("task_ids", []))
+    # pending file is named by task_id only; cross-host safety relies on _flush_pending running FIRST (routing each leftover by its embedded host_id) before any drain
     for t in tasks:
         item = verify_fn(t)
         item["host_id"] = host_id                        # for host-routed flush

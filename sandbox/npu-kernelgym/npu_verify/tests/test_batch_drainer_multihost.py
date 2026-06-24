@@ -32,6 +32,14 @@ def test_discover_pending_hosts():
     assert d.discover_pending_hosts(r) == ["", "gb10a", "gb10b"]
 
 
+def test_discover_pending_hosts_ignores_malformed():
+    r = FakeRelay()
+    r.enqueue("code_ctrl:gb10a", {"x": 1})
+    r.enqueue("code_ctrl:bad:name", {"x": 1})   # extra colon -> invalid host_id
+    r.enqueue("code_ctrl:weird!", {"x": 1})     # bad char -> invalid host_id
+    assert d.discover_pending_hosts(r) == ["gb10a"]
+
+
 def test_drain_all_routes_each_host_to_its_own_result_channel(tmp_path):
     r = FakeRelay(); _seed_host(r, "gb10a"); _seed_host(r, "gb10b")
     out = d.drain_all(r, pending_dir=str(tmp_path / "p"), verify_fn=_fake_verify)
