@@ -18,6 +18,7 @@ MAX_ROUNDS="${4:-5}"
 mkdir -p "$EXP/$OUT_DIR" "$EXP/logs"
 LOG="$EXP/logs/$(basename "$OUT_DIR").log"
 echo "[run-round-batch] problems=$PROBLEMS out=$OUT_DIR limit=$LIMIT max_rounds=$MAX_ROUNDS log=$LOG"
+echo "[run-round-batch] host_id=${RELAY_HOST_ID:-<single-host>}"
 setsid nohup "$PY" "$EXP/geak/run_round_batch.py" \
   --problems "$EXP/$PROBLEMS" --out-dir "$EXP/$OUT_DIR" \
   --limit "$LIMIT" --max-rounds "$MAX_ROUNDS" >> "$LOG" 2>&1 &

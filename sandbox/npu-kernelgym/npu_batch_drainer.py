@@ -12,6 +12,7 @@ before it is pushed. A crash mid-verify is recovered on the next run.
 """
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,10 +20,62 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 from npu_verify_worker import (eval_on_sandbox, compact_result_item,
                                save_pending_result, flush_pending_results,
-                               default_pending_dir, make_relay_from_env)
+                               default_pending_dir, make_relay_from_env,
+                               _iter_pending_paths)
 from npu_verify.mapper import map_evaluation_result
 
-INFLIGHT = os.path.join(HERE, ".npu_drainer_inflight.json")
+INFLIGHT = os.path.join(HERE, ".npu_drainer_inflight.json")  # legacy single-host path: used ONLY by the drain_once wrapper; drain_all uses _inflight_path()
+
+_HOST_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _q(base, host_id):
+    return base if not host_id else f"{base}:{host_id}"
+
+
+def _inflight_path(host_id):
+    return os.path.join(HERE, f".npu_drainer_inflight.{host_id or 'default'}.json")
+
+
+_INFLIGHT_RE = re.compile(r"^\.npu_drainer_inflight\.(.+)\.json$")
+
+
+def _inflight_hosts():
+    hosts = []
+    try:
+        names = os.listdir(HERE)
+    except OSError:
+        return hosts
+    for name in names:
+        m = _INFLIGHT_RE.match(name)
+        if m:
+            tag = m.group(1)
+            hosts.append("" if tag == "default" else tag)
+    return hosts
+
+
+def _flush_pending(relay, pending_dir):
+    """Push leftover verdicts from a prior crash, each to ITS host's result_queue."""
+    for path in _iter_pending_paths(pending_dir):
+        with open(path) as fh:
+            item = json.load(fh)
+        relay.enqueue(_q("result_queue", item.get("host_id", "")), item)
+        os.unlink(path)
+
+
+def discover_pending_hosts(relay):
+    """Hosts that currently have a complete batch waiting (code_ctrl[:host] > 0)."""
+    hosts = set()
+    for qname, n in relay.stats().items():
+        if n <= 0:
+            continue
+        if qname == "code_ctrl":
+            hosts.add("")
+        elif qname.startswith("code_ctrl:"):
+            host = qname.split(":", 1)[1]
+            if _HOST_ID_RE.match(host):
+                hosts.add(host)
+    return sorted(hosts)
 
 
 def verify_task(task, eval_fn=eval_on_sandbox):
@@ -69,16 +122,18 @@ def _clear_inflight(path):
         pass
 
 
-def drain_once(relay, pending_dir=None, verify_fn=verify_task, inflight_path=INFLIGHT):
+def drain_host_once(relay, host_id="", pending_dir=None, verify_fn=verify_task, inflight_path=None):
     pending_dir = pending_dir or default_pending_dir()
-    flush_pending_results(relay, pending_dir)            # leftover verdicts from a prior crash
+    inflight_path = inflight_path or _inflight_path(host_id)
+    cq, cc = _q("code_queue", host_id), _q("code_ctrl", host_id)
+    rq, rc = _q("result_queue", host_id), _q("result_ctrl", host_id)
 
     state = _load_inflight(inflight_path)
     if state is None:
-        if relay.stats().get("code_ctrl", 0) == 0:
-            return {"status": "idle"}
-        manifest = relay.dequeue("code_ctrl")
-        tasks = [t for t in (relay.dequeue("code_queue")
+        if relay.stats().get(cc, 0) == 0:
+            return {"status": "idle", "host": host_id}
+        manifest = relay.dequeue(cc)
+        tasks = [t for t in (relay.dequeue(cq)
                              for _ in range(int(manifest["count"]))) if t is not None]
         _save_inflight(inflight_path, manifest, tasks)   # BEFORE verify (destructive dequeue)
     else:
@@ -86,24 +141,49 @@ def drain_once(relay, pending_dir=None, verify_fn=verify_task, inflight_path=INF
 
     drained_ids = [t["task_id"] for t in tasks]
     discrepancy = _id_discrepancy(drained_ids, manifest.get("task_ids", []))
+    # pending file is named by task_id only; cross-host safety relies on _flush_pending running FIRST (routing each leftover by its embedded host_id) before any drain
     for t in tasks:
         item = verify_fn(t)
+        item["host_id"] = host_id                        # for host-routed flush
         path = save_pending_result(pending_dir, item)
-        relay.enqueue("result_queue", item)
+        relay.enqueue(rq, item)
         try:
             os.unlink(path)
         except FileNotFoundError:
             pass
-    relay.enqueue("result_ctrl", {"batch_id": manifest.get("batch_id"),
-                                  "count": len(tasks), "task_ids": drained_ids,
-                                  "kind": "result", "discrepancy": discrepancy})  # LAST
+    relay.enqueue(rc, {"batch_id": manifest.get("batch_id"), "count": len(tasks),
+                       "task_ids": drained_ids, "kind": "result",
+                       "discrepancy": discrepancy, "host_id": host_id})   # LAST
     _clear_inflight(inflight_path)
-    return {"status": "drained", "count": len(tasks), "discrepancy": discrepancy}
+    return {"status": "drained", "host": host_id, "count": len(tasks), "discrepancy": discrepancy}
+
+
+def drain_once(relay, pending_dir=None, verify_fn=verify_task, inflight_path=INFLIGHT):
+    """Single-host (legacy) entry: flush then drain the bare-name channel."""
+    pending_dir = pending_dir or default_pending_dir()
+    _flush_pending(relay, pending_dir)
+    out = drain_host_once(relay, "", pending_dir=pending_dir, verify_fn=verify_fn,
+                          inflight_path=inflight_path)
+    out.pop("host", None)
+    return out
+
+
+def drain_all(relay, pending_dir=None, verify_fn=verify_task):
+    """Cron entry: flush leftovers, resume any per-host inflight, then drain every
+    host that has a pending batch. Returns a per-host summary."""
+    pending_dir = pending_dir or default_pending_dir()
+    _flush_pending(relay, pending_dir)
+    hosts = set(_inflight_hosts()) | set(discover_pending_hosts(relay))
+    out = {}
+    for host in sorted(hosts):
+        out[host or "default"] = drain_host_once(relay, host, pending_dir=pending_dir,
+                                                 verify_fn=verify_fn)
+    return out or {"status": "idle"}
 
 
 def main():
     relay = make_relay_from_env()
-    out = drain_once(relay)
+    out = drain_all(relay)
     print(f"[npu-drainer] {out}", flush=True)
 
 

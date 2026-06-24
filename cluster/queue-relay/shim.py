@@ -15,13 +15,33 @@ Endpoints (JSON):
 Auth: header  Authorization: Bearer <TOKEN>   (TOKEN from token.txt beside this file)
 Only queues in ALLOWED_QUEUES are accepted.
 """
-import http.server, ssl, json, sqlite3, threading, time, os, hmac
+import http.server, ssl, json, sqlite3, threading, time, os, hmac, re
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(BASE, "queue.db")
 TOKEN = open(os.path.join(BASE, "token.txt")).read().strip()
 ALLOWED_QUEUES = {"code_queue", "result_queue", "code_ctrl", "result_ctrl"}
 PORT = 443
+
+_QUEUE_RE = re.compile(r"^(code_queue|code_ctrl|result_queue|result_ctrl):[A-Za-z0-9_-]{1,64}$")
+
+
+def is_allowed_queue(name):
+    """Accept the four bare base queues or a `{base}:{host_id}` namespaced form."""
+    return name in ALLOWED_QUEUES or bool(_QUEUE_RE.match(name))
+
+
+def live_queue_stats():
+    """Report every queue currently holding items, plus the bare bases at 0
+    (so the drainer can discover active hosts from code_ctrl:* keys)."""
+    c = _db()
+    rows = c.execute("SELECT qname, COUNT(*) FROM q GROUP BY qname").fetchall()
+    c.close()
+    stats = {qn: 0 for qn in ALLOWED_QUEUES}
+    for qname, n in rows:
+        if is_allowed_queue(qname):
+            stats[qname] = n
+    return stats
 
 _lock = threading.Lock()
 _cv = threading.Condition(_lock)
@@ -174,7 +194,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if not self._auth():
             return self._send(401, {"error": "unauthorized"})
         if self.path == "/stats":
-            return self._send(200, {q: qlen(q) for q in sorted(ALLOWED_QUEUES)})
+            return self._send(200, live_queue_stats())
         return self._send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -185,7 +205,7 @@ class H(http.server.BaseHTTPRequestHandler):
         except Exception as e:
             return self._send(400, {"error": "bad json: %s" % e})
         q = body.get("queue")
-        if q not in ALLOWED_QUEUES:
+        if not is_allowed_queue(q):
             return self._send(400, {"error": "unknown queue"})
         if self.path == "/enqueue":
             item = body.get("item")

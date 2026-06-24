@@ -109,3 +109,14 @@ def test_orphan_results_from_prior_round_do_not_desync(tmp_path):
         "SELECT status, best_speedup FROM problems WHERE problem_id='p1'").fetchone()
     assert row[0] == "solved"
     assert row[1] == 1.0                           # round-1 verdict won, NOT the orphan's 9.0
+
+
+def test_round_driver_uses_host_namespaced_queues(tmp_path):
+    ctx = _ctx(tmp_path, ask_fn=lambda m: ("```python\nclass ModelNew: pass\n```", None),
+               problems=[_prob("p1")])
+    ctx["host_id"] = "gb10a"
+    out = rd.generate_and_commit_round(ctx, 0)
+    assert out["batch_id"] == "r0"
+    relay = ctx["relay"]
+    assert "code_queue:gb10a" in relay.q and "code_ctrl:gb10a" in relay.q
+    assert "code_queue" not in relay.q          # nothing on the bare channel

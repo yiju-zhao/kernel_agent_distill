@@ -75,7 +75,8 @@ def generate_and_commit_round(ctx, round_k):
         return {"batch_id": None, "manifest": None, "local_applied": local_applied}
     batch_id = f"r{round_k}"
     track_db.create_batch(db, batch_id, round_k, batch)
-    manifest = relay_batch.commit_batch(ctx["relay"], db, batch_id, round_k, batch)
+    manifest = relay_batch.commit_batch(ctx["relay"], db, batch_id, round_k, batch,
+                                        host_id=ctx.get("host_id", ""))
     return {"batch_id": batch_id, "manifest": manifest, "local_applied": local_applied}
 
 
@@ -93,21 +94,23 @@ def collect_and_apply_round(ctx, round_k, batch_id, round_timeout=1800.0, poll=5
     """
     db = ctx["db"]
     relay = ctx["relay"]
+    host_id = ctx.get("host_id", "")
+    rc, rq = relay_batch.q("result_ctrl", host_id), relay_batch.q("result_queue", host_id)
     expected = {t["task_id"] for t in track_db.unverified_tasks(db, batch_id)}
     deadline = time.time() + round_timeout
     verified = 0
     discrepancy = []
     while expected and time.time() < deadline:
-        if relay.stats().get("result_ctrl", 0) == 0:
+        if relay.stats().get(rc, 0) == 0:
             if poll:
                 time.sleep(min(poll, max(0.0, deadline - time.time())))
             continue
         # Discard all ctrl manifests (barriers only; their count is not trusted).
-        while relay.dequeue("result_ctrl") is not None:
+        while relay.dequeue(rc) is not None:
             pass
         # Drain every result currently queued; apply ours, discard orphans/dupes.
         while True:
-            item = relay.dequeue("result_queue")
+            item = relay.dequeue(rq)
             if item is None:
                 break
             tid = item.get("task_id")

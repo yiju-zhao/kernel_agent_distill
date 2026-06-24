@@ -137,6 +137,11 @@ if `code_ctrl>0` it drains the whole batch, verifies all, pushes results +
 GB10:  `RELAY_URL=https://47.76.103.20 RELAY_TOKEN=<tok> bash distill/geak/run_round_batch.sh problems/<set>.jsonl results/<name> <limit>`
 CN:    crontab `*/3 * * * * .../cluster/queue-relay/run_npu_drainer.sh >> ~/eason/drainer.log 2>&1`
 
+**Multi-generator:** queues are namespaced per generator as `{base}:{host_id}` when
+`RELAY_HOST_ID` is set; the relay accepts them by pattern and `/stats` reports live queues,
+so the CN drainer discovers and serves all active hosts. See
+`docs/superpowers/specs/2026-06-23-multi-host-relay-fanin-design.md`.
+
 ---
 
 ## 3. Why this design — the Huawei green-zone gateway (hard-won)
