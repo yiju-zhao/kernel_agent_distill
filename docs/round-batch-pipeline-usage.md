@@ -286,6 +286,30 @@ applied to the wrong round (regression-tested), so the pipeline does not silentl
 
 ---
 
+## 8a. Running multiple generators (multi-host fan-in)
+
+Several GB10s can share one relay + one CN drainer at once. Give each generator a
+unique `RELAY_HOST_ID`; that namespaces its relay queues (`code_queue:{id}`, …), so
+results route back only to it. `(host_id, task_id)` is the mapping key.
+
+```bash
+# GB10 "a"
+RELAY_HOST_ID=gb10a OPUS_URL=http://127.0.0.1:8001 \
+RELAY_URL=https://47.76.103.20 RELAY_TOKEN=<token> \
+  bash geak/run_round_batch.sh problems/problems_npu_conv.jsonl results/run_a 2 5
+# GB10 "b" (a different machine)
+RELAY_HOST_ID=gb10b ... bash geak/run_round_batch.sh problems/problems_npu_conv.jsonl results/run_b 2 5
+```
+
+The CN drainer needs **no change** — `npu_batch_drainer.py` discovers active hosts from
+`/stats` each pass and drains every host's batch in turn (the NPU verifies serially; each
+host has at most one batch in flight, so no host is starved). `host_id` must match
+`[A-Za-z0-9_-]{1,64}` and be unique per machine. Omitting `RELAY_HOST_ID` uses the legacy
+single-host bare queues — so a lone generator behaves exactly as before. The relay must be
+redeployed once (`bash cluster/queue-relay/deploy.sh`) to accept the namespaced queues.
+
+---
+
 ## 9. Quick reference
 
 ```bash
