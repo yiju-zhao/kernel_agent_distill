@@ -32,7 +32,7 @@ def _ask_fn(messages):
 
 
 def build_ctx(problems_path, db_path, relay, state_dir, system=SYSTEM,
-              goal="correct", ask_fn=_ask_fn, retrieve_fn=retrieve):
+              goal="correct", host_id="", ask_fn=_ask_fn, retrieve_fn=retrieve):
     problems = {}
     with open(problems_path) as fh:
         for line in fh:
@@ -45,7 +45,7 @@ def build_ctx(problems_path, db_path, relay, state_dir, system=SYSTEM,
             problems[pid] = p
     return {"db": track_db.connect(db_path), "relay": relay, "problems": problems,
             "ask_fn": ask_fn, "retrieve_fn": retrieve_fn, "system": system,
-            "goal": goal, "state_dir": state_dir}
+            "goal": goal, "state_dir": state_dir, "host_id": host_id}
 
 
 def _make_relay():
@@ -63,12 +63,19 @@ def main(argv=None):
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--max-rounds", type=int, default=5)
     ap.add_argument("--goal", default="correct", choices=["correct", "fast"])
+    ap.add_argument("--host-id", default=os.environ.get("RELAY_HOST_ID", ""),
+                    help="unique id for this generator; namespaces its relay queues "
+                         "(empty = single-host legacy bare names)")
     ap.add_argument("--round-timeout", type=float, default=1800.0)
     args = ap.parse_args(argv)
 
+    from geak.relay_batch import validate_host_id
+    validate_host_id(args.host_id)
+
     os.makedirs(args.out_dir, exist_ok=True)
     ctx = build_ctx(args.problems, os.path.join(args.out_dir, "track.db"),
-                    _make_relay(), os.path.join(args.out_dir, "state"), goal=args.goal)
+                    _make_relay(), os.path.join(args.out_dir, "state"), goal=args.goal,
+                    host_id=args.host_id)
     if args.limit:
         ctx["problems"] = dict(list(ctx["problems"].items())[:args.limit])
     summary = round_driver.run_round_batch(ctx, max_rounds=args.max_rounds,
