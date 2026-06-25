@@ -27,7 +27,7 @@ _QUEUE_RE = re.compile(r"^(code_queue|code_ctrl|result_queue|result_ctrl):[A-Za-
 
 
 def is_allowed_queue(name):
-    """Accept the four bare base queues or a `{base}:{host_id}` namespaced form."""
+    """Accept the four bare base queues, `{base}:{host_id}`, or `{base}:{server_id}:{host_id}`."""
     return name in ALLOWED_QUEUES or bool(_QUEUE_RE.match(name))
 
 

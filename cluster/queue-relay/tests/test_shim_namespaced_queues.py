@@ -35,3 +35,7 @@ def test_namespaced_enqueue_dequeue_and_live_stats(monkeypatch, tmp_path):
     assert s["code_queue"] == 0                         # bare base always present at 0
     assert shim.dequeue("code_queue:gb10a") == {"task_id": "p1#r0"}
     assert "code_queue:gb10a" not in shim.live_queue_stats()   # drained-empty queue drops out
+    shim.enqueue("code_queue:S1:gb10a", {"task_id": "p2#r0"})
+    assert shim.live_queue_stats()["code_queue:S1:gb10a"] == 1
+    assert shim.dequeue("code_queue:S1:gb10a") == {"task_id": "p2#r0"}
+    assert "code_queue:S1:gb10a" not in shim.live_queue_stats()
