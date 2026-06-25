@@ -26,6 +26,7 @@ fi
 
 export PYTHONPATH="$SANDBOX_DIR:$RELAY_DIR${PYTHONPATH:+:$PYTHONPATH}"
 export RELAY_URL RELAY_TOKEN
+export RELAY_SERVER_ID="${RELAY_SERVER_ID:-}"
 
 # -n: exit immediately if another drain holds the lock (don't queue up cron runs)
 exec flock -n "$LOCK" "$PY" "$SANDBOX_DIR/npu_batch_drainer.py"
