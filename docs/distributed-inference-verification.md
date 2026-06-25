@@ -142,6 +142,11 @@ CN:    crontab `*/3 * * * * .../cluster/queue-relay/run_npu_drainer.sh >> ~/easo
 so the CN drainer discovers and serves all active hosts. See
 `docs/superpowers/specs/2026-06-23-multi-host-relay-fanin-design.md`.
 
+> **Multi-server (2026-06-25):** the code-side queues carry an optional `server_id` segment
+> (`code_queue:{server_id}:{host_id}`) so multiple CN verifiers can share one relay; each
+> drainer scopes to `code_ctrl:{its server_id}:*` and results still route home by `host_id`.
+> See `docs/superpowers/specs/2026-06-25-multi-server-relay-routing-design.md`.
+
 ---
 
 ## 3. Why this design — the Huawei green-zone gateway (hard-won)

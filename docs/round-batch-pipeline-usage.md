@@ -310,6 +310,35 @@ redeployed once (`bash cluster/queue-relay/deploy.sh`) to accept the namespaced 
 
 ---
 
+## 8b. Running multiple CN verifiers (server_id routing)
+
+Several independent CN verifier servers can share one relay. Each batch is *addressed*
+host → server: the generator sets `RELAY_SERVER_ID` to the **target** verifier, which
+namespaces the code-side queues `code_queue:{server}:{host}` (results still route home by
+`host_id`). Each CN drainer sets `RELAY_SERVER_ID` to its **own identity** and drains only
+`code_ctrl:{its server}:*` — it never touches another server's work.
+
+```bash
+# GB10 host "a", sending its batches to verifier "S1"
+RELAY_HOST_ID=gb10a RELAY_SERVER_ID=S1 OPUS_URL=http://127.0.0.1:8001 \
+RELAY_URL=https://47.76.103.20 RELAY_TOKEN=<token> \
+  bash geak/run_round_batch.sh problems/problems_npu_conv.jsonl results/run_a 2 5
+
+# CN verifier "S1" (.relay.env sets RELAY_SERVER_ID=S1); the cron drainer is unchanged:
+#   */3 * * * * /path/to/drkernel-lab/cluster/queue-relay/run_npu_drainer.sh >> drainer.log 2>&1
+# CN verifier "S2" runs the same drainer with RELAY_SERVER_ID=S2 in its own .relay.env.
+```
+
+Rules: setting `RELAY_SERVER_ID` on a host **requires** `RELAY_HOST_ID` too. `server_id`
+matches `[A-Za-z0-9_-]{1,64}` and must be unique per CN server. Omitting `RELAY_SERVER_ID`
+everywhere is legacy single-server mode (bare/one-segment queues) — unchanged. One physical CN
+server per `server_id` (the manifest claim is uncontended); a server that dies mid-batch
+recovers from its local inflight file on its next cron tick, with the GB10 `--round-timeout`
+regeneration as the backstop. The relay must be redeployed once
+(`bash cluster/queue-relay/deploy.sh`) to accept the two-segment queues.
+
+---
+
 ## 9. Quick reference
 
 ```bash
