@@ -23,12 +23,12 @@ def test_has_all_subcommands():
         assert cmd in t, f"missing subcommand dispatch: {cmd}"
 
 
-def test_start_is_cron_based_and_idempotent():
+def test_start_is_background_loop_no_crontab():
     t = _t()
-    assert "crontab -" in t, "start must install via crontab"
-    assert "*/" in t, "start must write an interval cron line (*/MIN ...)"
-    # a stable marker so start/stop/status find and replace our line idempotently
-    assert "CRON_TAG" in t and "npu_drainer" in t
+    assert "crontab -" not in t, "start must NOT invoke crontab (blocked on the CN account)"
+    assert "setsid" in t, "start must launch a detached, logout-proof background loop"
+    assert "while true" in t and "sleep" in t, "start must poll `once` in a loop"
+    assert "PIDFILE" in t, "start/stop/status track the loop via a pidfile"
 
 
 def test_sources_both_envs():
