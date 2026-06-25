@@ -121,19 +121,17 @@ verifies every task on the local NPU sandbox, pushes results + a `result_ctrl` m
 (written **last**), and exits. A crash mid-drain is recovered from an inflight file on the
 next run.
 
-Manual single drain:
+Everything is one script, `cluster/queue-relay/npu_drainer.sh <command>`:
 ```bash
-cd /path/to/drkernel-lab
-bash cluster/queue-relay/run_npu_drainer.sh
+cd /path/to/drkernel-lab/cluster/queue-relay
+bash npu_drainer.sh start 5     # install/refresh a */5 cron (idempotent) — recommended
+bash npu_drainer.sh status      # cron installed? + last drain + relay /stats
+bash npu_drainer.sh monitor     # tail -f the drain log ($HOME/eason/drainer.log)
+bash npu_drainer.sh once        # run one drain now (also what the cron invokes)
+bash npu_drainer.sh stop        # remove the cron + release any in-flight drain
 ```
-
-Schedule it (recommended) — every 3 minutes, `flock`-guarded against overlap:
-```bash
-crontab -e
-# */3 * * * * /path/to/drkernel-lab/cluster/queue-relay/run_npu_drainer.sh >> "$HOME/eason/drainer.log" 2>&1
-```
-That is the entire steady-state CN footprint: a short-lived process every few minutes, no
-long-lived connection.
+`start` is `flock`-guarded against overlap. That is the entire steady-state CN footprint: a
+short-lived process every few minutes, no long-lived connection.
 
 ---
 
@@ -323,8 +321,8 @@ curl -ks -H "Authorization: Bearer $RELAY_TOKEN" https://47.76.103.20/stats
 
 # --- CN verifier ---
 cp $REPO/cluster/queue-relay/.relay.env.example $REPO/cluster/queue-relay/.relay.env  # then edit token
-bash $REPO/cluster/queue-relay/run_npu_drainer.sh            # manual drain
-# crontab:  */3 * * * * $REPO/cluster/queue-relay/run_npu_drainer.sh >> "$HOME/eason/drainer.log" 2>&1
+bash $REPO/cluster/queue-relay/npu_drainer.sh once          # manual drain
+bash $REPO/cluster/queue-relay/npu_drainer.sh start 5       # install the */5 cron
 
 # --- GB10 generator ---
 sg docker -c "docker stop qwen"                              # free memory first
