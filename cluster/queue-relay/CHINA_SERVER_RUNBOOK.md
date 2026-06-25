@@ -90,24 +90,24 @@ while True:
 
 ## 5. 批量排空模式(round-based batch / 推荐,链路不稳时)
 
-不再常驻轮询。改为 cron 定时跑一次排空:它做一次 `GET /stats`,若 `code_ctrl==0`
-立即退出(几乎不占连接);若有整批在等,就把整批取空、逐个 NPU 验证、把结果 +
-`result_ctrl` 清单(最后写)推回,然后退出。连接只在一次排空期间存活(分钟级),
-不再需要长时间在线。
+每次排空(`once`)做一次 `GET /stats`:若 `code_ctrl==0` 立即退出(几乎不占连接);
+若有整批在等,就把整批取空、逐个 NPU 验证、把结果 + `result_ctrl` 清单(最后写)推回,
+然后退出。`start` 把 `once` 放进一个**后台循环**里定时跑(**不用 crontab**——绿区账号一般
+没有 crontab 权限),`setsid` 脱离终端、退出登录也不死。
 
 所有操作都收敛到一个脚本 `npu_drainer.sh`(先确认 `.relay.env` 与 `npu_login_env.sh` 路径):
 
 ```bash
 cd /home/.../drkernel-lab/cluster/queue-relay
-bash npu_drainer.sh start 5     # 安装 */5 cron(幂等,会替换旧的 npu_drainer 行)
-bash npu_drainer.sh status      # cron 是否装了 + 最近一次排空 + relay /stats
+bash npu_drainer.sh start 60    # 启动后台循环,每 60s 排空一次(pid 写到 $HOME/eason/npu_drainer.pid)
+bash npu_drainer.sh status      # 循环在不在跑 + 最近一次排空 + relay /stats
 bash npu_drainer.sh monitor     # tail -f 排空日志($HOME/eason/drainer.log)
-bash npu_drainer.sh once        # 手动跑一次(也是 cron 调的命令)
-bash npu_drainer.sh stop        # 卸载 cron + 释放在跑的排空
+bash npu_drainer.sh once        # 手动跑一次
+bash npu_drainer.sh stop        # 停掉后台循环 + 释放在跑的排空
 ```
 
-`flock -n` 保证同一时刻只有一个排空在跑;崩溃后下一次 cron 会从 inflight 文件续跑
-(已取出的任务不会丢)。
+`flock -n` 保证同一时刻只有一个排空在跑;循环每一轮都重新 source 代理 + `.relay.env`
+(代理 session 轮换也能跟上);崩溃/重启后下一轮会从 inflight 文件续跑(已取出的任务不会丢)。
 
 > 旧的逐任务常驻 worker 脚本(`run_npu_worker.sh` / `*_npu_worker_monitor.sh`)已删除
 > ——它们说的是旧的 per-task 协议,不认 `code_ctrl`/`result_ctrl`,会把批任务取走却不写

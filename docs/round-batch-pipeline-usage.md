@@ -124,14 +124,15 @@ next run.
 Everything is one script, `cluster/queue-relay/npu_drainer.sh <command>`:
 ```bash
 cd /path/to/drkernel-lab/cluster/queue-relay
-bash npu_drainer.sh start 5     # install/refresh a */5 cron (idempotent) — recommended
-bash npu_drainer.sh status      # cron installed? + last drain + relay /stats
+bash npu_drainer.sh start 60    # detached background loop, drain every 60s — recommended (no crontab)
+bash npu_drainer.sh status      # loop running? + last drain + relay /stats
 bash npu_drainer.sh monitor     # tail -f the drain log ($HOME/eason/drainer.log)
-bash npu_drainer.sh once        # run one drain now (also what the cron invokes)
-bash npu_drainer.sh stop        # remove the cron + release any in-flight drain
+bash npu_drainer.sh once        # run one drain now
+bash npu_drainer.sh stop        # stop the loop + release any in-flight drain
 ```
-`start` is `flock`-guarded against overlap. That is the entire steady-state CN footprint: a
-short-lived process every few minutes, no long-lived connection.
+`start` runs `once` in a `setsid` loop (survives logout; **no crontab needed** — important for
+locked-down sites where `crontab` is denied), `flock`-guarded against overlap, re-sourcing the
+proxy/relay env each tick. That is the entire steady-state CN footprint.
 
 ---
 
@@ -322,7 +323,7 @@ curl -ks -H "Authorization: Bearer $RELAY_TOKEN" https://47.76.103.20/stats
 # --- CN verifier ---
 cp $REPO/cluster/queue-relay/.relay.env.example $REPO/cluster/queue-relay/.relay.env  # then edit token
 bash $REPO/cluster/queue-relay/npu_drainer.sh once          # manual drain
-bash $REPO/cluster/queue-relay/npu_drainer.sh start 5       # install the */5 cron
+bash $REPO/cluster/queue-relay/npu_drainer.sh start 60      # background drain loop (no crontab)
 
 # --- GB10 generator ---
 sg docker -c "docker stop qwen"                              # free memory first
