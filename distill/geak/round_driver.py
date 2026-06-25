@@ -133,6 +133,11 @@ def collect_and_apply_round(ctx, round_k, batch_id, round_timeout=1800.0, poll=5
 def run_round_batch(ctx, max_rounds=5, round_timeout=1800.0, poll=5.0):
     rounds = 0
     total_lost, total_discrepancy = [], []
+    # Register all problems up front so the open-problems guard below sees them on
+    # round 0. (generate_and_commit_round also upserts, but the guard runs first, so
+    # without this seed a fresh DB has no open problems and the loop breaks at once.)
+    for pid, prob in ctx["problems"].items():
+        track_db.upsert_problem(ctx["db"], pid, prob.get("name", pid), _state_path(ctx, pid))
     for k in range(max_rounds):
         if not track_db.open_problems(ctx["db"]):
             break

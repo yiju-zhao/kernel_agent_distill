@@ -120,3 +120,17 @@ def test_round_driver_uses_host_namespaced_queues(tmp_path):
     relay = ctx["relay"]
     assert "code_queue:gb10a" in relay.q and "code_ctrl:gb10a" in relay.q
     assert "code_queue" not in relay.q          # nothing on the bare channel
+
+
+def test_run_round_batch_seeds_problems_on_fresh_db(tmp_path):
+    # Regression: run_round_batch must register problems BEFORE the open-problems
+    # guard. Before the fix, a fresh DB had no open problems, so the loop broke on
+    # round 0 (rounds=0) and nothing was ever generated or committed.
+    ctx = _ctx(tmp_path, ask_fn=lambda m: ("```python\nclass ModelNew: pass\n```", None),
+               problems=[_prob("p1")])
+    # round_timeout=0 / poll=0 -> collect returns at once (no CN); the problem stays
+    # open. We only assert the round actually RAN and the problem got registered.
+    summary = rd.run_round_batch(ctx, max_rounds=1, round_timeout=0.0, poll=0)
+    assert ctx["db"].execute("SELECT COUNT(*) FROM problems").fetchone()[0] == 1
+    assert summary["rounds"] == 1               # was 0 before the fix
+    assert ctx["db"].execute("SELECT COUNT(*) FROM tasks").fetchone()[0] == 1  # a batch was committed
