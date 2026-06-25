@@ -764,6 +764,14 @@ def _persistent_worker_loop(
         torch.npu.init()
         device = torch.device(f"npu:{device_id}")
         torch.npu.set_device(device)
+        # Force full-precision conv: Ascend defaults conv to HF32 (TF32-like reduced
+        # precision), so the reference torch conv mismatches a correct FP32 Triton
+        # kernel and fails the correctness gate. Disable HF32 for conv.
+        try:
+            import torch_npu
+            torch_npu.npu.conv.allow_hf32 = False
+        except (ImportError, AttributeError) as _hf32_err:
+            print(f"[WARNING] could not disable conv HF32: {_hf32_err}", file=sys.stderr)
 
         # 预热（确保 CUDA 完全初始化）
         _ = torch.zeros(1, device=device)
