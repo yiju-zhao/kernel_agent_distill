@@ -84,3 +84,15 @@ def test_commit_batch_rejects_server_without_host(tmp_path):
     track_db.create_batch(c, "r0", 0, tasks)
     with pytest.raises(ValueError):
         relay_batch.commit_batch(r, c, "r0", 0, tasks, host_id="", server_id="S1")
+
+
+def test_reset_relay_batch_server_addressed_drains_two_segment_channel():
+    r = FakeRelay()
+    r.enqueue("code_queue:S1:gb10a", {"task_id": "p1#r0"})
+    r.enqueue("code_ctrl:S1:gb10a", {"batch_id": "r0", "count": 1})
+    r.enqueue("code_queue:gb10a", {"task_id": "other"})        # legacy channel — must be untouched
+    drained = relay_batch.reset_relay_batch(r, host_id="gb10a", server_id="S1")
+    assert drained == 2
+    assert not r.q.get("code_queue:S1:gb10a")                  # S1's channel emptied
+    assert not r.q.get("code_ctrl:S1:gb10a")
+    assert r.q["code_queue:gb10a"] == [{"task_id": "other"}]   # legacy one-segment untouched
