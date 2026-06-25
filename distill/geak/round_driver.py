@@ -76,7 +76,8 @@ def generate_and_commit_round(ctx, round_k):
     batch_id = f"r{round_k}"
     track_db.create_batch(db, batch_id, round_k, batch)
     manifest = relay_batch.commit_batch(ctx["relay"], db, batch_id, round_k, batch,
-                                        host_id=ctx.get("host_id", ""))
+                                        host_id=ctx.get("host_id", ""),
+                                        server_id=ctx.get("server_id", ""))
     return {"batch_id": batch_id, "manifest": manifest, "local_applied": local_applied}
 
 
