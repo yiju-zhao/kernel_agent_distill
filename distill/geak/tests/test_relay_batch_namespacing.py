@@ -51,3 +51,36 @@ def test_bare_fallback_unchanged(tmp_path):
     track_db.create_batch(c, "r0", 0, tasks)
     relay_batch.commit_batch(r, c, "r0", 0, tasks)        # no host_id
     assert "code_queue" in r.q and "code_ctrl" in r.q     # bare names
+
+
+def test_validate_server_id():
+    assert relay_batch.validate_server_id("") == ""
+    assert relay_batch.validate_server_id("S1") == "S1"
+    for bad in ("a:b", "x" * 65, "bad srv", "a/b"):
+        with pytest.raises(ValueError):
+            relay_batch.validate_server_id(bad)
+
+
+def test_code_q_three_cases():
+    assert relay_batch.code_q("code_queue", "", "") == "code_queue"
+    assert relay_batch.code_q("code_queue", "", "gb10a") == "code_queue:gb10a"
+    assert relay_batch.code_q("code_queue", "S1", "gb10a") == "code_queue:S1:gb10a"
+
+
+def test_commit_batch_server_addressed_targets_two_segment_code(tmp_path):
+    r = FakeRelay(); c = track_db.connect(str(tmp_path / "t.db"))
+    tasks = [{"task_id": "p1#r0", "problem_id": "p1", "kernel_code": "a"}]
+    track_db.create_batch(c, "r0", 0, tasks)
+    relay_batch.commit_batch(r, c, "r0", 0, tasks, host_id="gb10a", server_id="S1")
+    assert r.q["code_queue:S1:gb10a"][0]["task_id"] == "p1#r0"
+    assert r.q["code_ctrl:S1:gb10a"][0]["host_id"] == "gb10a"
+    assert r.q["code_ctrl:S1:gb10a"][0]["server_id"] == "S1"
+    assert "code_queue:gb10a" not in r.q          # not the legacy one-segment name
+
+
+def test_commit_batch_rejects_server_without_host(tmp_path):
+    r = FakeRelay(); c = track_db.connect(str(tmp_path / "t.db"))
+    tasks = [{"task_id": "p1#r0", "problem_id": "p1"}]
+    track_db.create_batch(c, "r0", 0, tasks)
+    with pytest.raises(ValueError):
+        relay_batch.commit_batch(r, c, "r0", 0, tasks, host_id="", server_id="S1")
