@@ -33,14 +33,24 @@ def _q(base, host_id):
     return base if not host_id else f"{base}:{host_id}"
 
 
-def _inflight_path(host_id):
-    return os.path.join(HERE, f".npu_drainer_inflight.{host_id or 'default'}.json")
+def _code_q(base, server_id, host_id):
+    if server_id:
+        return f"{base}:{server_id}:{host_id}"
+    if host_id:
+        return f"{base}:{host_id}"
+    return base
 
 
-_INFLIGHT_RE = re.compile(r"^\.npu_drainer_inflight\.(.+)\.json$")
+def _inflight_path(server_id, host_id):
+    return os.path.join(HERE, f".npu_drainer_inflight.{server_id or 'default'}.{host_id or 'default'}.json")
 
 
-def _inflight_hosts():
+_INFLIGHT_RE = re.compile(r"^\.npu_drainer_inflight\.([^.]+)\.([^.]+)\.json$")
+
+
+def _inflight_hosts(server_id=""):
+    """Hosts that have an inflight file under this server's tag (resume targets)."""
+    want = server_id or "default"
     hosts = []
     try:
         names = os.listdir(HERE)
@@ -48,8 +58,8 @@ def _inflight_hosts():
         return hosts
     for name in names:
         m = _INFLIGHT_RE.match(name)
-        if m:
-            tag = m.group(1)
+        if m and m.group(1) == want:
+            tag = m.group(2)
             hosts.append("" if tag == "default" else tag)
     return hosts
 
@@ -63,18 +73,27 @@ def _flush_pending(relay, pending_dir):
         os.unlink(path)
 
 
-def discover_pending_hosts(relay):
-    """Hosts that currently have a complete batch waiting (code_ctrl[:host] > 0)."""
+def discover_pending_hosts(relay, server_id=""):
+    """Hosts that currently have a complete batch waiting for THIS server.
+
+    server_id == "" (legacy): bare code_ctrl (-> "") + one-segment code_ctrl:{host};
+    two-segment names belong to a namespaced server and are ignored.
+    server_id == "S1": only code_ctrl:S1:{host}.
+    """
     hosts = set()
     for qname, n in relay.stats().items():
         if n <= 0:
             continue
-        if qname == "code_ctrl":
-            hosts.add("")
-        elif qname.startswith("code_ctrl:"):
-            host = qname.split(":", 1)[1]
-            if _HOST_ID_RE.match(host):
-                hosts.add(host)
+        segs = qname.split(":")
+        if server_id == "":
+            if qname == "code_ctrl":
+                hosts.add("")
+            elif len(segs) == 2 and segs[0] == "code_ctrl" and _HOST_ID_RE.match(segs[1]):
+                hosts.add(segs[1])
+        else:
+            if (len(segs) == 3 and segs[0] == "code_ctrl" and segs[1] == server_id
+                    and _HOST_ID_RE.match(segs[2])):
+                hosts.add(segs[2])
     return sorted(hosts)
 
 
@@ -124,7 +143,7 @@ def _clear_inflight(path):
 
 def drain_host_once(relay, host_id="", pending_dir=None, verify_fn=verify_task, inflight_path=None):
     pending_dir = pending_dir or default_pending_dir()
-    inflight_path = inflight_path or _inflight_path(host_id)
+    inflight_path = inflight_path or _inflight_path("", host_id)
     cq, cc = _q("code_queue", host_id), _q("code_ctrl", host_id)
     rq, rc = _q("result_queue", host_id), _q("result_ctrl", host_id)
 

@@ -96,3 +96,31 @@ def test_headline_two_hosts_no_cross_pickup(tmp_path):
     assert rb["verified"] == 1 and rb["lost"] == []
     assert track_db.open_problems(ca["db"]) == []   # A solved its own problem (pa)
     assert track_db.open_problems(cb["db"]) == []   # B solved its own problem (pb)
+
+
+def _seed_server_host(r, server, host):
+    r.enqueue(f"code_queue:{server}:{host}", {"task_id": "p1#r0", "batch_id": "r0"})
+    r.enqueue(f"code_ctrl:{server}:{host}", {"batch_id": "r0", "count": 1,
+                                             "task_ids": ["p1#r0"], "host_id": host,
+                                             "server_id": server})
+
+
+def test_discover_pending_hosts_scoped_to_server():
+    r = FakeRelay()
+    _seed_server_host(r, "S1", "gb10a")
+    _seed_server_host(r, "S1", "gb10b")
+    _seed_server_host(r, "S2", "gb10c")
+    _seed_host(r, "legacy")                 # one-segment, belongs to server ""
+    assert d.discover_pending_hosts(r, "S1") == ["gb10a", "gb10b"]
+    assert d.discover_pending_hosts(r, "S2") == ["gb10c"]
+    assert d.discover_pending_hosts(r, "") == ["legacy"]   # legacy ignores two-segment
+
+
+def test_code_q_and_inflight_path():
+    assert d._code_q("code_queue", "", "") == "code_queue"
+    assert d._code_q("code_queue", "", "gb10a") == "code_queue:gb10a"
+    assert d._code_q("code_queue", "S1", "gb10a") == "code_queue:S1:gb10a"
+    p = d._inflight_path("S1", "gb10a")
+    assert p.endswith(".npu_drainer_inflight.S1.gb10a.json")
+    p0 = d._inflight_path("", "")
+    assert p0.endswith(".npu_drainer_inflight.default.default.json")
