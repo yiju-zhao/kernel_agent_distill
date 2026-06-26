@@ -60,6 +60,7 @@ def test_handle_request_wraps_metadata():
     assert resp["server_id"] == "S1"
     assert resp["diag"] == "config"
     assert resp["ok"] is True
+    assert isinstance(resp["ts"], float)
 
 
 class FakeRelayQ:
@@ -86,3 +87,22 @@ def test_serve_one_cycle_routes_response():
     assert served == 1
     resp = relay.queues["debug_resp:S1"][0]
     assert resp["req_id"] == "R9" and resp["server_id"] == "S1" and resp["ok"] is True
+
+
+def test_serve_survives_transient_dequeue_error():
+    class FlakyRelay(FakeRelayQ):
+        def __init__(self, queues=None):
+            super().__init__(queues)
+            self.calls = 0
+        def dequeue(self, q, wait=0):
+            self.calls += 1
+            if self.calls == 1:
+                raise RuntimeError("proxy 504")
+            return super().dequeue(q, wait=wait)
+    relay = FlakyRelay({"debug_q:S1": [{"req_id": "R1", "diag": "config"}]})
+    ctx = _ctx(relay=relay)
+    ticks = iter([0, 0, 0, 999])   # error tick, serve tick, empty tick, exit
+    served = rdr.serve(relay, ctx, deadline=100, dequeue_wait=1,
+                       now=lambda: next(ticks), sleep=lambda s: None)
+    assert served == 1
+    assert relay.queues["debug_resp:S1"][0]["req_id"] == "R1"

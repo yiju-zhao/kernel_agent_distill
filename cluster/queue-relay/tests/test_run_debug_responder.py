@@ -13,6 +13,6 @@ def test_wrapper_parses_and_wires_responder():
     subprocess.run(["bash", "-n", WRAP], check=True)
     text = open(WRAP).read()
     assert "relay_debug_responder.py" in text
-    assert "flock" in text
+    assert "flock -n" in text
     assert "DEBUG_RESPONDER_TTL" in text
     assert ".relay.env" in text

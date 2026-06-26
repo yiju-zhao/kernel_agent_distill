@@ -188,18 +188,24 @@ def handle_request(req, ctx):
             "diag": diag, "ts": time.time(), **res}
 
 
-def serve(relay, ctx, deadline, dequeue_wait=5, now=time.time):
+def serve(relay, ctx, deadline, dequeue_wait=5, now=time.time, sleep=time.sleep):
     """Dequeue debug_q[:server], answer each request to debug_resp[:server], until
-    deadline. Returns the number of requests served."""
+    deadline. Returns the number of requests served. A transient relay error (proxy
+    blip, 5xx, timeout) is logged and skipped — the responder keeps serving until its
+    TTL rather than dying on the flaky link it exists to debug."""
     dq = _qname("debug_q", ctx.server_id)
     rq = _qname("debug_resp", ctx.server_id)
     served = 0
     while now() < deadline:
-        req = relay.dequeue(dq, wait=dequeue_wait)
-        if req is None:
-            continue
-        relay.enqueue(rq, handle_request(req, ctx))
-        served += 1
+        try:
+            req = relay.dequeue(dq, wait=dequeue_wait)
+            if req is None:
+                continue
+            relay.enqueue(rq, handle_request(req, ctx))
+            served += 1
+        except Exception as e:
+            print("[debug-responder] transient relay error: %s" % e, flush=True)
+            sleep(dequeue_wait)
     return served
 
 

@@ -35,7 +35,9 @@ def _new_req_id():
 
 def poll_for_response(relay, resp_q, req_id, deadline, dequeue_wait=25, now=time.time):
     """Dequeue resp_q until a response with req_id arrives or deadline passes.
-    Responses with a different req_id (stale, from another session) are dropped."""
+    Responses with a different req_id (stale, from another session) are dropped.
+    The deadline is checked only between long-polls, so the actual wait can overshoot
+    by up to `dequeue_wait` seconds."""
     while True:
         if now() >= deadline:
             return None
