@@ -106,3 +106,23 @@ while True:
 
 `flock -n` 保证同一时刻只有一个排空在跑;崩溃后下一次 cron 会从 inflight 文件续跑
 (已取出的任务不会丢)。手动跑一次:`bash run_npu_drainer.sh`。
+
+## 6. 诊断 responder(按需,给 GB10 远程排错用)
+
+当 GB10 侧要远程排查 batch 链路时,会请你**临时**起一个诊断 responder。它只读、白名单、
+绑定时长后自动退出,不碰任务、不验证、不动队列里的批次。
+
+```bash
+cd /home/a00652497/bruce/rl4kernel/kernel_agent_distill
+source "$HOME/w84449419/npu_login_env.sh"          # 代理(包装脚本也会 source,双保险)
+bash cluster/queue-relay/run_debug_responder.sh     # 默认 20 分钟后自动退出
+# 想跑久一点:
+DEBUG_RESPONDER_TTL=3600 bash cluster/queue-relay/run_debug_responder.sh
+```
+
+- 它从 `cluster/queue-relay/.relay.env` 读 `RELAY_URL`/`RELAY_TOKEN`/`RELAY_SERVER_ID`
+  (跟 drainer 同一份),所以 `RELAY_SERVER_ID` 要和你这台验证端一致。
+- `flock` 保证同一时刻只有一个 responder;跑完会打印 `served N request(s)` 然后退出。
+- 白名单诊断(只读):`config / stats / gitrev / sandbox / proxy / drainer-log / cron /
+  inflight / drain-dryrun`。可在 `sandbox/npu-kernelgym/relay_debug_responder.py` 的
+  `DIAGNOSTICS` 表里逐项审计。
