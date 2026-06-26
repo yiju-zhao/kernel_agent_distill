@@ -186,3 +186,53 @@ def handle_request(req, ctx):
     res = run_diag(diag, ctx)
     return {"req_id": req.get("req_id"), "server_id": ctx.server_id,
             "diag": diag, "ts": time.time(), **res}
+
+
+def serve(relay, ctx, deadline, dequeue_wait=5, now=time.time):
+    """Dequeue debug_q[:server], answer each request to debug_resp[:server], until
+    deadline. Returns the number of requests served."""
+    dq = _qname("debug_q", ctx.server_id)
+    rq = _qname("debug_resp", ctx.server_id)
+    served = 0
+    while now() < deadline:
+        req = relay.dequeue(dq, wait=dequeue_wait)
+        if req is None:
+            continue
+        relay.enqueue(rq, handle_request(req, ctx))
+        served += 1
+    return served
+
+
+def make_ctx_from_env():
+    from npu_verify_worker import make_relay_from_env
+    relay = make_relay_from_env()
+    server_id = os.environ.get("RELAY_SERVER_ID", "")
+    home = os.path.expanduser("~")
+    return Ctx(
+        relay=relay,
+        server_id=server_id,
+        repo=os.path.abspath(os.path.join(HERE, "..", "..")),
+        here=HERE,
+        sandbox_url=os.environ.get("NPU_SANDBOX_URL", "http://localhost:6999"),
+        drainer_log=os.environ.get("DRAINER_LOG", os.path.join(home, "eason", "drainer.log")),
+        token=os.environ.get("RELAY_TOKEN", ""),
+        relay_url=os.environ.get("RELAY_URL", ""),
+        relay_env_path=os.environ.get("RELAY_ENV_PATH", ""),
+    )
+
+
+def main():
+    server_id = os.environ.get("RELAY_SERVER_ID", "")
+    if server_id and not _SERVER_ID_RE.match(server_id):
+        raise SystemExit("invalid RELAY_SERVER_ID %r: must match [A-Za-z0-9_-]{1,64}" % server_id)
+    ttl = float(os.environ.get("DEBUG_RESPONDER_TTL", "1200"))
+    ctx = make_ctx_from_env()
+    deadline = time.time() + ttl
+    print("[debug-responder] server=%s ttl=%gs listening on %s"
+          % (server_id or "<legacy>", ttl, _qname("debug_q", server_id)), flush=True)
+    served = serve(ctx.relay, ctx, deadline)
+    print("[debug-responder] exit; served %d request(s)" % served, flush=True)
+
+
+if __name__ == "__main__":
+    main()

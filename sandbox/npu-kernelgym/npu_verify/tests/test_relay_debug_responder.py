@@ -60,3 +60,29 @@ def test_handle_request_wraps_metadata():
     assert resp["server_id"] == "S1"
     assert resp["diag"] == "config"
     assert resp["ok"] is True
+
+
+class FakeRelayQ:
+    """FIFO relay with enqueue+dequeue for the serve-loop test."""
+    def __init__(self, queues=None):
+        self.queues = {k: list(v) for k, v in (queues or {}).items()}
+    def stats(self):
+        return {k: len(v) for k, v in self.queues.items()}
+    def health(self):
+        return {"ok": True}
+    def enqueue(self, q, item):
+        self.queues.setdefault(q, []).append(item)
+    def dequeue(self, q, wait=0):
+        lst = self.queues.get(q) or []
+        return lst.pop(0) if lst else None
+
+
+def test_serve_one_cycle_routes_response():
+    relay = FakeRelayQ({"debug_q:S1": [{"req_id": "R9", "diag": "config"}]})
+    ctx = _ctx(relay=relay)
+    ticks = iter([0, 0, 999])      # iter1 serves, iter2 empty, iter3 past deadline
+    served = rdr.serve(relay, ctx, deadline=100, dequeue_wait=1,
+                       now=lambda: next(ticks))
+    assert served == 1
+    resp = relay.queues["debug_resp:S1"][0]
+    assert resp["req_id"] == "R9" and resp["server_id"] == "S1" and resp["ok"] is True
