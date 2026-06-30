@@ -14,6 +14,8 @@ ROLE_BY_PHASE = {
     "split": {"splitter", "optimizer"},
 }
 
+INFRA_FAILURES = {"remote_timeout_or_disconnect", "cann_env_runtime"}
+
 OP_ALIASES = {
     "conv1d": "conv",
     "conv2d": "conv",
@@ -62,15 +64,23 @@ def _normalized_ops(op_signature):
     return ops
 
 
-def _specific_matches(metadata, ops, failure):
+def _specific_matches(metadata, ops, failure, hardware):
     doc_ops = _metadata_values(metadata, "ops")
     doc_failures = _metadata_values(metadata, "failures")
+    doc_hardware = _metadata_values(metadata, "hardware")
     op_match = bool(ops and doc_ops.intersection(ops))
     failure_match = bool(failure and failure.lower() in doc_failures)
-    return op_match, failure_match
+    hardware_match = bool(hardware and hardware.lower() in doc_hardware)
+    return op_match, failure_match, hardware_match
 
 
-def _score_doc(doc, phase, ops, failure):
+def _path_matches_ops(doc, ops):
+    metadata = doc.get("metadata") or {}
+    path_text = f"{doc.get('path', '')}\n{metadata.get('source_path', '')}".lower()
+    return any(op and op in path_text for op in ops)
+
+
+def _score_doc(doc, phase, ops, failure, hardware):
     metadata = doc.get("metadata") or {}
     if "ascend" not in _metadata_values(metadata, "backend"):
         return None
@@ -79,19 +89,28 @@ def _score_doc(doc, phase, ops, failure):
 
     phase_roles = ROLE_BY_PHASE.get(phase, set())
     role_match = str(metadata.get("role", "")).lower() in phase_roles
-    op_match, failure_match = _specific_matches(metadata, ops, failure)
-    if (ops or failure) and (not role_match or not (op_match or failure_match)):
+    op_match, failure_match, hardware_match = _specific_matches(metadata, ops, failure, hardware)
+    is_online_lesson = metadata.get("status") == "online_lesson"
+    if is_online_lesson and _metadata_values(metadata, "failures").intersection(INFRA_FAILURES):
+        return None
+    if (ops or failure) and (not role_match or not (op_match or failure_match or hardware_match)):
         return None
     if not (ops or failure) and not role_match:
         return None
 
     score = 0
+    if is_online_lesson:
+        score += 60
     if role_match:
         score += 100
     if failure_match:
         score += 40
     if op_match:
         score += 30
+    if op_match and _path_matches_ops(doc, ops):
+        score += 20
+    if hardware_match:
+        score += 50
     if metadata.get("kind") == "skill":
         score += 10
     if metadata.get("status") == "external_reference":
@@ -115,24 +134,30 @@ def build_external_skill_context(
     char_budget=4000,
 ):
     """Select external skill snippets for static teacher context."""
-    del arch
-
+    hardware = str(arch or "").strip()
     query_ops = ",".join(_as_list(op_signature))
-    query = f"external_refs phase={phase} ops={query_ops} failure={failure or ''}"
+    query = f"kernelbook phase={phase} ops={query_ops} failure={failure or ''} hardware={hardware}"
     if limit <= 0 or char_budget <= 0:
-        return {"snippets": [], "external_skill_refs": [], "tool_queries": []}
+        return {"snippets": [], "external_skill_refs": [], "lesson_refs": [], "tool_queries": []}
 
-    root = Path(kernelbook_root) / "external_refs"
+    roots = [
+        (Path(kernelbook_root) / "online_lessons", "online_lessons"),
+        (Path(kernelbook_root) / "external_refs", "external_refs"),
+    ]
     ops = _normalized_ops(op_signature)
     scored = []
-    for doc in iter_documents(root):
-        score = _score_doc(doc, phase, ops, failure)
-        if score is not None:
-            scored.append((score, doc["path"], doc))
+    for root, prefix in roots:
+        for doc in iter_documents(root):
+            score = _score_doc(doc, phase, ops, failure, hardware)
+            if score is not None:
+                doc = dict(doc)
+                doc["path"] = f"{prefix}/{doc['path']}"
+                scored.append((score, doc["path"], doc))
     scored.sort(key=lambda item: (-item[0], item[1]))
 
     snippets = []
     refs = []
+    lesson_refs = []
     reason = f"phase={phase} failure={failure or 'none'}"
     for score, path, doc in scored[:limit]:
         metadata = doc.get("metadata") or {}
@@ -152,11 +177,15 @@ def build_external_skill_context(
                 "kernelbook_path": path,
                 "query": query,
                 "reason": reason,
+                "status": metadata.get("status"),
             }
         )
+        if metadata.get("status") == "online_lesson":
+            lesson_refs.append(refs[-1])
 
     return {
         "snippets": snippets,
         "external_skill_refs": refs,
+        "lesson_refs": lesson_refs,
         "tool_queries": [query],
     }

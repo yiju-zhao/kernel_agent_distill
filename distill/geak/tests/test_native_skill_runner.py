@@ -12,12 +12,17 @@ from geak.native_skill_runner import (
     run_native_skill_teacher,
 )
 from geak.ralph_loop import run_ralph_search
+from geak.run_native_skill_pilot import DEFAULT_SKILLS
 from geak.tracing import TraceRecorder
 
 
 def test_native_skill_manifest_requires_enabled_skills():
     with pytest.raises(ValueError, match="enabled_skills"):
         native_skill_manifest("ascendopgenagent_triton", "abc", [])
+
+
+def test_default_native_skills_include_conv_specialist():
+    assert "triton-ascend-conv" in DEFAULT_SKILLS
 
 
 def test_build_claude_tap_command_wraps_base_command():

@@ -8,6 +8,7 @@ nohup.out
 .claude_tap_runs/
 .tools/
 .worktrees/
+/work/
 
 # Secrets / local env (never commit — contain auth tokens, endpoints)
 *.env

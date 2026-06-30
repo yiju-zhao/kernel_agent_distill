@@ -112,6 +112,19 @@ def test_infer_metadata_tags_static_decoy_wording(text):
     assert "static_decoy" in metadata["failures"]
 
 
+def test_infer_metadata_treats_triton_ascend_conv_skill_as_generator():
+    metadata = infer_metadata(
+        "triton-ascend-conv/SKILL.md",
+        "# Triton Ascend conv\nUse implicit GEMM for Conv2d and Conv3d.",
+        "ascendopgenagent_triton",
+        "abc123",
+    )
+
+    assert metadata["kind"] == "skill"
+    assert metadata["role"] == "generator"
+    assert "conv" in metadata["ops"]
+
+
 @pytest.mark.parametrize("bad_component", ["../bad", "/bad", "bad/name", ""])
 def test_ingest_external_skill_source_rejects_unsafe_names(tmp_path, bad_component):
     source = _write_external_tree(tmp_path)

@@ -83,6 +83,9 @@ def run_native_skill_teacher(
     tap_trace_path=None,
     max_iters=3,
     system_prompt="You are an expert Triton Ascend kernel engineer with native skills enabled.",
+    kernelbook_root=None,
+    run_id=None,
+    hardware_profile=None,
 ):
     """Run the strongest-teacher path while recording native skill provenance.
 
@@ -101,4 +104,7 @@ def run_native_skill_teacher(
         system_prompt=system_prompt,
         trace_context_extras={"native_skill_manifest": manifest, "teacher_runtime": manifest.get("runtime")},
         tap_trace_path=tap_trace_path,
+        kernelbook_root=kernelbook_root,
+        run_id=run_id,
+        hardware_profile=hardware_profile,
     )

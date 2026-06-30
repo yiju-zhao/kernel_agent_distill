@@ -109,6 +109,7 @@ class ClaudeTapLiveAsk:
             command,
             cwd=run_dir,
             env=env,
+            stdin=subprocess.DEVNULL,
             text=True,
             capture_output=True,
             timeout=self.timeout_seconds,

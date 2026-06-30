@@ -13,3 +13,8 @@ report/report.html
 report/report.pdf
 report/slides.pdf
 report/slides.pptx
+
+# Run output — large + regenerable. Already-committed result dirs stay tracked
+# (git never ignores tracked files); NEW runs are local by default. To keep a
+# specific run as committed evidence: `git add -f distill/results/<dir>`.
+results/
