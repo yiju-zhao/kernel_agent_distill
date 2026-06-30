@@ -31,6 +31,7 @@ DEFAULT_SKILLS = (
     "kernel-splitter",
     "kernel-designer",
     "op-task-extractor",
+    "triton-ascend-conv",
 )
 
 
@@ -40,13 +41,16 @@ def _path(value, base=EXP):
 
 
 def _load_problems(path, limit):
+    if limit <= 0:
+        return []
+
     rows = []
     with Path(path).open() as f:
         for line in f:
-            if line.strip():
-                rows.append(json.loads(line))
             if len(rows) >= limit:
                 break
+            if line.strip():
+                rows.append(json.loads(line))
     return rows
 
 

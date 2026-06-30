@@ -8,8 +8,36 @@ import uuid
 
 from opus_client import extract_last_code_block
 
+from geak.kernelbook.online_lessons import write_online_lesson
 from geak.scoreboard import Scoreboard, is_strict_pass
 from geak.verdicts import classify_verdict
+
+
+def _hardware_block(hardware_profile):
+    if not hardware_profile:
+        return "Hardware profile: unspecified"
+    if not isinstance(hardware_profile, dict):
+        return f"Hardware profile:\n- name: {hardware_profile}"
+    lines = ["Hardware profile:"]
+    ordered = ["name", "backend", "dsl", "grid_limit", "ub_hint", "compiler", "device"]
+    seen = set()
+    for key in ordered:
+        value = hardware_profile.get(key)
+        if value not in (None, ""):
+            lines.append(f"- {key}: {value}")
+            seen.add(key)
+    for key in sorted(hardware_profile):
+        if key in seen or key == "notes":
+            continue
+        value = hardware_profile.get(key)
+        if value not in (None, ""):
+            lines.append(f"- {key}: {value}")
+    notes = hardware_profile.get("notes") or []
+    if isinstance(notes, str):
+        notes = [notes]
+    for note in notes:
+        lines.append(f"- note: {note}")
+    return "\n".join(lines)
 
 
 def _best_block(board):
@@ -33,13 +61,14 @@ def _snippet_block(context):
     return "\n".join(lines)
 
 
-def _build_messages(problem, system_prompt, board, context, last_feedback):
+def _build_messages(problem, system_prompt, board, context, last_feedback, hardware_profile=None):
     user_parts = [
         problem.get("prompt_text") or problem.get("prompt") or "Write an optimized Triton Ascend kernel.",
         "Reference code:",
         problem.get("reference_code") or problem.get("reference") or "",
+        _hardware_block(hardware_profile),
         _best_block(board),
-        "Selected external references:",
+        "Selected KernelBook references:",
         _snippet_block(context),
         "Scoreboard summary:",
         json.dumps(board.summary(), sort_keys=True),
@@ -113,6 +142,9 @@ def run_ralph_search(
     trace_context_extras=None,
     tap_trace_path=None,
     tap_trace_ref=None,
+    kernelbook_root=None,
+    run_id=None,
+    hardware_profile=None,
 ):
     board = Scoreboard()
     rounds = []
@@ -120,14 +152,21 @@ def run_ralph_search(
     last_failure = None
 
     for idx in range(max_iters):
-        phase = "generate" if board.best is None else "optimize"
+        if idx == 0:
+            phase = "generate"
+        elif board.best is None:
+            phase = "repair"
+        else:
+            phase = "optimize"
         context = kernelbook_context_fn(
             op_signature=problem.get("op_signature", []),
             failure=last_failure,
             phase=phase,
+            arch=(hardware_profile or {}).get("name") if isinstance(hardware_profile, dict) else hardware_profile,
         )
         trace_context = {
             "external_skill_refs": context.get("external_skill_refs", []),
+            "lesson_refs": context.get("lesson_refs", []),
             "static_snippets": [snippet.get("path") for snippet in context.get("snippets", [])],
             "tool_queries": context.get("tool_queries", []),
         }
@@ -136,7 +175,16 @@ def run_ralph_search(
                 trace_context[key] = context[key]
         if trace_context_extras:
             trace_context.update(trace_context_extras)
-        messages = _build_messages(problem, system_prompt, board, context, last_feedback)
+        if hardware_profile:
+            trace_context["hardware_profile"] = deepcopy(hardware_profile)
+        messages = _build_messages(
+            problem,
+            system_prompt,
+            board,
+            context,
+            last_feedback,
+            hardware_profile=hardware_profile,
+        )
         prompt_text = json.dumps(messages, ensure_ascii=False, indent=2)
 
         try:
@@ -201,10 +249,24 @@ def run_ralph_search(
             tap_trace_ref=tap_trace_ref,
         )
         row = board.add_candidate(trace_id or f"round_{idx}", code, verdict)
+        online_lesson = None
+        if kernelbook_root is not None:
+            online_lesson = write_online_lesson(
+                kernelbook_root,
+                run_id=run_id or "ralph",
+                problem=problem,
+                round_idx=idx,
+                phase=phase,
+                verdict=verdict,
+                candidate={"kernel_code": code},
+                hardware_profile=hardware_profile,
+                source_trace_id=trace_id,
+            )
         rounds.append(
             {
                 "idx": idx,
                 "kernel_code": code,
+                "online_lesson": deepcopy(online_lesson),
                 "scoreboard": deepcopy(row),
                 "verdict": deepcopy(verdict),
             }

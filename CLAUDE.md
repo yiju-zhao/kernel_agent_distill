@@ -43,7 +43,6 @@ No `conda activate`. Use the absolute interpreter: `/home/yubaifeng/e84381970/en
 | 10908 | New-standard sandbox | `bash sandbox/gpu-kernelgym/start_gpu_newstd.sh` | `/health` works, but its `uptime`/`total_processed` counters are unimplemented (always 0) — check the worker process + `sandbox/gpu-kernelgym/logs/kernelgym_gpu_newstd/api.log` (live) instead; `worker_gpu_0.log` can be stale. |
 | 10907 | Legacy KernelGYM | recipe in `GB10_NOTES.md` | Often stopped. Don't kill if up without asking. |
 | 8001 | serve_opus (Opus proxy) | `cd /tmp/opus_server_scratch && env -u CLAUDE_EFFORT OPUS_EFFORT=<level> OPUS_HOST=127.0.0.1 OPUS_PORT=8001 setsid nohup $PY .../serve_opus.py >> .../serve_opus.log 2>&1 & disown` | Effort is read at **launch** — changing it requires a restart. Always `-u CLAUDE_EFFORT` (the session exports xhigh). |
-| 8000 | `qwen` docker (vLLM) | `docker start qwen` | **Mutually exclusive with experiments**: it pins ~95 GB of the 121 GB unified memory → global OOM (SIGKILLs everything, no traceback). `sg docker -c "docker stop qwen"` before any eval/Opus run. |
 
 Health: `curl http://127.0.0.1:10908/health` · eval scoreboard: query Redis result hashes.
 

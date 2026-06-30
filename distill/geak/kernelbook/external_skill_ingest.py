@@ -17,6 +17,7 @@ ROLE_BY_DIR = {
     "kernel-splitter": "splitter",
     "kernel-designer": "designer",
     "op-task-extractor": "task_extractor",
+    "triton-ascend-conv": "generator",
 }
 OP_TAGS = {
     "attention": ("attention", "flash attention"),
