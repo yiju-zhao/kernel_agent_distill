@@ -49,7 +49,10 @@ def make_eval_fn():
     EVAL_BACKEND=npu_remote = remote NPU sandbox via the queue relay."""
     if os.environ.get("EVAL_BACKEND") == "npu_remote":
         from geak.remote_eval_client import RemoteEvalClient
-        client = RemoteEvalClient()
+        client = RemoteEvalClient(
+            host_id=os.environ.get("RELAY_HOST_ID", ""),
+            server_id=os.environ.get("RELAY_SERVER_ID", ""),
+        )
 
         def eval_fn(ref, code, task_id, entry_point, reference_backend="pytorch"):
             return client.evaluate(ref, code, task_id, entry_point, reference_backend)
