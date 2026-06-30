@@ -128,14 +128,14 @@ curl -sk --proxy "$https_proxy" -H "Authorization: Bearer $T" -H 'Content-Type: 
 Instead of a long-lived CN daemon, GB10 generates a whole **round** of kernels
 locally (one per still-open problem), commits them as ONE batch
 (`code_queue` items + a `code_ctrl` manifest written last), and polls for the
-result manifest. CN runs `npu_batch_drainer.py` from cron: one `GET /stats`, and
-if `code_ctrl>0` it drains the whole batch, verifies all, pushes results +
-`result_ctrl` (last), and exits. The CN connection only lives for one drain
+result manifest. CN runs the drainer (`npu_drainer.sh`) in a detached poll loop: each
+tick does one `GET /stats`, and if `code_ctrl>0` it drains the whole batch, verifies all,
+pushes results + `result_ctrl` (last), and exits. The CN connection only lives for one drain
 (minutes), not the whole job. Alignment is tracked in a GB10 SQLite DB
 (`track.db`); see `docs/superpowers/specs/2026-06-22-relay-batch-bsp-pipeline-design.md`.
 
 GB10:  `RELAY_URL=https://47.76.103.20 RELAY_TOKEN=<tok> bash distill/geak/run_round_batch.sh problems/<set>.jsonl results/<name> <limit>`
-CN:    crontab `*/3 * * * * .../cluster/queue-relay/run_npu_drainer.sh >> ~/eason/drainer.log 2>&1`
+CN:    `bash cluster/queue-relay/npu_drainer.sh start 60`  (background drain loop, no crontab; also `once`/`stop`/`status`/`monitor`)
 
 **Multi-generator:** queues are namespaced per generator as `{base}:{host_id}` when
 `RELAY_HOST_ID` is set; the relay accepts them by pattern and `/stats` reports live queues,
