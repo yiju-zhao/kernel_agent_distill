@@ -21,6 +21,27 @@ def test_npu_remote_backend_uses_remote_client(monkeypatch):
     assert captured["called"] == "tid-1" and out["correct"] is True
 
 
+def test_npu_remote_backend_passes_host_and_server_id_from_env(monkeypatch):
+    captured = {}
+
+    class FakeREC:
+        def __init__(self, *a, **k):
+            captured["kwargs"] = k
+
+        def evaluate(self, *a, **k):
+            return {"correct": True}
+
+    import geak.remote_eval_client as rec_mod
+    monkeypatch.setattr(rec_mod, "RemoteEvalClient", FakeREC)
+    monkeypatch.setenv("EVAL_BACKEND", "npu_remote")
+    monkeypatch.setenv("RELAY_HOST_ID", "gb10a")
+    monkeypatch.setenv("RELAY_SERVER_ID", "S1")
+    rs = importlib.reload(importlib.import_module("geak.run_set"))
+    rs.make_eval_fn()
+    assert captured["kwargs"].get("host_id") == "gb10a"
+    assert captured["kwargs"].get("server_id") == "S1"
+
+
 def test_default_backend_uses_local_evaluate(monkeypatch):
     monkeypatch.delenv("EVAL_BACKEND", raising=False)
     import geak.eval_client as ec
