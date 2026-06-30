@@ -22,21 +22,21 @@ LOG="${NPU_DRAINER_LOG:-$HOME/eason/drainer.log}"
 SELF="$RELAY_DIR/npu_drainer.sh"
 PIDFILE="${NPU_DRAINER_PIDFILE:-$HOME/eason/npu_drainer.pid}"   # background-loop session-leader pid
 
-# Source the corporate proxy (https_proxy) + the relay env (RELAY_URL/RELAY_TOKEN),
-# and export what npu_batch_drainer.py needs. Exits 2 if .relay.env is missing.
+# .relay.env is the single source of truth: RELAY_URL + RELAY_TOKEN + (optional)
+# RELAY_SERVER_ID + the corp proxy (http_proxy/https_proxy). It is sourced fresh
+# every tick, so editing the proxy in .relay.env takes effect on the next drain
+# (no restart). Exits 2 if .relay.env is missing or RELAY_URL/RELAY_TOKEN are unset.
 _source_env() {
-  local login="${NPU_LOGIN_ENV:-$HOME/w84449419/npu_login_env.sh}"
-  [[ -f "$login" ]] && source "$login"          # best-effort; proxy path varies per site
-  [[ -n "${https_proxy:-}" ]] && export https_proxy
   if [[ ! -f "$RELAY_DIR/.relay.env" ]]; then
     echo "[npu_drainer] .relay.env not found at $RELAY_DIR/.relay.env" >&2
     exit 2
   fi
-  source "$RELAY_DIR/.relay.env"                 # RELAY_URL + RELAY_TOKEN
+  source "$RELAY_DIR/.relay.env"
   if [[ -z "${RELAY_URL:-}" || -z "${RELAY_TOKEN:-}" ]]; then
     echo "[npu_drainer] RELAY_URL/RELAY_TOKEN unset (check .relay.env)" >&2
     exit 2
   fi
+  [[ -n "${https_proxy:-}" ]] && export https_proxy   # the drainer's HTTPS client reads it from env
   export PYTHONPATH="$SANDBOX_DIR:$RELAY_DIR${PYTHONPATH:+:$PYTHONPATH}"
   export RELAY_URL RELAY_TOKEN
   export RELAY_SERVER_ID="${RELAY_SERVER_ID:-}"   # multi-server routing; npu_batch_drainer main() reads it

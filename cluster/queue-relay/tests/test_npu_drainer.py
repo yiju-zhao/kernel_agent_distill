@@ -31,7 +31,8 @@ def test_start_is_background_loop_no_crontab():
     assert "PIDFILE" in t, "start/stop/status track the loop via a pidfile"
 
 
-def test_sources_both_envs():
+def test_sources_relay_env_only():
     t = _t()
-    assert "npu_login_env.sh" in t   # https_proxy
-    assert ".relay.env" in t         # RELAY_URL + RELAY_TOKEN
+    assert ".relay.env" in t          # single source: RELAY_URL + RELAY_TOKEN + proxy
+    assert "npu_login_env" not in t   # proxy now lives in .relay.env, not a separate sourced file
+    assert "https_proxy" in t         # proxy is exported for the drainer's HTTPS client
