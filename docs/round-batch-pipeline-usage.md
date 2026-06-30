@@ -121,19 +121,18 @@ verifies every task on the local NPU sandbox, pushes results + a `result_ctrl` m
 (written **last**), and exits. A crash mid-drain is recovered from an inflight file on the
 next run.
 
-Manual single drain:
+Everything is one script, `cluster/queue-relay/npu_drainer.sh <command>`:
 ```bash
-cd /path/to/drkernel-lab
-bash cluster/queue-relay/run_npu_drainer.sh
+cd /path/to/drkernel-lab/cluster/queue-relay
+bash npu_drainer.sh start 60    # detached background loop, drain every 60s — recommended (no crontab)
+bash npu_drainer.sh status      # loop running? + last drain + relay /stats
+bash npu_drainer.sh monitor     # tail -f the drain log ($HOME/eason/drainer.log)
+bash npu_drainer.sh once        # run one drain now
+bash npu_drainer.sh stop        # stop the loop + release any in-flight drain
 ```
-
-Schedule it (recommended) — every 3 minutes, `flock`-guarded against overlap:
-```bash
-crontab -e
-# */3 * * * * /path/to/drkernel-lab/cluster/queue-relay/run_npu_drainer.sh >> "$HOME/eason/drainer.log" 2>&1
-```
-That is the entire steady-state CN footprint: a short-lived process every few minutes, no
-long-lived connection.
+`start` runs `once` in a `setsid` loop (survives logout; **no crontab needed** — important for
+locked-down sites where `crontab` is denied), `flock`-guarded against overlap, re-sourcing the
+proxy/relay env each tick. That is the entire steady-state CN footprint.
 
 ---
 
@@ -324,8 +323,8 @@ RELAY_HOST_ID=gb10a RELAY_SERVER_ID=S1 OPUS_URL=http://127.0.0.1:8001 \
 RELAY_URL=https://47.76.103.20 RELAY_TOKEN=<token> \
   bash geak/run_round_batch.sh problems/problems_npu_conv.jsonl results/run_a 2 5
 
-# CN verifier "S1" (.relay.env sets RELAY_SERVER_ID=S1); the cron drainer is unchanged:
-#   */3 * * * * /path/to/drkernel-lab/cluster/queue-relay/run_npu_drainer.sh >> drainer.log 2>&1
+# CN verifier "S1" (.relay.env sets RELAY_SERVER_ID=S1); start the drainer the usual way:
+#   bash cluster/queue-relay/npu_drainer.sh start 60      # detached loop, no crontab
 # CN verifier "S2" runs the same drainer with RELAY_SERVER_ID=S2 in its own .relay.env.
 ```
 
@@ -333,7 +332,7 @@ Rules: setting `RELAY_SERVER_ID` on a host **requires** `RELAY_HOST_ID` too. `se
 matches `[A-Za-z0-9_-]{1,64}` and must be unique per CN server. Omitting `RELAY_SERVER_ID`
 everywhere is legacy single-server mode (bare/one-segment queues) — unchanged. One physical CN
 server per `server_id` (the manifest claim is uncontended); a server that dies mid-batch
-recovers from its local inflight file on its next cron tick, with the GB10 `--round-timeout`
+recovers from its local inflight file on its next drain-loop tick, with the GB10 `--round-timeout`
 regeneration as the backstop. The relay must be redeployed once
 (`bash cluster/queue-relay/deploy.sh`) to accept the two-segment queues.
 
@@ -380,8 +379,8 @@ curl -ks -H "Authorization: Bearer $RELAY_TOKEN" https://47.76.103.20/stats
 
 # --- CN verifier ---
 cp $REPO/cluster/queue-relay/.relay.env.example $REPO/cluster/queue-relay/.relay.env  # then edit token
-bash $REPO/cluster/queue-relay/run_npu_drainer.sh            # manual drain
-# crontab:  */3 * * * * $REPO/cluster/queue-relay/run_npu_drainer.sh >> "$HOME/eason/drainer.log" 2>&1
+bash $REPO/cluster/queue-relay/npu_drainer.sh once          # manual drain
+bash $REPO/cluster/queue-relay/npu_drainer.sh start 60      # background drain loop (no crontab)
 
 # --- GB10 generator ---
 sg docker -c "docker stop qwen"                              # free memory first
