@@ -86,9 +86,9 @@ NPU KernelGYM sandbox running, the relay env, and the corporate proxy.
 - **Python** with stdlib only for the relay client; the sandbox brings its own deps. The
   drainer wrapper uses `python3` by default — override with `PY=/home/anaconda3/bin/python3`
   if needed.
-- **Corporate proxy.** `source "$HOME/w84449419/npu_login_env.sh"` sets `https_proxy`
-  (the proxy address rotates per login session). The drainer wrapper sources this for you;
-  set `NPU_LOGIN_ENV` if your path differs.
+- **Corporate proxy.** The CN corp proxy is configured in `cluster/queue-relay/.relay.env`
+  (the `http_proxy`/`https_proxy` lines). The drainer re-sources `.relay.env` every tick,
+  so if the proxy address rotates, just update that file — no restart needed.
 - **NPU KernelGYM sandbox** up locally (default `http://localhost:10907`). Start it per
   `sandbox/npu-kernelgym/README.md` (e.g. `bash sandbox/npu-kernelgym/start_all_with_monitor.sh`).
   Override the URL with `NPU_SANDBOX_URL` if it listens elsewhere.
@@ -102,13 +102,12 @@ cp .relay.env.example .relay.env
 # edit .relay.env:
 #   RELAY_URL="https://47.76.103.20.nip.io"   # hostname form — NEVER the bare IP from CN
 #   RELAY_TOKEN="<token from the VPS>"
-#   (proxy lines optional if npu_login_env.sh already sets https_proxy)
+#   http_proxy / https_proxy — corp proxy for CN-side access to the relay
 chmod 600 .relay.env
 ```
 
 Smoke-test the link before scheduling anything:
 ```bash
-source "$HOME/w84449419/npu_login_env.sh"
 source cluster/queue-relay/.relay.env
 curl -sk --proxy "$https_proxy" "$RELAY_URL/health" ; echo        # {"ok": true}
 ```
@@ -247,10 +246,10 @@ by regenerating next round, but it's worth noticing — see §8).
 | Symptom | Cause / fix |
 |---|---|
 | `{"error":"unknown queue"}` on enqueue | Relay not redeployed for batch mode → `bash cluster/queue-relay/deploy.sh` (§2). |
-| `curl` to relay returns `302 …proxycontrolwarn…` (CN) | Used the bare IP, or didn't source the proxy → use the `…nip.io` hostname and `source npu_login_env.sh`. |
+| `curl` to relay returns `302 …proxycontrolwarn…` (CN) | Used the bare IP, or `https_proxy` is not set → use the `…nip.io` hostname and `source cluster/queue-relay/.relay.env`. |
 | `{"error":"unauthorized"}` / HTTP 401 | `RELAY_TOKEN` missing or stale on one end → re-read it from the VPS and update both ends. |
-| `Could not resolve host …nip.io` (CN) | `https_proxy` empty → `source "$HOME/w84449419/npu_login_env.sh"` (the drainer wrapper does this; check `NPU_LOGIN_ENV`). |
-| `Connection refused` to the proxy port (CN) | Corp proxy session expired/rotated → re-source `npu_login_env.sh` / re-login. |
+| `Could not resolve host …nip.io` (CN) | `https_proxy` empty → check the `http_proxy`/`https_proxy` lines in `cluster/queue-relay/.relay.env` and re-source it. |
+| `Connection refused` to the proxy port (CN) | Corp proxy session expired/rotated → update the `https_proxy` line in `cluster/queue-relay/.relay.env`; the drainer re-sources it each tick, no restart needed. |
 | `[drainer] .relay.env not found` | Create `cluster/queue-relay/.relay.env` from the example (§3.2). |
 | Connection timeout (proxy works) | `queue-relay` service down on the VPS → `ssh vps 'systemctl restart queue-relay'`. |
 | GB10 run dies with no traceback / SIGKILL | `qwen` docker still up → `sg docker -c "docker stop qwen"` and rerun. |

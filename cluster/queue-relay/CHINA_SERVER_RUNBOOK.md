@@ -22,11 +22,10 @@ EOF
 chmod 600 "$HOME/eason/.relay_env"
 ```
 
-## 1. 每次连接前(两条 source,缺一不可)
+## 1. 每次连接前
 
 ```bash
-source "$HOME/w84449419/npu_login_env.sh"   # 设 https_proxy —— 不 source 就连不出去
-source "$HOME/eason/.relay_env"              # RELAY_URL + RELAY_TOKEN
+source "$HOME/eason/.relay_env"   # RELAY_URL + RELAY_TOKEN + https_proxy(企业代理,三合一)
 ```
 
 > **多验证服务器(共享同一中继)时,** 在 `.relay.env` 里设 `export RELAY_SERVER_ID='S1'`(本机验证端的唯一标识,
@@ -73,7 +72,7 @@ while True:
 
 **铁律**
 - **永远用主机名** `https://47.76.103.20.nip.io`,**绝不用裸 IP** `47.76.103.20`(裸 IP → 网关 302 警告页)。
-- **永远先 `source npu_login_env.sh`**(否则 `https_proxy` 为空 → 连不出去)。
+- **`https_proxy` 在 `.relay.env` 里**(drainer 每轮自动 source;手动操作只需 `source .relay.env`,无需单独 source 登录脚本)。
 - **不要再跑 frp / 任何隧道** —— 过不了网关,且在风控看来像开代理。
 
 **症状 → 原因**
@@ -82,8 +81,8 @@ while True:
 | `curl` 返回 `302` + `proxycontrolwarn/httpwarning` | 用了裸 IP,或没 source 代理 → 改用主机名、先 source |
 | `{"error":"unauthorized"}` / HTTP 401 | `RELAY_TOKEN` 没设或不对 → 重设 `$HOME/eason/.relay_env` 里的 token |
 | `{"item": null}` | 队列空,正常(GB10 还没投任务)|
-| `Could not resolve host: …nip.io` | 只 source 了 `.relay_env`、漏了 `npu_login_env.sh` → `https_proxy` 为空 → curl 直连、本地解析 nip.io 失败 → 补 `source npu_login_env.sh` |
-| `Connection refused` 到代理端口(如 `:6688`) | 企业代理节点挂了/登录会话过期(代理地址会随会话变)→ 重 `source npu_login_env.sh` 或重登录 NPU 环境;先用 `curl -sI --proxy "$https_proxy" https://www.baidu.com` 验证代理本身是否可用 |
+| `Could not resolve host: …nip.io` | `.relay.env` 里的 `https_proxy` 未填或填错 → `https_proxy` 为空 → curl 直连、本地解析 nip.io 失败 → 检查 `.relay.env` 里的代理行并重新 source |
+| `Connection refused` 到代理端口(如 `:6688`) | 企业代理节点挂了/登录会话过期(代理地址会随会话变)→ 更新 `.relay.env` 里的 `https_proxy` 行;drainer 下一轮会自动 source,无需重启;先用 `curl -sI --proxy "$https_proxy" https://www.baidu.com` 验证代理本身是否可用 |
 | 连接超时(代理已通) | 中继 VPS 上 `queue-relay` 没跑(找 owner 查 `systemctl is-active queue-relay`)|
 | `ModuleNotFoundError: relay_client` | 没设 `PYTHONPATH=$HOME/eason`、或不在 `$HOME/eason` 下跑,或 `$HOME/eason/relay_client.py` 没了 → `cd "$HOME/eason"` 再跑(或设 PYTHONPATH),或重建 |
 
@@ -99,7 +98,7 @@ while True:
 然后退出。`start` 把 `once` 放进一个**后台循环**里定时跑(**不用 crontab**——绿区账号一般
 没有 crontab 权限),`setsid` 脱离终端、退出登录也不死。
 
-所有操作都收敛到一个脚本 `npu_drainer.sh`(先确认 `.relay.env` 与 `npu_login_env.sh` 路径):
+所有操作都收敛到一个脚本 `npu_drainer.sh`(先确认 `cluster/queue-relay/.relay.env` 已填好 URL、token 与代理):
 
 ```bash
 cd /home/.../drkernel-lab/cluster/queue-relay
@@ -124,7 +123,7 @@ bash npu_drainer.sh stop        # 停掉后台循环 + 释放在跑的排空
 
 ```bash
 cd /home/a00652497/bruce/rl4kernel/kernel_agent_distill
-source "$HOME/w84449419/npu_login_env.sh"          # 代理(包装脚本也会 source,双保险)
+# cluster/queue-relay/.relay.env 已含代理;包装脚本会自动 source,无需手动 source 登录脚本
 bash cluster/queue-relay/run_debug_responder.sh     # 默认 20 分钟后自动退出
 # 想跑久一点:
 DEBUG_RESPONDER_TTL=3600 bash cluster/queue-relay/run_debug_responder.sh

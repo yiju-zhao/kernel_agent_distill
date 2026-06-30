@@ -12,13 +12,13 @@ SANDBOX_DIR="${SANDBOX_DIR:-$REPO/sandbox/npu-kernelgym}"
 PY="${PY:-python3}"
 LOCK="${DEBUG_RESPONDER_LOCK:-/tmp/relay_debug_responder.lock}"
 
-NPU_LOGIN_ENV="${NPU_LOGIN_ENV:-$HOME/w84449419/npu_login_env.sh}"
-[[ -f "$NPU_LOGIN_ENV" ]] && source "$NPU_LOGIN_ENV"   # sets https_proxy (best-effort)
-[[ -n "${https_proxy:-}" ]] && export https_proxy
 if [[ ! -f "$RELAY_DIR/.relay.env" ]]; then
   echo "[debug-responder] .relay.env not found at $RELAY_DIR/.relay.env" >&2; exit 2
 fi
-source "$RELAY_DIR/.relay.env"   # RELAY_URL + RELAY_TOKEN (+ RELAY_SERVER_ID)
+# Single source of truth: RELAY_URL + RELAY_TOKEN + RELAY_SERVER_ID + the corp
+# proxy (http_proxy/https_proxy) all live in .relay.env.
+source "$RELAY_DIR/.relay.env"
+[[ -n "${https_proxy:-}" ]] && export https_proxy
 
 if [[ -z "${RELAY_URL:-}" || -z "${RELAY_TOKEN:-}" ]]; then
   echo "[debug-responder] RELAY_URL/RELAY_TOKEN unset (source .relay.env)" >&2; exit 2

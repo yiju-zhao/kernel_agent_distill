@@ -48,7 +48,7 @@ Queue names are whitelisted to `code_queue`, `result_queue`. `dequeue` is **non-
 | | Endpoint (`RELAY_URL`) | Proxy | Notes |
 |---|---|---|---|
 | **GB10** (generator) | `https://47.76.103.20` | none | direct, bare IP is fine (no gateway on GB10's side) |
-| **China** (verifier) | `https://47.76.103.20.nip.io` | **must** set `https_proxy` | `source $HOME/w84449419/npu_login_env.sh` first; **hostname required** (bare IP is blocked) |
+| **China** (verifier) | `https://47.76.103.20.nip.io` | **must** set `https_proxy` | configured in `cluster/queue-relay/.relay.env` (`http_proxy`/`https_proxy` lines); **hostname required** (bare IP is blocked) |
 
 `nip.io` is free wildcard DNS: `47.76.103.20.nip.io` resolves to `47.76.103.20`. It exists
 only to give the gateway a *hostname* to allow — no domain registration needed. `sslip.io`
@@ -99,7 +99,7 @@ def wait_for_result(task_id, timeout=600, poll=2.0):
 ```python
 import os, time
 from relay_client import Relay
-# prerequisite: source $HOME/w84449419/npu_login_env.sh   (sets https_proxy)
+# prerequisite: source cluster/queue-relay/.relay.env   (sets https_proxy)
 r = Relay("https://47.76.103.20.nip.io", os.environ["RELAY_TOKEN"],
           proxy=os.environ["https_proxy"])
 
@@ -118,9 +118,9 @@ while True:
 
 Quick curl smoke test (China side):
 ```bash
-source "$HOME/w84449419/npu_login_env.sh"; T='<relay token>'
-curl -sk --proxy "$https_proxy" -H "Authorization: Bearer $T" -H 'Content-Type: application/json' \
-  -d '{"queue":"code_queue"}' https://47.76.103.20.nip.io/dequeue
+source cluster/queue-relay/.relay.env   # sets https_proxy + RELAY_URL + RELAY_TOKEN
+curl -sk --proxy "$https_proxy" -H "Authorization: Bearer $RELAY_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"queue":"code_queue"}' "$RELAY_URL/dequeue"
 ```
 
 ### Round-based batch mode (recommended when the CN link is flaky)
@@ -206,14 +206,14 @@ and **6379** (old frp/redis) can be closed. SSH alias `vps` in `~/.ssh/config` o
 
 **China server (verifier)** — Huawei green zone, user `f00518697`, aarch64. Python at
 `/home/anaconda3/bin/python3` (stdlib only — no extra pip needed for `relay_client.py`).
-Corporate proxy is activated by `source $HOME/w84449419/npu_login_env.sh`, which sets
-`https_proxy`/`http_proxy`/`ALL_PROXY` to `http://f00518697:<password>@80.253.16.50:6688`.
+Corporate proxy is configured in `cluster/queue-relay/.relay.env` (`http_proxy`/`https_proxy`/
+`ALL_PROXY` lines set to `http://f00518697:<password>@80.253.16.50:6688`).
 `no_proxy` includes `127.0.0.1,localhost`.
 
 **Secrets** (never inline in this doc):
 - Relay bearer token → `/opt/queue-relay/token.txt` on the VPS (root, 0600). Read with
   `ssh vps 'sudo cat /opt/queue-relay/token.txt'`. Set it as `RELAY_TOKEN` on both ends.
-- Corporate proxy password → inside `npu_login_env.sh` on the China server.
+- Corporate proxy password → inside `cluster/queue-relay/.relay.env` on the China server (the `http_proxy`/`https_proxy` lines).
 - (Obsolete) the old frp `secretKey` / Redis password live in `run/stcp_secret.txt` /
   `run/redis_password.txt` on GB10 — only relevant if the retired frp path is ever revived.
 

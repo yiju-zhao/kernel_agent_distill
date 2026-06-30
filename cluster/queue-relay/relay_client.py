@@ -5,7 +5,7 @@ Works on both ends:
   - GB10 (generator): no proxy, RELAY_URL can be https://47.76.103.20
   - China server (verifier): MUST go through the corporate proxy and use a
     HOSTNAME (bare IP is blocked by the gateway), e.g. https://47.76.103.20.nip.io
-    with https_proxy set (source npu_login_env.sh first).
+    with https_proxy set (source cluster/queue-relay/.relay.env first, or the drainer wrapper does it for you).
 
 Library:
     from relay_client import Relay

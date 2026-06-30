@@ -5,8 +5,7 @@ Pull kernel tasks from the relay's code_queue, evaluate on the LOCAL NPU KernelG
 sandbox (:10907), map the verdict into the GEAK shape, push to result_queue.
 
 Run on the China server, after the sandbox is up on :10907:
-    source "$HOME/w84449419/npu_login_env.sh"      # https_proxy
-    source "$HOME/eason/.relay_env"                 # RELAY_URL (nip.io) + RELAY_TOKEN
+    source cluster/queue-relay/.relay.env            # https_proxy + RELAY_URL (nip.io) + RELAY_TOKEN
     PYTHONPATH="$HOME/eason" /home/anaconda3/bin/python3 npu_verify_worker.py
 """
 import json
