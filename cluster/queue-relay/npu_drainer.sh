@@ -39,6 +39,7 @@ _source_env() {
   fi
   export PYTHONPATH="$SANDBOX_DIR:$RELAY_DIR${PYTHONPATH:+:$PYTHONPATH}"
   export RELAY_URL RELAY_TOKEN
+  export RELAY_SERVER_ID="${RELAY_SERVER_ID:-}"   # multi-server routing; npu_batch_drainer main() reads it
 }
 
 cmd_once() {

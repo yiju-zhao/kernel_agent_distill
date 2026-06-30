@@ -33,14 +33,24 @@ def _q(base, host_id):
     return base if not host_id else f"{base}:{host_id}"
 
 
-def _inflight_path(host_id):
-    return os.path.join(HERE, f".npu_drainer_inflight.{host_id or 'default'}.json")
+def _code_q(base, server_id, host_id):
+    if server_id:
+        return f"{base}:{server_id}:{host_id}"
+    if host_id:
+        return f"{base}:{host_id}"
+    return base
 
 
-_INFLIGHT_RE = re.compile(r"^\.npu_drainer_inflight\.(.+)\.json$")
+def _inflight_path(server_id, host_id):
+    return os.path.join(HERE, f".npu_drainer_inflight.{server_id or 'default'}.{host_id or 'default'}.json")
 
 
-def _inflight_hosts():
+_INFLIGHT_RE = re.compile(r"^\.npu_drainer_inflight\.([^.]+)\.([^.]+)\.json$")
+
+
+def _inflight_hosts(server_id=""):
+    """Hosts that have an inflight file under this server's tag (resume targets)."""
+    want = server_id or "default"
     hosts = []
     try:
         names = os.listdir(HERE)
@@ -48,8 +58,8 @@ def _inflight_hosts():
         return hosts
     for name in names:
         m = _INFLIGHT_RE.match(name)
-        if m:
-            tag = m.group(1)
+        if m and m.group(1) == want:
+            tag = m.group(2)
             hosts.append("" if tag == "default" else tag)
     return hosts
 
@@ -63,18 +73,27 @@ def _flush_pending(relay, pending_dir):
         os.unlink(path)
 
 
-def discover_pending_hosts(relay):
-    """Hosts that currently have a complete batch waiting (code_ctrl[:host] > 0)."""
+def discover_pending_hosts(relay, server_id=""):
+    """Hosts that currently have a complete batch waiting for THIS server.
+
+    server_id == "" (legacy): bare code_ctrl (-> "") + one-segment code_ctrl:{host};
+    two-segment names belong to a namespaced server and are ignored.
+    server_id == "S1": only code_ctrl:S1:{host}.
+    """
     hosts = set()
     for qname, n in relay.stats().items():
         if n <= 0:
             continue
-        if qname == "code_ctrl":
-            hosts.add("")
-        elif qname.startswith("code_ctrl:"):
-            host = qname.split(":", 1)[1]
-            if _HOST_ID_RE.match(host):
-                hosts.add(host)
+        segs = qname.split(":")
+        if server_id == "":
+            if qname == "code_ctrl":
+                hosts.add("")
+            elif len(segs) == 2 and segs[0] == "code_ctrl" and _HOST_ID_RE.match(segs[1]):
+                hosts.add(segs[1])
+        else:
+            if (len(segs) == 3 and segs[0] == "code_ctrl" and segs[1] == server_id
+                    and _HOST_ID_RE.match(segs[2])):
+                hosts.add(segs[2])
     return sorted(hosts)
 
 
@@ -122,10 +141,10 @@ def _clear_inflight(path):
         pass
 
 
-def drain_host_once(relay, host_id="", pending_dir=None, verify_fn=verify_task, inflight_path=None):
+def drain_host_once(relay, host_id="", server_id="", pending_dir=None, verify_fn=verify_task, inflight_path=None):
     pending_dir = pending_dir or default_pending_dir()
-    inflight_path = inflight_path or _inflight_path(host_id)
-    cq, cc = _q("code_queue", host_id), _q("code_ctrl", host_id)
+    inflight_path = inflight_path or _inflight_path(server_id, host_id)
+    cq, cc = _code_q("code_queue", server_id, host_id), _code_q("code_ctrl", server_id, host_id)
     rq, rc = _q("result_queue", host_id), _q("result_ctrl", host_id)
 
     state = _load_inflight(inflight_path)
@@ -133,6 +152,8 @@ def drain_host_once(relay, host_id="", pending_dir=None, verify_fn=verify_task, 
         if relay.stats().get(cc, 0) == 0:
             return {"status": "idle", "host": host_id}
         manifest = relay.dequeue(cc)
+        if manifest is None:                              # lost a duplicate-server_id race
+            return {"status": "idle", "host": host_id}
         tasks = [t for t in (relay.dequeue(cq)
                              for _ in range(int(manifest["count"]))) if t is not None]
         _save_inflight(inflight_path, manifest, tasks)   # BEFORE verify (destructive dequeue)
@@ -145,6 +166,7 @@ def drain_host_once(relay, host_id="", pending_dir=None, verify_fn=verify_task, 
     for t in tasks:
         item = verify_fn(t)
         item["host_id"] = host_id                        # for host-routed flush
+        item["server_id"] = server_id                    # provenance
         path = save_pending_result(pending_dir, item)
         relay.enqueue(rq, item)
         try:
@@ -153,38 +175,42 @@ def drain_host_once(relay, host_id="", pending_dir=None, verify_fn=verify_task, 
             pass
     relay.enqueue(rc, {"batch_id": manifest.get("batch_id"), "count": len(tasks),
                        "task_ids": drained_ids, "kind": "result",
-                       "discrepancy": discrepancy, "host_id": host_id})   # LAST
+                       "discrepancy": discrepancy, "host_id": host_id,
+                       "server_id": server_id})          # LAST
     _clear_inflight(inflight_path)
     return {"status": "drained", "host": host_id, "count": len(tasks), "discrepancy": discrepancy}
 
 
 def drain_once(relay, pending_dir=None, verify_fn=verify_task, inflight_path=INFLIGHT):
-    """Single-host (legacy) entry: flush then drain the bare-name channel."""
+    """Single-host/server (legacy) entry: flush then drain the bare-name channel."""
     pending_dir = pending_dir or default_pending_dir()
     _flush_pending(relay, pending_dir)
-    out = drain_host_once(relay, "", pending_dir=pending_dir, verify_fn=verify_fn,
+    out = drain_host_once(relay, "", "", pending_dir=pending_dir, verify_fn=verify_fn,
                           inflight_path=inflight_path)
     out.pop("host", None)
     return out
 
 
-def drain_all(relay, pending_dir=None, verify_fn=verify_task):
-    """Cron entry: flush leftovers, resume any per-host inflight, then drain every
-    host that has a pending batch. Returns a per-host summary."""
+def drain_all(relay, server_id="", pending_dir=None, verify_fn=verify_task):
+    """Cron entry for one CN server: flush leftovers, resume this server's inflight,
+    then drain every host that addressed THIS server. Returns a per-host summary."""
     pending_dir = pending_dir or default_pending_dir()
     _flush_pending(relay, pending_dir)
-    hosts = set(_inflight_hosts()) | set(discover_pending_hosts(relay))
+    hosts = set(_inflight_hosts(server_id)) | set(discover_pending_hosts(relay, server_id))
     out = {}
     for host in sorted(hosts):
-        out[host or "default"] = drain_host_once(relay, host, pending_dir=pending_dir,
-                                                 verify_fn=verify_fn)
+        out[host or "default"] = drain_host_once(relay, host, server_id,
+                                                 pending_dir=pending_dir, verify_fn=verify_fn)
     return out or {"status": "idle"}
 
 
 def main():
     relay = make_relay_from_env()
-    out = drain_all(relay)
-    print(f"[npu-drainer] {out}", flush=True)
+    server_id = os.environ.get("RELAY_SERVER_ID", "")
+    if server_id and not _HOST_ID_RE.match(server_id):
+        raise SystemExit(f"invalid RELAY_SERVER_ID {server_id!r}: must match [A-Za-z0-9_-]{{1,64}}")
+    out = drain_all(relay, server_id=server_id)
+    print(f"[npu-drainer] server={server_id or '<legacy>'} {out}", flush=True)
 
 
 if __name__ == "__main__":

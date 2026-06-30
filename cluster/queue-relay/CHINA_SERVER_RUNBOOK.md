@@ -29,6 +29,10 @@ source "$HOME/w84449419/npu_login_env.sh"   # 设 https_proxy —— 不 source 
 source "$HOME/eason/.relay_env"              # RELAY_URL + RELAY_TOKEN
 ```
 
+> **多验证服务器(共享同一中继)时,** 在 `.relay.env` 里设 `export RELAY_SERVER_ID='S1'`(本机验证端的唯一标识,
+> 匹配 `[A-Za-z0-9_-]{1,64}`)。设了之后本机只排空发给它的批次(`code_ctrl:{RELAY_SERVER_ID}:*`),
+> 不会动别的服务器的任务。留空 = 旧的单服务器模式。
+
 ## 2. 冒烟测试(确认链路通)
 
 ```bash

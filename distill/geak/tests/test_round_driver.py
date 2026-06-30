@@ -122,6 +122,19 @@ def test_round_driver_uses_host_namespaced_queues(tmp_path):
     assert "code_queue" not in relay.q          # nothing on the bare channel
 
 
+def test_generate_and_commit_round_uses_server_id(tmp_path):
+    ctx = _ctx(tmp_path, ask_fn=lambda m: ("```python\nclass ModelNew: pass\n```", None),
+               problems=[_prob("pa")])
+    ctx["host_id"] = "gb10a"
+    ctx["server_id"] = "S1"
+    out = rd.generate_and_commit_round(ctx, 0)
+    assert out["batch_id"] == "r0"
+    relay = ctx["relay"]
+    assert "code_queue:S1:gb10a" in relay.q       # server-addressed code channel
+    assert "code_ctrl:S1:gb10a" in relay.q
+    assert "code_queue:gb10a" not in relay.q      # not the legacy one-segment name
+
+
 def test_run_round_batch_seeds_problems_on_fresh_db(tmp_path):
     # Regression: run_round_batch must register problems BEFORE the open-problems
     # guard. Before the fix, a fresh DB had no open problems, so the loop broke on

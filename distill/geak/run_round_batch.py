@@ -32,7 +32,7 @@ def _ask_fn(messages):
 
 
 def build_ctx(problems_path, db_path, relay, state_dir, system=SYSTEM,
-              goal="correct", host_id="", ask_fn=_ask_fn, retrieve_fn=retrieve):
+              goal="correct", host_id="", server_id="", ask_fn=_ask_fn, retrieve_fn=retrieve):
     problems = {}
     with open(problems_path) as fh:
         for line in fh:
@@ -45,7 +45,8 @@ def build_ctx(problems_path, db_path, relay, state_dir, system=SYSTEM,
             problems[pid] = p
     return {"db": track_db.connect(db_path), "relay": relay, "problems": problems,
             "ask_fn": ask_fn, "retrieve_fn": retrieve_fn, "system": system,
-            "goal": goal, "state_dir": state_dir, "host_id": host_id}
+            "goal": goal, "state_dir": state_dir, "host_id": host_id,
+            "server_id": server_id}
 
 
 def _make_relay():
@@ -66,16 +67,23 @@ def main(argv=None):
     ap.add_argument("--host-id", default=os.environ.get("RELAY_HOST_ID", ""),
                     help="unique id for this generator; namespaces its relay queues "
                          "(empty = single-host legacy bare names)")
+    ap.add_argument("--server-id", default=os.environ.get("RELAY_SERVER_ID", ""),
+                    help="target CN verifier id; namespaces the code-side relay queues "
+                         "as code_queue:{server}:{host} (empty = legacy single-server). "
+                         "Requires --host-id when set.")
     ap.add_argument("--round-timeout", type=float, default=1800.0)
     args = ap.parse_args(argv)
 
-    from geak.relay_batch import validate_host_id
+    from geak.relay_batch import validate_host_id, validate_server_id
     validate_host_id(args.host_id)
+    validate_server_id(args.server_id)
+    if args.server_id and not args.host_id:
+        ap.error("--server-id requires --host-id (set RELAY_HOST_ID too)")
 
     os.makedirs(args.out_dir, exist_ok=True)
     ctx = build_ctx(args.problems, os.path.join(args.out_dir, "track.db"),
                     _make_relay(), os.path.join(args.out_dir, "state"), goal=args.goal,
-                    host_id=args.host_id)
+                    host_id=args.host_id, server_id=args.server_id)
     if args.limit:
         ctx["problems"] = dict(list(ctx["problems"].items())[:args.limit])
     summary = round_driver.run_round_batch(ctx, max_rounds=args.max_rounds,

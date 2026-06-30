@@ -19,6 +19,7 @@ mkdir -p "$EXP/$OUT_DIR" "$EXP/logs"
 LOG="$EXP/logs/$(basename "$OUT_DIR").log"
 echo "[run-round-batch] problems=$PROBLEMS out=$OUT_DIR limit=$LIMIT max_rounds=$MAX_ROUNDS log=$LOG"
 echo "[run-round-batch] host_id=${RELAY_HOST_ID:-<single-host>}"
+echo "[run-round-batch] server_id=${RELAY_SERVER_ID:-<single-server>}"
 setsid nohup "$PY" "$EXP/geak/run_round_batch.py" \
   --problems "$EXP/$PROBLEMS" --out-dir "$EXP/$OUT_DIR" \
   --limit "$LIMIT" --max-rounds "$MAX_ROUNDS" >> "$LOG" 2>&1 &
