@@ -338,6 +338,34 @@ regeneration as the backstop. The relay must be redeployed once
 
 ---
 
+## 8c. Remote diagnostics over the relay (debug channel)
+
+When a batch "won't move" and you need to see what the CN side actually observes, use the
+debug channel instead of hand-relaying copy-paste. Ask the CN partner to start the responder
+(`bash cluster/queue-relay/run_debug_responder.sh`; §6 of CHINA_SERVER_RUNBOOK.md), then from
+GB10:
+
+```bash
+PY=/home/yubaifeng/e84381970/envs/drkernel310/bin/python3.10
+cd /home/yubaifeng/e84381970/drkernel-lab
+export RELAY_URL=https://47.76.103.20 RELAY_TOKEN=$(ssh vps 'sudo cat /opt/queue-relay/token.txt')
+
+$PY cluster/queue-relay/relay_debug.py ping --server-id S1            # responder alive?
+$PY cluster/queue-relay/relay_debug.py run stats --server-id S1       # CN's /stats view
+$PY cluster/queue-relay/relay_debug.py run drain-dryrun --server-id S1 # what CN would drain
+$PY cluster/queue-relay/relay_debug.py run gitrev --server-id S1      # is CN on current code?
+```
+
+Diags: `config, stats, gitrev, sandbox, proxy, drainer-log, cron, inflight, drain-dryrun`.
+`run` blocks up to `--wait` seconds (default 120) for the matching response; if it times out,
+the responder probably isn't running. The most common batch-stall finding: GB10's `stats`
+shows `code_ctrl:S1:hX=1` but CN's `run stats` shows 0 (different relay/token), or CN's
+`drain-dryrun` discovers no hosts (server_id/host_id mismatch), or `gitrev` shows CN behind the
+namespacing commits. The relay must have been redeployed once (`deploy.sh`) so `debug_q`/
+`debug_resp` are whitelisted.
+
+---
+
 ## 9. Quick reference
 
 ```bash

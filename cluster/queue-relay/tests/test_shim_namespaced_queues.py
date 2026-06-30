@@ -39,3 +39,13 @@ def test_namespaced_enqueue_dequeue_and_live_stats(monkeypatch, tmp_path):
     assert shim.live_queue_stats()["code_queue:S1:gb10a"] == 1
     assert shim.dequeue("code_queue:S1:gb10a") == {"task_id": "p2#r0"}
     assert "code_queue:S1:gb10a" not in shim.live_queue_stats()
+
+
+def test_debug_queues_allowed():
+    shim = load_shim()
+    assert shim.is_allowed_queue("debug_q")
+    assert shim.is_allowed_queue("debug_resp")
+    assert shim.is_allowed_queue("debug_q:S1")
+    assert shim.is_allowed_queue("debug_resp:S1")
+    assert not shim.is_allowed_queue("debug_q:bad id")   # space -> rejected
+    assert not shim.is_allowed_queue("debug_nope")

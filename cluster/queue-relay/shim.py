@@ -20,14 +20,15 @@ import http.server, ssl, json, sqlite3, threading, time, os, hmac, re
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(BASE, "queue.db")
 TOKEN = open(os.path.join(BASE, "token.txt")).read().strip()
-ALLOWED_QUEUES = {"code_queue", "result_queue", "code_ctrl", "result_ctrl"}
+ALLOWED_QUEUES = {"code_queue", "result_queue", "code_ctrl", "result_ctrl",
+                  "debug_q", "debug_resp"}
 PORT = 443
 
-_QUEUE_RE = re.compile(r"^(code_queue|code_ctrl|result_queue|result_ctrl):[A-Za-z0-9_-]{1,64}(:[A-Za-z0-9_-]{1,64})?$")
+_QUEUE_RE = re.compile(r"^(code_queue|code_ctrl|result_queue|result_ctrl|debug_q|debug_resp):[A-Za-z0-9_-]{1,64}(:[A-Za-z0-9_-]{1,64})?$")
 
 
 def is_allowed_queue(name):
-    """Accept the four bare base queues, `{base}:{host_id}`, or `{base}:{server_id}:{host_id}`."""
+    """Accept the six bare base queues, `{base}:{host_id}`, or `{base}:{server_id}:{host_id}`."""
     return name in ALLOWED_QUEUES or bool(_QUEUE_RE.match(name))
 
 
