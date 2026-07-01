@@ -76,8 +76,9 @@ def add_args(parser):
     parser.add_argument("--problems", default=os.path.join(EXP, "problems", "problems_L2_100.jsonl"))
     parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--out-dir", default="results/geak_20")
-    parser.add_argument("--goal", choices=["correct", "fast"], default="correct",
-                        help="correct = stop at first strict pass; fast = keep improving the fastest strict pass")
+    parser.add_argument("--goal", choices=["correct", "fast"], default="fast",
+                        help="fast = keep improving the fastest strict pass (default on glm branch); "
+                             "correct = stop at first strict pass")
     parser.add_argument("--max-rounds", type=int, default=None,
                         help="total feedback-loop rounds per problem; defaults to n_correct for goal=correct, n_correct+m_optimize for goal=fast")
     parser.add_argument("--n-correct", type=int, default=5,
