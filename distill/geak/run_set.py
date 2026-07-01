@@ -79,8 +79,9 @@ def add_args(parser):
     parser.add_argument("--goal", choices=["correct", "fast"], default="fast",
                         help="fast = keep improving the fastest strict pass (default on glm branch); "
                              "correct = stop at first strict pass")
-    parser.add_argument("--max-rounds", type=int, default=None,
-                        help="total feedback-loop rounds per problem; defaults to n_correct for goal=correct, n_correct+m_optimize for goal=fast")
+    parser.add_argument("--max-rounds", type=int, default=8,
+                        help="total feedback-loop rounds per problem (default 8 on glm branch); "
+                             "if unset, falls back to n_correct for goal=correct, n_correct+m_optimize for goal=fast")
     parser.add_argument("--n-correct", type=int, default=5,
                         help="legacy/default round count used when --max-rounds is omitted")
     parser.add_argument("--m-optimize", type=int, default=0,
