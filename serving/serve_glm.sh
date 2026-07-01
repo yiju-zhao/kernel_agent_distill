@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Launch the Claude Code proxy (claude-code-server.py via serve_opus.py) wired to
-# GLM-5.2 through z.ai's Anthropic-compatible endpoint. See docs/glm-teacher.md.
+# GLM through an Anthropic-compatible endpoint. See docs/glm-teacher.md (z.ai) or
+# docs/green-zone-single-server.md (China-domestic open.bigmodel.cn).
 #
-# Prereqs: serving/glm.env exists (cp from glm.env.example, fill ANTHROPIC_AUTH_TOKEN)
-#          and the `claude` CLI + the drkernel310 python are on this host.
+# Prereqs: an env file exists (cp from serving/glm.env.example or
+#          serving/bigmodel.env.example, fill ANTHROPIC_AUTH_TOKEN) and the
+#          `claude` CLI + the drkernel310 python are on this host.
 #
-#   bash serving/serve_glm.sh            # starts on $OPUS_HOST:$OPUS_PORT (default :8001)
+#   bash serving/serve_glm.sh                              # sources serving/glm.env
+#   ENV_FILE=serving/bigmodel.env bash serving/serve_glm.sh  # green-zone domestic
 #
 # Override the interpreter / scratch dir via env if needed:
 #   PY=/path/to/python3.10 SCRATCH=/tmp/glm_server_scratch bash serving/serve_glm.sh
@@ -14,7 +17,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-ENV_FILE="$SCRIPT_DIR/glm.env"
+# Which env file to source (default glm.env; set ENV_FILE=serving/bigmodel.env
+# for the green-zone domestic setup). Relative paths resolve from the repo root.
+ENV_FILE="${ENV_FILE:-$SCRIPT_DIR/glm.env}"
+[[ "$ENV_FILE" = /* ]] || ENV_FILE="$REPO_DIR/$ENV_FILE"
 if [[ ! -f "$ENV_FILE" ]]; then
   echo "[serve_glm] missing $ENV_FILE — copy serving/glm.env.example and set ANTHROPIC_AUTH_TOKEN" >&2
   exit 1

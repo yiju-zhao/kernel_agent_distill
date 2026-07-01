@@ -10,6 +10,17 @@ from typing import List, Optional
 
 app = FastAPI()
 
+
+def _perm_flags():
+    """Tool auto-approval for UNATTENDED agentic runs (e.g. the green-zone
+    teacher, which must run Bash benchmarks headlessly). Opt-in via
+    CLAUDE_DANGEROUSLY_SKIP_PERMISSIONS so the default path (GB10/Opus, which
+    has permissions configured elsewhere) is unchanged. NOTE: Claude Code
+    refuses --dangerously-skip-permissions when running as root — run the proxy
+    as a non-root user."""
+    return (["--dangerously-skip-permissions"]
+            if os.environ.get("CLAUDE_DANGEROUSLY_SKIP_PERMISSIONS") else [])
+
 # ---------- Pydantic models matching OpenAI chat format ----------
 class Message(BaseModel):
     role: str
@@ -41,6 +52,7 @@ def run_claude(prompt: str, model: str) -> str:
     cmd = [
         "claude",
         "-p",
+        *_perm_flags(),
         "--output-format", "json",
         "--model", model,
     ]
@@ -69,6 +81,7 @@ async def run_claude_stream(prompt: str, model: str):
     cmd = [
         "claude",
         "-p",
+        *_perm_flags(),
         # Explicit effort so kernel-gen calls don't inherit the session's CLAUDE_EFFORT
         # (which was xhigh -> minutes of extended thinking -> timeouts on hard kernels).
         "--effort", os.environ.get("OPUS_EFFORT", "high"),

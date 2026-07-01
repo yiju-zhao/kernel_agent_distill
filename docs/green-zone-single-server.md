@@ -32,15 +32,42 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://open.bigmodel.cn/api/anthropic
 
 ### 0.1 Install Node.js (>= 18)
 Anthropic's `claude.ai/install.sh` native installer is Anthropic-hosted and is
-**geo-blocked from China** — do not use it. Install Node from a domestic source:
+**geo-blocked from China** — do not use it. Install Node from a domestic source.
+
+Two traps that make the naive `nvm install 20` fail in-zone: nvm's *own* repo is
+on GitHub (blocked), and `nvm install` does not reliably honor
+`NVM_NODEJS_ORG_MIRROR` for the download. The fix is to (a) clone nvm from the
+**Gitee** mirror and (b) **manually seed** nvm's cache with a `curl`'d tarball so
+nvm never reaches out. Verified procedure (ARM64 box — swap `arm64`→`x64` on
+Intel hosts, and pick a version present under the mirror). **Naming gotcha:**
+`uname -m` reports `aarch64`, but Node's tarballs are named **`arm64`** for the
+same CPU — keep `arm64` in the URL, `…linux-aarch64.tar.gz` will 404:
 ```bash
-# If the box's OS package mirror is domestic, prefer that. Otherwise nvm w/ a CN mirror:
+# (a) install nvm itself from a domestic mirror (GitHub is blocked)
+git clone https://gitee.com/mirrors/nvm.git ~/.nvm
+cd ~/.nvm && git checkout v0.40.1
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+# (b) point nvm at the CN node mirror, then hand-seed the version it can't fetch
 export NVM_NODEJS_ORG_MIRROR=https://npmmirror.com/mirrors/node/
-# (install nvm from a mirror or side-load it), then:
-nvm install 20
-node -v   # expect v18+downloads
+ARCH=arm64   # Node's name for ARM64 (`uname -m` says aarch64); use x64 on Intel/AMD
+VER=v20.18.0
+
+mkdir -p ~/.nvm/.cache/bin/node-$VER-linux-$ARCH
+curl -L -o ~/.nvm/.cache/bin/node-$VER-linux-$ARCH/node-$VER-linux-$ARCH.tar.gz \
+  https://npmmirror.com/mirrors/node/$VER/node-$VER-linux-$ARCH.tar.gz
+tar -xzf ~/.nvm/.cache/bin/node-$VER-linux-$ARCH/node-$VER-linux-$ARCH.tar.gz \
+  -C ~/.nvm/.cache/bin/node-$VER-linux-$ARCH --strip-components=1
+
+mkdir -p ~/.nvm/versions/node/
+mv ~/.nvm/.cache/bin/node-$VER-linux-$ARCH ~/.nvm/versions/node/$VER
+
+nvm use $VER
+nvm alias default $VER
+node -v && npm -v   # expect v20.18.0 and its npm
 ```
-If even the mirror is blocked, side-load: download the Node linux-x64/aarch64
+If even the Gitee/npmmirror hosts are blocked, side-load: download the same
 tarball on an internet machine from `https://npmmirror.com/mirrors/node/`,
 `scp` it in, extract, and put `bin/` on `PATH`.
 
@@ -79,8 +106,8 @@ calls fall back to Anthropic's Haiku, which **is** geo-blocked and will hang/err
   "env": {
     "ANTHROPIC_BASE_URL": "https://open.bigmodel.cn/api/anthropic",
     "ANTHROPIC_AUTH_TOKEN": "<YOUR_ZHIPU_CODING_PLAN_KEY>",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "glm-5.2",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "glm-5.2",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "glm-5.2[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "glm-5.2[1m]",
     "ANTHROPIC_DEFAULT_HAIKU_MODEL": "glm-4.7",
     "API_TIMEOUT_MS": "3000000",
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": 1
@@ -147,28 +174,46 @@ see troubleshooting. (Confirm the exact flag with `claude --help`; version-depen
 
 ## Phase 1 — wire into the single-server pipeline (after Phase 0 is green)
 
-Not needed to *verify* GLM+CC; this is the actual pipeline hookup.
+Not needed to *verify* GLM+CC; this is the actual pipeline hookup. Everything is
+config — no relay, no drainer.
 
-1. **Teacher proxy in-zone.** Reuse `serving/serve_glm.sh` but source a
-   `serving/bigmodel.env` (domestic variant): the settings.json `env` block above
-   as exports, plus `OPUS_MODEL=glm-5.2`, `OPUS_HOST=127.0.0.1`, `OPUS_PORT=8001`.
-   The proxy's `claude -p` will also need tool auto-approval
-   (`--dangerously-skip-permissions`) added in `serving/claude-code-server.py` —
-   confirm in Phase 0 T3 first.
-2. **Eval → local NPU KernelGYM.** Start the NPU sandbox
-   (`sandbox/npu-kernelgym/start_all_with_monitor.sh`) and point the harness at it:
-   `KERNELGYM_URL=http://127.0.0.1:10907` (its default `API_PORT`), with
-   `EVAL_BACKEND` left on the default local path — the existing
-   `geak/eval_client.evaluate` speaks the same `/evaluate` API. **No relay.**
-   Smoke test: submit one known-good kernel and confirm the verdict dict parses
-   (`correct`/`decoy_kernel`/`speedup`).
-3. **Run a 1-problem probe** end to end:
-   ```bash
-   OPUS_URL=http://127.0.0.1:8001 OPUS_MODEL=glm-5.2 \
-   KERNELGYM_URL=http://127.0.0.1:10907 \
-     python -m geak.run_eval_passk --problems problems/problems_npu_conv.jsonl \
-     --limit 1 --num-samples 1 --max-rounds 3 --out-dir results/greenzone_probe
-   ```
-4. Everything the relay was for (`remote_eval_client`, `relay_batch`,
-   `round_driver`, drainer, BSP, multi-host/server) is **unused** in this
-   topology and can be left dormant or removed on this branch later.
+### 1.1 Teacher proxy (Claude Code + GLM, domestic)
+```bash
+cp serving/bigmodel.env.example serving/bigmodel.env   # gitignored (*.env)
+$EDITOR serving/bigmodel.env                            # set ANTHROPIC_AUTH_TOKEN
+
+# NOT as root — --dangerously-skip-permissions is refused under root.
+ENV_FILE=serving/bigmodel.env bash serving/serve_glm.sh
+# -> proxy on 127.0.0.1:8001, claude --model glm-5.2 @ open.bigmodel.cn
+```
+`serving/bigmodel.env` carries the domestic endpoint, all three tier models
+(incl. `HAIKU=glm-4.7`), `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`, and
+`CLAUDE_DANGEROUSLY_SKIP_PERMISSIONS=1` (which makes `claude-code-server.py` add
+`--dangerously-skip-permissions` so the teacher runs Bash unattended — the
+Phase-0 T3 behavior). Keep the Phase-0 `~/.claude/settings.json` too.
+
+### 1.2 Eval → local NPU KernelGYM (no relay)
+```bash
+bash sandbox/npu-kernelgym/start_all_with_monitor.sh   # API on :10907 + workers
+curl -s http://127.0.0.1:10907/health
+```
+The harness talks to it via the existing `geak/eval_client.evaluate` (same
+`/evaluate` API as the GPU sandbox). `EVAL_BACKEND=local_npu` keeps run_set on
+that default local client (only `npu_remote` selects the relay) and labels the
+report meta correctly. **`KERNELGYM_URL=http://127.0.0.1:10907`.**
+Note: `eval_client.evaluate` uses a 600 s per-call timeout — if NPU evals of big
+convs exceed that, raise it there.
+
+### 1.3 One-problem end-to-end probe
+```bash
+source serving/bigmodel.env    # exports OPUS_URL/OPUS_MODEL/EVAL_BACKEND/KERNELGYM_URL
+cd distill && python -m geak.run_eval_passk \
+  --problems problems/problems_npu_conv.jsonl \
+  --limit 1 --num-samples 1 --max-rounds 3 --out-dir results/greenzone_probe
+# then scale up --limit / --num-samples once the single-problem path is clean.
+```
+
+### 1.4 Dead weight in this topology
+Everything the relay was for — `remote_eval_client`, `relay_batch`,
+`round_driver`, the drainer, BSP, multi-host/server namespacing — is **unused**
+here and can be left dormant or removed on this branch later.
