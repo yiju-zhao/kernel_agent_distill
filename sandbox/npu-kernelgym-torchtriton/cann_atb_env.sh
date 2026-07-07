@@ -4,6 +4,6 @@
 # 使用方法：source cann_atb_env.sh
 # ====================================================================
 # 【用户必填】修改为你的CANN set_env.sh 绝对路径
-export CANN_SET_ENV_PATH="/home/s00574452/cann/850b063/ascend-toolkit/set_env.sh"
+export CANN_SET_ENV_PATH="/usr/local/Ascend/ascend-toolkit/set_env.sh"
 # 【用户必填】修改为你的ATB set_env.sh 绝对路径
-export ATB_SET_ENV_PATH="/home/s00574452/cann/850b063/nnal/atb/set_env.sh"
+export ATB_SET_ENV_PATH="/usr/local/Ascend/nnal/atb/set_env.sh"
