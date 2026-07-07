@@ -71,7 +71,7 @@ class RemoteEvalClient:
         batch_id = task_id  # unique per eval -> one count=1 batch
         # Commit a single-task BSP batch: task first, then the manifest LAST (its
         # presence is what makes the CN drainer pick the batch up).
-        self.relay.enqueue(self.code_queue, {
+        payload = {
             "task_id": task_id,
             "batch_id": batch_id,
             "reference_code": reference_code,
@@ -79,7 +79,20 @@ class RemoteEvalClient:
             "entry_point": entry_point,
             "backend": "triton",
             "reference_backend": reference_backend,
-        })
+        }
+        # Optional eval-shape overrides ride the payload; the CN drainer forwards them to
+        # /evaluate. Lets the slow conv set cut perf trials / raise the sandbox per-task
+        # timeout so correct-but-slow kernels aren't killed by the 300s cap.
+        for env_key, field in (("NPU_NUM_PERF", "num_perf_trials"),
+                               ("NPU_NUM_CORRECT", "num_correct_trials"),
+                               ("NPU_TASK_TIMEOUT", "timeout")):
+            val = os.environ.get(env_key)
+            if val:
+                try:
+                    payload[field] = int(val)
+                except ValueError:
+                    pass
+        self.relay.enqueue(self.code_queue, payload)
         self.relay.enqueue(self.code_ctrl, {
             "batch_id": batch_id, "round": 0, "count": 1, "task_ids": [task_id],
             "kind": "code", "host_id": self.host_id, "server_id": self.server_id,
