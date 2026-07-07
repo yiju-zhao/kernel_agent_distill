@@ -8,7 +8,9 @@ iterate, we keep the transcript client-side and resend the whole list.
 import json
 import os
 import re
+import socket
 import sys
+import threading
 import time
 import urllib.request
 
@@ -55,9 +57,44 @@ def _stream(payload: bytes, inactivity_timeout: int, hard_cap: int):
     resp_parts, think_parts = [], []
     start = last_log = time.time()
     ended = None  # reason the stream ended early (if not a clean [DONE])
+    # Watchdog: the urlopen socket timeout does NOT fire when the wrapper wedges the
+    # connection open after `claude -p` exits (keepalive bytes never complete a line, so
+    # readline() blocks in poll() forever — past hard_cap). An independent wall-clock
+    # thread force-closes the socket so the blocked read raises and we hit the salvage
+    # path. `last_line` tracks any raw line (not just content), so a legit long tool-call
+    # gen that keeps streaming lines never trips inactivity; genuine silence does.
+    last_line = [time.time()]
+    ended_box = [None]
+    stop_watch = threading.Event()
+    r_box = [None]
+
+    def _watchdog():
+        while not stop_watch.wait(1.0):
+            now = time.time()
+            if now - start > hard_cap:
+                ended_box[0] = f"hard cap {hard_cap}s"
+            elif now - last_line[0] > inactivity_timeout:
+                ended_box[0] = f"inactivity {inactivity_timeout}s"
+            else:
+                continue
+            r = r_box[0]
+            if r is not None:
+                # Only shut the socket down to unblock the read; leave r.close() to the
+                # main thread's finally, else the two race and readline() hits fp=None.
+                try:
+                    r.fp.raw._sock.shutdown(socket.SHUT_RDWR)
+                except Exception:  # noqa: BLE001
+                    pass
+            return
+
     try:
-        with urllib.request.urlopen(req, timeout=inactivity_timeout) as r:
+        r = urllib.request.urlopen(req, timeout=inactivity_timeout)
+        r_box[0] = r
+        watch = threading.Thread(target=_watchdog, daemon=True)
+        watch.start()
+        try:
             for raw in r:
+                last_line[0] = time.time()
                 if time.time() - start > hard_cap:
                     ended = f"hard cap {hard_cap}s"
                     break
@@ -83,9 +120,19 @@ def _stream(payload: bytes, inactivity_timeout: int, hard_cap: int):
                         f"{sum(len(p) for p in resp_parts)}c, {now - start:.0f}s\n")
                     sys.stdout.flush()
                     last_log = now
+        finally:
+            stop_watch.set()
+            try:
+                r.close()
+            except Exception:  # noqa: BLE001
+                pass
     except (TimeoutError, OSError) as e:
-        # inactivity timeout / connection drop mid-stream — keep what we received
-        ended = f"{type(e).__name__}: {e}"
+        # inactivity timeout / connection drop / watchdog force-close — keep what we got
+        ended = ended_box[0] or f"{type(e).__name__}: {e}"
+    # watchdog shutdown can surface as a clean EOF (readline returns b'') rather than an
+    # exception; still record why so the salvage is logged.
+    if ended is None and ended_box[0] is not None:
+        ended = ended_box[0]
 
     resp = "".join(resp_parts)
     think = "".join(think_parts)
