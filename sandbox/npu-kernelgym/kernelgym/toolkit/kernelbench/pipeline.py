@@ -10,6 +10,7 @@ import torch
 from kernelgym.config import settings
 from kernelgym.toolkit.kernelbench import triton_detect as detect
 from kernelgym.toolkit.kernelbench.exec_types import KernelExecResult, get_error_name, set_seed
+from kernelgym.toolkit.kernelbench.device_sync import sync_device
 from kernelgym.toolkit.kernelbench.loading import (
     graceful_eval_cleanup,
     load_custom_model,
@@ -85,7 +86,7 @@ def _run_triton_detection_step(
     try:
         print("Begin Triton usage detection")
         if kernel_exec_result and kernel_exec_result.correctness:
-            torch.npu.synchronize(device=device)
+            sync_device(device)
             set_seed(seed_num)
             inputs = get_inputs()
             inputs = [
@@ -93,7 +94,7 @@ def _run_triton_detection_step(
                 for x in inputs
             ]
             model_new = custom_model.npu(device=device)
-            torch.npu.synchronize(device=device)
+            sync_device(device)
 
             used, matches = detect.detect_triton_usage_for_module(
                 model_new,
@@ -144,7 +145,7 @@ def _run_performance_step(
             if verbose:
                 print("[Eval] Measuring Performance as Sample is Correct")
 
-            torch.npu.synchronize(device=device)
+            sync_device(device)
             set_seed(seed_num)
             inputs = get_inputs()
             inputs = [
@@ -152,7 +153,7 @@ def _run_performance_step(
                 for x in inputs
             ]
             model_new = custom_model.npu(device=device)
-            torch.npu.synchronize(device=device)
+            sync_device(device)
 
             impl_operators, impl_latency_ms, impl_peak_memory = measure_single(
                 model_new,
@@ -402,7 +403,7 @@ def eval_kernel_against_ref(
                     print("[Eval] Model with Triton Loaded")
             else:
                 ModelNew = load_custom_model(custom_model_src, context, build_dir)
-        torch.npu.synchronize(device=device)
+        sync_device(device)
     except Exception as e:
         print(
             f"Failed to compile custom CUDA kernel: Record as compilation failure. \nError: {e}"
@@ -436,7 +437,7 @@ def eval_kernel_against_ref(
             custom_model = _create_custom_model()
 
             assert hasattr(custom_model, "forward")
-            torch.npu.synchronize(device=device)
+            sync_device(device)
         if verbose:
             print("[Eval] New Model with Custom CUDA Kernel Loaded")
     except RuntimeError as e:
@@ -576,7 +577,7 @@ def eval_reference_only(
         if verbose:
             print("[Eval] Measuring Performance of Original Model")
 
-        torch.npu.synchronize(device=device)
+        sync_device(device)
         set_seed(seed_num)
         inputs = get_inputs()
         inputs = [
@@ -599,7 +600,7 @@ def eval_reference_only(
                     metadata["reference_backend_error"] = str(e)
                     print(f"[Eval] torch.compile failed: {e}")
                     return KernelExecResult(compiled=False, correctness=False, metadata=metadata)
-        torch.npu.synchronize(device=device)
+        sync_device(device)
 
         impl_operators, impl_latency_ms, impl_peak_memory = measure_single(
             model,

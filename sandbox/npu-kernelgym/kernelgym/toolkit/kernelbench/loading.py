@@ -11,6 +11,7 @@ import torch
 import torch.nn as nn
 
 from kernelgym.toolkit.kernelbench.correctness import is_env_true
+from kernelgym.toolkit.kernelbench.device_sync import sync_device
 
 def load_original_model_and_inputs(
     model_original_src: str, context: dict, entry_point: str = "Model"
@@ -79,7 +80,7 @@ def graceful_eval_cleanup(
     with torch.npu.device(device):
         torch.npu.empty_cache()
         torch.npu.reset_peak_memory_stats(device=device)
-        torch.npu.synchronize(device=device)
+        sync_device(device)
     if tempfile:
         tempfile.close()
         os.remove(tempfile.name)
