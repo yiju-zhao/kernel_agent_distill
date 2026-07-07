@@ -10,7 +10,9 @@ from opus_client import extract_last_code_block
 
 from geak.kernelbook.online_lessons import write_online_lesson
 from geak.scoreboard import Scoreboard, is_strict_pass
-from geak.verdicts import classify_verdict
+from geak.verdicts import classify_verdict, is_infra_failure, feedback_hint
+
+INFRA_RETRIES = 2
 
 
 def _hardware_block(hardware_profile):
@@ -220,19 +222,25 @@ def run_ralph_search(
             break
 
         code = extract_last_code_block(response_text)
-        try:
-            verdict = eval_fn(
-                problem.get("reference_code") or problem.get("reference") or "",
-                code,
-                f"{problem.get('name', 'problem')}_ralph_{idx}_{uuid.uuid4().hex[:8]}",
-                problem.get("entry_point", "Model"),
-            )
-        except Exception as exc:
-            verdict = {
-                "correct": False,
-                "failure_category": "eval_error",
-                "error_message": str(exc),
-            }
+        ref_code = problem.get("reference_code") or problem.get("reference") or ""
+        # Retry transient Ascend device faults (aicore watchdog / reference crash) so
+        # infra noise is never recorded as a correctness verdict against the kernel.
+        for _attempt in range(INFRA_RETRIES + 1):
+            try:
+                verdict = eval_fn(
+                    ref_code,
+                    code,
+                    f"{problem.get('name', 'problem')}_ralph_{idx}_{uuid.uuid4().hex[:8]}",
+                    problem.get("entry_point", "Model"),
+                )
+            except Exception as exc:
+                verdict = {
+                    "correct": False,
+                    "failure_category": "eval_error",
+                    "error_message": str(exc),
+                }
+            if not is_infra_failure(verdict):
+                break
         verdict = _normalize_verdict(verdict)
         trace_id = _record_trace(
             trace_recorder,
@@ -271,7 +279,7 @@ def run_ralph_search(
                 "verdict": deepcopy(verdict),
             }
         )
-        last_feedback = verdict.get("error_message") or json.dumps(verdict, sort_keys=True)
+        last_feedback = feedback_hint(verdict) or json.dumps(verdict, sort_keys=True)
         last_failure = _last_failure_from(verdict)
 
     return {

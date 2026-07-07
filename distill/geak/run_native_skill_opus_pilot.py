@@ -132,6 +132,12 @@ def main(argv=None):
     )
 
     eval_fn = make_eval_fn()
+    if os.environ.get("LOCAL_PRECHECK") == "1":
+        from geak.local_precheck import make_local_gated_eval, local_correctness_safe
+        force_vector = os.environ.get("FORCE_VECTOR_CONV") == "1"
+        eval_fn = make_local_gated_eval(eval_fn, checker=local_correctness_safe, force_vector=force_vector)
+        print("[native-opus] LOCAL_PRECHECK on: GB10 gate — logic-wrong kernels get "
+              f"localized feedback and skip the Ascend eval (force_vector={force_vector})", flush=True)
     ask_fn = _make_ask_fn(args)
     problems = _load_problems(problems_path, args.limit)
     trace_recorder = TraceRecorder(

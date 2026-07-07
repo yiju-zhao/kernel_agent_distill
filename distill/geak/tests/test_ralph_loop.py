@@ -179,3 +179,55 @@ def test_ralph_search_returns_independent_best_copy(tmp_path):
     original_best_trace_id = result["best"]["trace_id"]
     result["rounds"][1]["scoreboard"]["trace_id"] = "changed"
     assert result["best"]["trace_id"] == original_best_trace_id
+
+
+def _ctx(**kwargs):
+    return {"snippets": [], "external_skill_refs": [], "tool_queries": []}
+
+
+def test_ralph_search_retries_infra_faults(tmp_path):
+    # An aicore device fault (507015) is transient infra — the loop must retry the
+    # eval, not record it as a correctness failure that burns the round.
+    problem = {"name": "p1", "reference_code": "class Model: pass",
+               "prompt_text": "go", "entry_point": "Model", "op_signature": ["conv"]}
+    responses = [("a\n```python\nclass ModelNew:\n    pass\n```", "")]
+    calls = {"n": 0}
+
+    def ask_fn(messages):
+        return responses.pop(0)
+
+    def eval_fn(ref, code, task_id, entry_point):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {"correct": False,
+                    "error_message": "wait for compute device to finish failed, runtime result = 507015."}
+        return {"correct": True, "ast_compliant": True, "decoy_kernel": False, "speedup": 1.0}
+
+    trace = TraceRecorder(root=tmp_path / "traces", run_id="ralph", teacher_backend="mock",
+                          skill_version="t", problem_set="m", goal="correct", max_rounds=1)
+    result = run_ralph_search(problem, ask_fn, eval_fn, kernelbook_context_fn=_ctx,
+                              trace_recorder=trace, max_iters=1, system_prompt="s")
+    assert calls["n"] == 2  # retried once past the infra fault
+    assert result["best"].get("speedup") == 1.0  # the retry's correct verdict won
+
+
+def test_ralph_search_does_not_retry_real_failures(tmp_path):
+    # A genuine output mismatch is NOT infra — must not be retried.
+    problem = {"name": "p1", "reference_code": "class Model: pass",
+               "prompt_text": "go", "entry_point": "Model", "op_signature": ["conv"]}
+    responses = [("a\n```python\nclass ModelNew:\n    pass\n```", "")]
+    calls = {"n": 0}
+
+    def ask_fn(messages):
+        return responses.pop(0)
+
+    def eval_fn(ref, code, task_id, entry_point):
+        calls["n"] += 1
+        return {"correct": False, "decoy_kernel": False,
+                "error_message": "Validation failed: output mismatch:\n  pass_rate=37.5%"}
+
+    trace = TraceRecorder(root=tmp_path / "traces", run_id="ralph", teacher_backend="mock",
+                          skill_version="t", problem_set="m", goal="correct", max_rounds=1)
+    run_ralph_search(problem, ask_fn, eval_fn, kernelbook_context_fn=_ctx,
+                     trace_recorder=trace, max_iters=1, system_prompt="s")
+    assert calls["n"] == 1  # real failure: no retry

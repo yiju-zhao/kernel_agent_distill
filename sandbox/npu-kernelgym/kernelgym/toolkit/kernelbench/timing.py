@@ -11,6 +11,7 @@ from kernelgym.toolkit.kernelbench.profiling import (
     extract_profiling_metrics,
     profiling_context,
 )
+from kernelgym.toolkit.kernelbench.device_sync import sync_device
 
 
 def time_execution_with_cuda_event(
@@ -29,7 +30,7 @@ def time_execution_with_cuda_event(
 
     for _ in range(num_warmup):
         kernel_fn(*args)
-        torch.npu.synchronize(device=device)
+        sync_device(device)
 
     print(
         f"[Profiling] Using device: {device} {torch.npu.get_device_name(device)}, warm up {num_warmup}, trials {num_trials}"
@@ -44,7 +45,7 @@ def time_execution_with_cuda_event(
         kernel_fn(*args)
         end_event.record()
 
-        torch.npu.synchronize(device=device)
+        sync_device(device)
 
         elapsed_time_ms = start_event.elapsed_time(end_event)
         if verbose:
@@ -54,7 +55,7 @@ def time_execution_with_cuda_event(
     profiling_metrics: Dict[str, Any] = {}
     if enable_profiling:
         try:
-            torch.npu.synchronize(device=device)
+            sync_device(device)
             import time
             import os
             timestamp = int(time.time() * 1000)
@@ -68,7 +69,7 @@ def time_execution_with_cuda_event(
             with profiling_context(True, num_warmup, profile_path) as prof:
                 for _ in range(num_profiling_trials):
                     kernel_fn(*args)
-                torch.npu.synchronize(device=device)
+                sync_device(device)
 
             profiling_metrics = extract_profiling_metrics(profile_path)
             if profiling_metrics:
@@ -100,12 +101,12 @@ def run_profiling_only(
 
     profiling_metrics: Dict[str, Any] = {}
     try:
-        torch.npu.synchronize(device=device)
+        sync_device(device)
         print(f"[Profiling] Running {num_trials} iterations (profiling-only)...")
         with profiling_context(True) as prof:
             for _ in range(num_trials):
                 kernel_fn(*args)
-            torch.npu.synchronize(device=device)
+            sync_device(device)
         profiling_metrics = extract_profiling_metrics(prof)
         if profiling_metrics:
             print(

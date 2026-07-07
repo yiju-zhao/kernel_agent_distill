@@ -169,6 +169,8 @@ EOF
 (
   cd "$REPO"
   export PYTHONPATH=distill EVAL_BACKEND=npu_remote OPUS_URL OPUS_MODEL RELAY_URL RELAY_TOKEN
+  export LOCAL_PRECHECK="${LOCAL_PRECHECK:-0}"
+  export FORCE_VECTOR_CONV="${FORCE_VECTOR_CONV:-0}"
   setsid nohup "${cmd[@]}" >> "$LOG" 2>&1 &
   echo $! > "$PID_FILE"
 )

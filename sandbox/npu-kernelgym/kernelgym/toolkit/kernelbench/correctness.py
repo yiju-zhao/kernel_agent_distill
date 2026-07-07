@@ -7,6 +7,8 @@ from typing import Any
 import torch
 import torch.nn as nn
 
+from kernelgym.toolkit.kernelbench.device_sync import sync_device
+
 from kernelgym.toolkit.kernelbench.exec_types import (
     KernelExecResult,
     get_error_name,
@@ -367,11 +369,11 @@ def run_and_check_correctness(
                 print(f"inputs: {inputs}")
 
             output = model(*inputs)
-            torch.npu.synchronize(device=device)
+            sync_device(device)
 
             try:
                 output_new = model_new(*inputs)
-                torch.npu.synchronize(device=device)
+                sync_device(device)
 
                 # 标准化输出格式
                 if not isinstance(output, (list, tuple)):
@@ -488,11 +490,11 @@ def run_and_check_correctness_fornpukernel(
                 print(f"inputs: {inputs}")
 
             output = model(*inputs)
-            torch.npu.synchronize(device=device)
+            sync_device(device)
 
             try:
                 output_new = model_new(*inputs)
-                torch.npu.synchronize(device=device)
+                sync_device(device)
 
                 # 标准化输出格式
                 if not isinstance(output, (list, tuple)):

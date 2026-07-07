@@ -19,3 +19,13 @@ def test_system_prompt_names_npu_failure_constraints():
     assert "super().__init__()" in SYSTEM
     assert "UB" in SYSTEM or "ub overflow" in SYSTEM.lower()
     assert "self-audit" in SYSTEM.lower() or "Before returning code" in SYSTEM
+
+
+def test_system_prompt_conv_policy():
+    # final learned policy: vector-FMA default + folded grid; tl.dot only small conv1d w/ ieee
+    low = SYSTEM.lower()
+    assert "vector" in low and "fma" in low                 # vector FMA default
+    assert "fold" in low                                    # folded grid (no dim > 65535)
+    assert "ieee" in low and "input_precision" in low       # tl.dot must force fp32
+    assert "fp16" in low                                    # name the fp16 trap
+    assert "boundary" in low                                # boundary-bug signature
