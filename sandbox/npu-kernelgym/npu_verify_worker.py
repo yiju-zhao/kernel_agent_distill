@@ -242,15 +242,26 @@ def make_relay_from_env():
 
 
 def eval_on_sandbox(task, timeout=1800):
-    body = json.dumps({
+    # Per-task overrides ride the GB10 payload and win over the drainer's env defaults,
+    # so a run can dial down perf trials (the dominant eval cost) and/or raise the sandbox
+    # per-task wall-clock cap for the correct-but-slow conv set. Without this, a slow fp32
+    # conv finishes correctness but its 100 perf trials blow past the /evaluate default
+    # 300s cap, and the worker kills the whole task -> reported as a timeout failure.
+    body_dict = {
         "task_id": task["task_id"],
         "reference_code": task["reference_code"],
         "kernel_code": task["kernel_code"],
         "entry_point": task.get("entry_point", "Model"),
         "backend": task.get("backend", "triton"),
-        "num_correct_trials": _env_int("NPU_NUM_CORRECT", NUM_CORRECT),
-        "num_perf_trials": _env_int("NPU_NUM_PERF", NUM_PERF),
-    }).encode()
+        "num_correct_trials": int(task.get("num_correct_trials") or _env_int("NPU_NUM_CORRECT", NUM_CORRECT)),
+        "num_perf_trials": int(task.get("num_perf_trials") or _env_int("NPU_NUM_PERF", NUM_PERF)),
+    }
+    # Only override the /evaluate default cap (300s) when a run asks for it (payload
+    # timeout, else NPU_TASK_TIMEOUT). Clamp to the request model's [10, 3600] bound.
+    task_timeout = task.get("timeout") or os.environ.get("NPU_TASK_TIMEOUT")
+    if task_timeout:
+        body_dict["timeout"] = max(10, min(3600, int(task_timeout)))
+    body = json.dumps(body_dict).encode()
     req = urllib.request.Request(f"{SANDBOX_URL}/evaluate", data=body,
                                  headers={"Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as r:
